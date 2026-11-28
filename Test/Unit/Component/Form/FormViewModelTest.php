@@ -8,6 +8,7 @@ use Loki\AdminComponents\Form\Item\ItemResolver;
 use Magento\Framework\DataObject;
 use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Form\Field\Field;
+use Loki\AdminComponents\Form\Field\FieldType\Switcher;
 use Loki\AdminComponents\Form\Fieldset\Fieldset;
 use PHPUnit\Framework\TestCase;
 
@@ -66,6 +67,46 @@ class FormViewModelTest extends TestCase
 
         $this->assertSame(
             ['entity_id' => 42, 'name' => 'Foo', 'extra' => 'bar'],
+            $getItemData->invoke($viewModel)
+        );
+    }
+
+    public function testSwitchFieldValuesAreConvertedToBooleans(): void
+    {
+        $item = new DataObject([
+            'entity_id' => '42',
+            'name' => '0',
+            'is_active' => '0',
+            'is_required' => '1',
+        ]);
+
+        $itemResolver = $this->createStub(ItemResolver::class);
+        $itemResolver->method('resolve')->willReturn($item);
+
+        $repository = $this->createStub(FormRepository::class);
+        $repository->method('getPrimaryKey')->willReturn('entity_id');
+
+        $viewModel = $this->createPartialMock(
+            FormViewModel::class,
+            ['getFieldsets', 'getRepository', 'getBlock']
+        );
+        $viewModel->method('getFieldsets')->willReturn([
+            'base' => new Fieldset('base', 'Base', [
+                new Field(null, ['code' => 'name']),
+                new Field(null, ['code' => 'is_active', 'field_type' => $this->createStub(Switcher::class)]),
+                new Field(null, ['code' => 'is_required', 'field_type' => $this->createStub(Switcher::class)]),
+            ]),
+        ]);
+        $viewModel->method('getRepository')->willReturn($repository);
+        $viewModel->method('getBlock')->willReturn($this->createPartialMock(Template::class, []));
+
+        $reflection = new \ReflectionProperty(FormViewModel::class, 'itemResolver');
+        $reflection->setValue($viewModel, $itemResolver);
+
+        $getItemData = new \ReflectionMethod(FormViewModel::class, 'getItemData');
+
+        $this->assertSame(
+            ['entity_id' => '42', 'name' => '0', 'is_active' => false, 'is_required' => true],
             $getItemData->invoke($viewModel)
         );
     }
