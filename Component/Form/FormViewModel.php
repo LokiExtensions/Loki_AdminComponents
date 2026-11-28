@@ -8,6 +8,7 @@ use Loki\AdminComponents\Ui\Button\ButtonsResolver;
 use Loki\AdminComponents\Form\Field\Field;
 use Loki\AdminComponents\Form\Field\FieldFactory;
 use Loki\AdminComponents\Form\Field\FieldsResolver;
+use Loki\AdminComponents\Form\Field\FieldType\Switcher;
 use Loki\AdminComponents\Form\Fieldset\Fieldset;
 use Loki\AdminComponents\Form\Fieldset\FieldsetFactory;
 use Loki\AdminComponents\Ui\Button\Button;
@@ -66,7 +67,14 @@ class FormViewModel extends ComponentViewModel
             return [];
         }
 
-        return array_intersect_key($item->getData(), array_flip($this->getItemDataKeys()));
+        $itemData = array_intersect_key($item->getData(), array_flip($this->getItemDataKeys()));
+        foreach ($this->getFields() as $code => $field) {
+            if (array_key_exists($code, $itemData) && $field->getData('field_type') instanceof Switcher) {
+                $itemData[$code] = (bool)$itemData[$code];
+            }
+        }
+
+        return $itemData;
     }
 
     /**
