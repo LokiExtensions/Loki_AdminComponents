@@ -246,7 +246,7 @@ class State
             return [];
         }
 
-        if (false === is_array($bookmarkData['columns'])) {
+        if (false === is_array($bookmarkData['columns'] ?? null)) {
             return [];
         }
 

@@ -143,6 +143,24 @@ class StateTest extends TestCase
         $this->getState($bookmarkLoader)->setActiveColumns($activeColumns, $allColumns);
     }
 
+    public function testActiveColumnsAreEmptyForBookmarkWithoutColumns(): void
+    {
+        $bookmarkLoader = $this->createStub(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn(['filters' => ['applied' => []]]);
+
+        $this->assertSame([], $this->getState($bookmarkLoader)->getActiveColumns());
+    }
+
+    public function testActiveColumnsOnlyContainVisibleColumns(): void
+    {
+        $bookmarkLoader = $this->createStub(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([
+            'columns' => ['name' => ['visible' => 1], 'email' => ['visible' => 0], 'id' => ['visible' => '1']],
+        ]);
+
+        $this->assertSame(['name', 'id'], $this->getState($bookmarkLoader)->getActiveColumns());
+    }
+
     private function getState(BookmarkLoader $bookmarkLoader): State
     {
         return new State(
