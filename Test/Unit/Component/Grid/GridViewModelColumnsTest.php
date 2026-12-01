@@ -9,6 +9,7 @@ use Loki\AdminComponents\Grid\Cell\CellActionFactory;
 use Loki\AdminComponents\Grid\Cell\CellTemplateResolver;
 use Loki\AdminComponents\Grid\BookmarkLoader;
 use Loki\AdminComponents\Grid\Column\Column;
+use Loki\AdminComponents\Grid\Column\SensitiveColumnFilter;
 use Loki\AdminComponents\Grid\Column\ColumnFactory;
 use Loki\AdminComponents\Grid\ColumnLoader;
 use Loki\AdminComponents\Grid\Filter\FilterFactory;
@@ -26,6 +27,48 @@ use PHPUnit\Framework\TestCase;
 
 class GridViewModelColumnsTest extends TestCase
 {
+    private ?SensitiveColumnFilter $sensitiveColumnFilter = null;
+
+    private array $blockData = [];
+
+    public function testSensitiveProviderColumnsAreExcluded(): void
+    {
+        $this->sensitiveColumnFilter = new SensitiveColumnFilter(['*password*', '*token*', '*_hash']);
+        $viewModel = $this->getViewModel(
+            [
+                new Column(['code' => 'name']),
+                new Column(['code' => 'password_hash']),
+                new Column(['code' => 'rp_token']),
+                new Column(['code' => 'RP_TOKEN_CREATED_AT']),
+            ],
+            []
+        );
+
+        $this->assertSame(['name'], $viewModel->getAvailableColumnCodes());
+        $this->assertSame(['name'], $viewModel->getSearchableFields());
+    }
+
+    public function testExplicitBlockColumnsAreKeptAndHiddenColumnsAreRemoved(): void
+    {
+        $this->sensitiveColumnFilter = new SensitiveColumnFilter(['*token*']);
+        $this->blockData = [
+            'columns' => ['rp_token' => ['label' => 'Token']],
+            'hidden_columns' => ['email'],
+        ];
+
+        $viewModel = $this->getViewModel(
+            [
+                new Column(['code' => 'name']),
+                new Column(['code' => 'email']),
+                new Column(['code' => 'rp_token']),
+            ],
+            []
+        );
+
+        $this->assertSame(['name', 'rp_token'], $viewModel->getAvailableColumnCodes());
+        $this->assertSame(['name'], $viewModel->getSearchableFields());
+    }
+
     public function testProviderLabelAndCellTemplateSurviveBookmarkMerge(): void
     {
         $columns = $this->getViewModel(
@@ -219,10 +262,11 @@ class GridViewModelColumnsTest extends TestCase
             $this->createStub(MassActionFactory::class),
             $this->createStub(ButtonsResolver::class),
             $this->createStub(AuthorizationInterface::class),
+            $this->sensitiveColumnFilter ?? new SensitiveColumnFilter(),
         );
 
         $block = $this->createPartialMock(Template::class, []);
-        $block->setData('namespace', 'ns');
+        $block->setData(['namespace' => 'ns', ...$this->blockData]);
         $viewModel->setBlock($block);
 
         $component = $this->createStub(ComponentInterface::class);

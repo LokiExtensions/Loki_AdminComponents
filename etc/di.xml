@@ -65,6 +65,20 @@
         </arguments>
     </type>
 
+    <type name="Loki\AdminComponents\Grid\Column\SensitiveColumnFilter">
+        <arguments>
+            <argument name="patterns" xsi:type="array">
+                <item name="password" xsi:type="string">*password*</item>
+                <item name="passwd" xsi:type="string">*passwd*</item>
+                <item name="hash" xsi:type="string">*_hash</item>
+                <item name="token" xsi:type="string">*token*</item>
+                <item name="secret" xsi:type="string">*secret*</item>
+                <item name="api_key" xsi:type="string">*api_key*</item>
+                <item name="private_key" xsi:type="string">*private_key*</item>
+            </argument>
+        </arguments>
+    </type>
+
     <type name="Loki\AdminComponents\Grid\Cell\CellTemplateResolver">
         <arguments>
             <argument name="cellTemplates" xsi:type="array">

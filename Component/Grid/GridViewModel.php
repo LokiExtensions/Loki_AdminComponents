@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\Component\Grid;
 
 use Loki\AdminComponents\Grid\Column\Column;
+use Loki\AdminComponents\Grid\Column\SensitiveColumnFilter;
 use Loki\AdminComponents\Grid\Filter\FilterFactory;
 use Loki\AdminComponents\Grid\Filter\StaticFilterInterface;
 use Loki\AdminComponents\Grid\MassAction\MassActionFactory;
@@ -52,6 +53,7 @@ class GridViewModel extends ComponentViewModel
         protected MassActionFactory $massActionFactory,
         protected ButtonsResolver $buttonsResolver,
         protected AuthorizationInterface $authorization,
+        protected SensitiveColumnFilter $sensitiveColumnFilter,
     ) {
     }
 
@@ -97,11 +99,14 @@ class GridViewModel extends ComponentViewModel
         }
 
         $searchableFields = $this->getSearchableFieldsFromResourceModel();
-        if (!empty($searchableFields)) {
-            return $searchableFields;
+        if (empty($searchableFields)) {
+            $searchableFields = array_map(
+                fn ($column) => (string)$column,
+                $this->getRepository()->getProviderHandler()->getColumns($this->getRepository()->getProvider())
+            );
         }
 
-        return $this->getRepository()->getProviderHandler()->getColumns($this->getRepository()->getProvider());
+        return $this->sensitiveColumnFilter->filterCodes($searchableFields, $this->getBlock());
     }
 
     /**
@@ -268,7 +273,7 @@ class GridViewModel extends ComponentViewModel
         $columns = $providerHandler->getColumns($provider);
 
         if (!empty($columns)) {
-            return $columns;
+            return $this->sensitiveColumnFilter->filterColumns($columns, $this->getBlock());
         }
 
         $items = $this->getItems();
@@ -286,7 +291,7 @@ class GridViewModel extends ComponentViewModel
             $columns[$columnName] = $this->columnLoader->createColumn((string)$columnName);
         }
 
-        return $columns;
+        return $this->sensitiveColumnFilter->filterColumns($columns, $this->getBlock());
     }
 
     private function resetCache(): void
