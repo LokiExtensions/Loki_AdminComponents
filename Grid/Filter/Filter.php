@@ -34,6 +34,11 @@ class Filter implements FilterInterface
         return $this->conditionType;
     }
 
+    public function getDataByKey(string $key): mixed
+    {
+        return $this->data[$key] ?? null;
+    }
+
     public function render(): string
     {
         $block = $this->layout->createBlock(Template::class, '', [

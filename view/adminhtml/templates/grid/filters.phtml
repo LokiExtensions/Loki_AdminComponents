@@ -7,7 +7,7 @@ use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Loki\Components\Util\Block\TemplateRenderer;
 
-/** @version 1.0.0 */
+/** @version 1.0.1 */
 /** @var ComponentViewModelInterface $viewModel */
 /** @var Template $block */
 /** @var GridViewModel $viewModel */
@@ -17,6 +17,7 @@ use Loki\Components\Util\Block\TemplateRenderer;
 $viewModel = $block->getViewModel();
 $gridFilters = $viewModel->getGridFilters();
 $gridFilterStates = $viewModel->getGridFilterStates();
+$filterStateLabelResolver = $viewModel->getFilterStateLabelResolver();
 
 if (empty($gridFilters)) {
     return;
@@ -39,11 +40,15 @@ if (empty($gridFilters)) {
     </div>
     <div class="<?= $escaper->escapeHtml($css('admin__current-filters-list-wrap', '@todo')) ?>">
         <ul class="<?= $escaper->escapeHtml($css('admin__current-filters-list', '@todo')) ?>" data-role="filter-list">
-            <?php foreach ($gridFilterStates as $gridFilterState): ?>
+            <?php foreach ($gridFilterStates as $gridFilterCode => $gridFilterState): ?>
+            <?php $gridFilter = $gridFilters[$gridFilterCode] ?? null; ?>
+            <?php $conditionLabel = $filterStateLabelResolver->getConditionLabel($gridFilterState); ?>
             <li>
-                <span class="<?= $escaper->escapeHtml($css('label', '@todo')) ?>"><?= $escaper->escapeHtml($gridFilterState->getField()) ?></span>
-                <span class="<?= $escaper->escapeHtml($css('condition-type', '@todo')) ?>"><?= $escaper->escapeHtml($gridFilterState->getConditionType()) ?></span>
-                <span class="<?= $escaper->escapeHtml($css('preview', '@todo')) ?>"><?= $escaper->escapeHtml($gridFilterState->renderValue()) ?></span>
+                <span class="<?= $escaper->escapeHtml($css('label', '@todo')) ?>"><?= $escaper->escapeHtml($filterStateLabelResolver->getLabel($gridFilterState, $gridFilter)) ?></span>
+                <?php if ($conditionLabel !== ''): ?>
+                <span class="<?= $escaper->escapeHtml($css('condition-type', '@todo')) ?>"><?= $escaper->escapeHtml($conditionLabel) ?></span>
+                <?php endif; ?>
+                <span class="<?= $escaper->escapeHtml($css('preview', '@todo')) ?>"><?= $escaper->escapeHtml($filterStateLabelResolver->getValueLabel($gridFilterState, $gridFilter)) ?></span>
 
                 <button class="<?= $escaper->escapeHtml($css('action-remove', '@todo')) ?>" type="button" @click="removeFilter" data-field="<?= $escaper->escapeHtml($gridFilterState->getField()) ?>">
                     <span><?= $escaper->escapeHtml(__('Remove')) ?></span>

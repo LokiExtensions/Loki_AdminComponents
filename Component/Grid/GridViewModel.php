@@ -5,12 +5,14 @@ namespace Loki\AdminComponents\Component\Grid;
 use Loki\AdminComponents\Grid\Column\Column;
 use Loki\AdminComponents\Grid\Column\SensitiveColumnFilter;
 use Loki\AdminComponents\Grid\Filter\FilterFactory;
+use Loki\AdminComponents\Grid\Filter\FilterStateLabelResolver;
 use Loki\AdminComponents\Grid\Filter\StaticFilterInterface;
 use Loki\AdminComponents\Grid\MassAction\MassActionFactory;
 use Loki\AdminComponents\Grid\State\FilterState;
 use Loki\AdminComponents\Provider\ButtonsProviderInterface;
 use Loki\AdminComponents\Ui\Button\ButtonInterface;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
@@ -54,7 +56,17 @@ class GridViewModel extends ComponentViewModel
         protected ButtonsResolver $buttonsResolver,
         protected AuthorizationInterface $authorization,
         protected SensitiveColumnFilter $sensitiveColumnFilter,
+        protected ?FilterStateLabelResolver $filterStateLabelResolver = null,
     ) {
+    }
+
+    public function getFilterStateLabelResolver(): FilterStateLabelResolver
+    {
+        if (!$this->filterStateLabelResolver instanceof FilterStateLabelResolver) {
+            $this->filterStateLabelResolver = ObjectManager::getInstance()->get(FilterStateLabelResolver::class);
+        }
+
+        return $this->filterStateLabelResolver;
     }
 
     public function setBlock(AbstractBlock $block): void
