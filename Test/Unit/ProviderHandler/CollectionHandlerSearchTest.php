@@ -44,7 +44,7 @@ class CollectionHandlerSearchTest extends TestCase
         $gridState->expects($this->once())->method('reset');
 
         $collection = $this->createStub(AbstractDb::class);
-        $collection->method('getSize')->willThrowException(new \Zend_Db_Statement_Exception('Unknown column'));
+        $collection->method('getSize')->willThrowException(new \RuntimeException('Unknown column'));
 
         $messageManager = $this->createMock(MessageManagerInterface::class);
         $messageManager->expects($this->once())->method('addErrorMessage');
