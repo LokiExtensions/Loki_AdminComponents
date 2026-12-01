@@ -43,8 +43,8 @@
     ],
     "config": [],
     "tests": {
-        "unit": 222,
-        "integration": 35,
+        "unit": 243,
+        "integration": 40,
         "functional": 0
     },
     "phpcs_severity": "9",
