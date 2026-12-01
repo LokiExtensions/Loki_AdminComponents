@@ -27,7 +27,8 @@ class SaveAction implements ActionInterface
         $providerHandler = $formRepository->getProviderHandler();
 
         $item = $formRepository->getItemFromData($value);
-        $editableProperties = $this->getEditableProperties($formRepository);
+        $editableFields = $this->getEditableFields($formRepository);
+        $editableProperties = array_keys($editableFields);
         foreach ((array)($value['item'] ?? []) as $propertyKey => $propertyValue) {
             $propertyKey = (string)$propertyKey;
             if ($propertyKey === $primaryKey || !in_array($propertyKey, $editableProperties, true)) {
@@ -42,7 +43,7 @@ class SaveAction implements ActionInterface
             $item = $itemConvertor->beforeSave($item);
         }
 
-        $errorMessages = [];
+        $errorMessages = $this->getRequiredFieldErrors($editableFields, $item);
         foreach ($formRepository->getItemValidators() as $itemValidator) {
             $validationResult = $itemValidator->validate($item);
             if ($validationResult === true) {
@@ -65,27 +66,57 @@ class SaveAction implements ActionInterface
     }
 
     /**
-     * @return string[]
+     * @return Field[]
      */
-    private function getEditableProperties(FormRepository $formRepository): array
+    private function getEditableFields(FormRepository $formRepository): array
     {
         $viewModel = $formRepository->getComponent()->getViewModel();
         if (false === $viewModel instanceof FormViewModel) {
             return [];
         }
 
-        $editableProperties = [];
+        $editableFields = [];
         foreach ($viewModel->getFieldsets() as $fieldset) {
             foreach ($fieldset->getFields() as $field) {
                 if (false === $this->isEditable($field)) {
                     continue;
                 }
 
-                $editableProperties[] = $field->getCode();
+                $editableFields[$field->getCode()] = $field;
             }
         }
 
-        return $editableProperties;
+        return $editableFields;
+    }
+
+    /**
+     * @param Field[] $editableFields
+     * @return string[]
+     */
+    private function getRequiredFieldErrors(array $editableFields, DataObject $item): array
+    {
+        $errorMessages = [];
+        foreach ($editableFields as $fieldCode => $field) {
+            if (false === $field->isRequired() || false === $field->isVisible() || $field->isHidden()) {
+                continue;
+            }
+
+            if ($this->isEmptyValue($item->getData((string)$fieldCode))) {
+                $label = $field->getLabel() ?: (string)$fieldCode;
+                $errorMessages[] = (string)__('"%1" is a required field.', $label);
+            }
+        }
+
+        return $errorMessages;
+    }
+
+    private function isEmptyValue(mixed $value): bool
+    {
+        if ($value === null || $value === []) {
+            return true;
+        }
+
+        return is_string($value) && trim($value, " \f\n\r\t\v\x00") === '';
     }
 
     private function isEditable(Field $field): bool

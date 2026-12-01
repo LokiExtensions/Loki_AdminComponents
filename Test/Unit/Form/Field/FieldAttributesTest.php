@@ -25,4 +25,18 @@ class FieldAttributesTest extends TestCase
             $field->getFieldAttributes()
         );
     }
+
+    public function testRequiredFieldAddsRequiredAttribute(): void
+    {
+        $field = new Field(null, ['required' => true, 'field_attributes' => ['maxlength' => 10]]);
+
+        $this->assertSame(['maxlength' => 10, 'required' => null], $field->getFieldAttributes());
+    }
+
+    public function testOptionalFieldHasNoRequiredAttribute(): void
+    {
+        $field = new Field(null, ['required' => false]);
+
+        $this->assertArrayNotHasKey('required', $field->getFieldAttributes());
+    }
 }

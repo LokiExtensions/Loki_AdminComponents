@@ -24,13 +24,42 @@ use Magento\Framework\View\Element\Template;
         redirectAction() {
             window.location.href = this.$el.getAttribute('data-url');
         },
+        validateRequired() {
+            const fields = Array.from(this.$root.querySelectorAll('input[required], select[required], textarea[required]'))
+                .filter(field => field.getClientRects().length > 0);
+
+            fields.forEach(field => {
+                const propertyName = field.getAttribute('data-name');
+                const propertyValue = this.item[propertyName];
+                const isEmpty = propertyValue === null || propertyValue === undefined || propertyValue === '';
+                if (field.tagName.toLowerCase() === 'select' && propertyName && isEmpty && field.value !== '') {
+                    this.setValue({target: field});
+                }
+            });
+
+            const invalidField = fields.find(field => !field.checkValidity());
+            if (invalidField) {
+                invalidField.reportValidity();
+                return false;
+            }
+
+            return true;
+        },
         saveAndContinueAction() {
+            if (!this.validateRequired()) {
+                return;
+            }
+
             this.submit({
                 actions: ['save'],
                 item: this.item,
             });
         },
         saveAndDuplicateAction() {
+            if (!this.validateRequired()) {
+                return;
+            }
+
             this.submit({
                 actions: ['save', 'duplicate'],
                 item: this.item,
@@ -39,6 +68,10 @@ use Magento\Framework\View\Element\Template;
             this.closeAction();
         },
         saveAndCloseAction() {
+            if (!this.validateRequired()) {
+                return;
+            }
+
             this.submit({
                 actions: ['save'],
                 item: this.item,

@@ -39,6 +39,27 @@ class FieldTypeTemplateTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<select\s[^>]*\smultiple[\s>]/', $selectHtml);
     }
 
+    /**
+     * @dataProvider getFieldTypes
+     */
+    public function testRequiredFieldElementHasRequiredAttribute(string $fieldType, string $tagName): void
+    {
+        $requiredHtml = $this->render($this->createField($fieldType, true), $fieldType);
+        $optionalHtml = $this->render($this->createField($fieldType), $fieldType);
+
+        $this->assertMatchesRegularExpression('/<' . $tagName . '\s[^>]*\srequired(=""|[\s>])/', $requiredHtml);
+        $this->assertDoesNotMatchRegularExpression('/<' . $tagName . '\s[^>]*\srequired(=""|[\s>])/', $optionalHtml);
+    }
+
+    public function testRequiredFromToFieldHasRequiredAttributeOnBothInputs(): void
+    {
+        $requiredHtml = $this->render($this->createField('from_to', true), 'from_to');
+        $optionalHtml = $this->render($this->createField('from_to'), 'from_to');
+
+        $this->assertSame(2, preg_match_all('/<input\s[^>]*\srequired(=""|[\s>])/', $requiredHtml));
+        $this->assertSame(0, preg_match_all('/<input\s[^>]*\srequired(=""|[\s>])/', $optionalHtml));
+    }
+
     public static function getFieldTypes(): array
     {
         return [
@@ -48,12 +69,13 @@ class FieldTypeTemplateTest extends TestCase
         ];
     }
 
-    private function createField(string $fieldType): Field
+    private function createField(string $fieldType, bool $required = false): Field
     {
         return ObjectManager::getInstance()->get(FieldFactory::class)->createWithBlock([
             'code' => 'example_code',
             'label' => 'Example',
             'field_type' => $fieldType,
+            'required' => $required,
         ]);
     }
 

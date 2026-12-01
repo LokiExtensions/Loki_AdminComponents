@@ -4,6 +4,7 @@ namespace Loki\AdminComponents\Test\Unit\Form\Action;
 
 use Loki\AdminComponents\Component\Form\FormRepository;
 use Loki\AdminComponents\Component\Form\FormViewModel;
+use Loki\AdminComponents\Exception\FormValidationException;
 use Loki\AdminComponents\Form\Action\SaveAction;
 use Loki\AdminComponents\Form\Field\Field;
 use Loki\AdminComponents\Form\Field\FieldType\Input;
@@ -65,6 +66,113 @@ class SaveActionTest extends TestCase
             ['class_id' => 3, 'class_name' => 'New', 'secret' => 'a', 'hidden' => 'b', 'locked' => 'c', 'opted_in' => 'w'],
             $item->getData()
         );
+    }
+
+    public function testEmptyRequiredFieldIsRejected(): void
+    {
+        $item = new DataObject(['class_id' => 3, 'class_name' => 'Old', 'firstname' => 'John']);
+
+        $providerHandler = $this->createMock(ProviderHandlerInterface::class);
+        $providerHandler->expects($this->never())->method('saveItem');
+
+        $messageManager = $this->createMock(Manager::class);
+        $messageManager->expects($this->once())
+            ->method('addErrorMessage')
+            ->with('"First name" is a required field.');
+
+        $this->expectException(FormValidationException::class);
+
+        $saveAction = new SaveAction($messageManager, new CamelCaseConvertor());
+        $saveAction->execute($this->getFormRepository($item, $providerHandler, [
+            $this->getRequiredField('firstname', ['label' => 'First name']),
+        ]), [
+            'item' => ['firstname' => '  '],
+        ]);
+    }
+
+    public function testMissingRequiredFieldOnNewItemIsRejected(): void
+    {
+        $item = new DataObject([]);
+
+        $providerHandler = $this->createMock(ProviderHandlerInterface::class);
+        $providerHandler->expects($this->never())->method('saveItem');
+
+        $messageManager = $this->createMock(Manager::class);
+        $messageManager->expects($this->once())
+            ->method('addErrorMessage')
+            ->with('"firstname" is a required field.');
+
+        $this->expectException(FormValidationException::class);
+
+        $saveAction = new SaveAction($messageManager, new CamelCaseConvertor());
+        $saveAction->execute($this->getFormRepository($item, $providerHandler, [
+            $this->getRequiredField('firstname'),
+        ]), [
+            'item' => ['class_name' => 'New'],
+        ]);
+    }
+
+    /**
+     * @dataProvider getNonEmptyValues
+     */
+    public function testNonEmptyRequiredValueIsAccepted(mixed $value): void
+    {
+        $item = new DataObject(['class_id' => 3]);
+
+        $providerHandler = $this->createMock(ProviderHandlerInterface::class);
+        $providerHandler->expects($this->once())->method('saveItem');
+
+        $messageManager = $this->createMock(Manager::class);
+        $messageManager->expects($this->never())->method('addErrorMessage');
+
+        $saveAction = new SaveAction($messageManager, new CamelCaseConvertor());
+        $saveAction->execute($this->getFormRepository($item, $providerHandler, [
+            $this->getRequiredField('is_active'),
+        ]), [
+            'item' => ['is_active' => $value],
+        ]);
+    }
+
+    public static function getNonEmptyValues(): array
+    {
+        return [
+            'zero integer' => [0],
+            'zero string' => ['0'],
+            'false' => [false],
+            'text' => ['John'],
+            'array' => [['1']],
+        ];
+    }
+
+    public function testRequiredFieldsThatAreNotEditableAreSkipped(): void
+    {
+        $item = new DataObject(['class_id' => 3]);
+
+        $providerHandler = $this->createMock(ProviderHandlerInterface::class);
+        $providerHandler->expects($this->once())->method('saveItem');
+
+        $messageManager = $this->createMock(Manager::class);
+        $messageManager->expects($this->never())->method('addErrorMessage');
+
+        $saveAction = new SaveAction($messageManager, new CamelCaseConvertor());
+        $saveAction->execute($this->getFormRepository($item, $providerHandler, [
+            $this->getRequiredField('invisible', ['visible' => false]),
+            $this->getRequiredField('hidden', ['hidden' => true]),
+            $this->getRequiredField('hidden_editable', ['hidden' => true, 'editable' => true]),
+            $this->getRequiredField('locked', ['editable' => false]),
+            new Field(null, ['code' => 'readonly', 'required' => true, 'field_type' => $this->createStub(View::class)]),
+        ]), [
+            'item' => [],
+        ]);
+    }
+
+    private function getRequiredField(string $code, array $data = []): Field
+    {
+        return new Field(null, array_merge([
+            'code' => $code,
+            'required' => true,
+            'field_type' => $this->createStub(Input::class),
+        ], $data));
     }
 
     private function getFormRepository(
