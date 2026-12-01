@@ -61,10 +61,16 @@ use Magento\Framework\View\Element\Template;
                 return;
             }
 
+            const sortBy = this.$el.getAttribute('data-column');
+            let sortDirection = 'ASC';
+            if (sortBy === this.sortBy) {
+                sortDirection = this.sortDirection === 'ASC' ? 'DESC' : 'ASC';
+            }
+
             this.submit({
                 sort: {
-                    sortBy: this.$el.getAttribute('data-column'),
-                    sortDirection: this.sortDirection === 'ASC' ? 'DESC' : 'ASC',
+                    sortBy: sortBy,
+                    sortDirection: sortDirection,
                 }
             });
         },
