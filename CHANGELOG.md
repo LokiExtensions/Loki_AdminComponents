@@ -6,6 +6,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 01 December 2026
+### Added
+- Required form fields are now validated in the browser and on the server before saving
+- Entity select fields can pick customers, orders and products from a popup grid, with ACL checks per entity type
+
+### Changed
+- BREAKING: grids and forms need an `acl_resource` to show data at all, and an ACL resource (`acl_resource`, `save_acl_resource`, `delete_acl_resource`) to allow write actions
+- BREAKING: inline editing is opt-in per column via `cell_templates`; `name` columns are no longer editable by default
+
+### Fixed
+- Switch fields showed "Yes" for disabled values like "0" and toggled to the wrong value
+- Grid search and filters with `%`, `_` or backslashes (like class names) did not match the right rows
+- A failing grid query (like an unknown search field) broke every following page load of that grid
+- Grids with bookmarks without columns triggered an undefined key error
+- Entity select fields failed to search customers and could preview the wrong item
+
+### Security
+- Fixed stored XSS and over-trusting CSP nonces: escaped field attributes, URLs and JS values, safe HTML only in HTML cells, HTML only kept for `allow_html` item fields
+- Forms reject foreign or existing item IDs, do not save hidden, invisible or non-editable fields and only expose form fields and the primary key to the browser
+- Static grid filters and entity ACLs are enforced for inline editing and entity select previews, and mass action objects check their ACL resource
+- Sensitive columns like password hashes are excluded from auto-discovered grid columns and search
+- Grid input is validated (page size, filter values, column repositioning) and redirects are restricted to the backend host
+
 ## [0.9.2] - 24 November 2026
 ### Added
 - Row actions can now be sent as a POST request with a form key and an optional confirmation prompt
