@@ -1,6 +1,6 @@
 {
     "name": "loki/magento2-admin-components",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Admin Panel grids and forms created via Loki Components",
     "type": "magento2-module",
     "keywords": [

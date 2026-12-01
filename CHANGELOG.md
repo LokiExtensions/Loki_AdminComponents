@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 01 December 2026
+### Added
+- Searchable combobox form field type: an accessible (ARIA 1.2) combobox that filters the options of an option source, including option groups, in the browser
+
+### Fixed
+- Active grid filters showed raw field codes, condition types and option values instead of the filter label, option labels, a readable condition and a from-to range
+- Casting a grid filter state to a string caused a TypeError for filters with array or empty values
+
 ## [1.0.0] - 01 December 2026
 ### Added
 - Required form fields are now validated in the browser and on the server before saving
