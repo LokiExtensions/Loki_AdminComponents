@@ -1,0 +1,38 @@
+schema_version: "1.6.0"
+id: LOKI-ADMIN-COMPONENTS-2026-001
+published: "2026-12-01T00:00:00Z"
+modified: "2026-12-01T00:00:00Z"
+aliases: []
+summary: Missing authorization checks and stored cross-site scripting in admin grids and forms
+details: >
+  Grids and forms built with Loki_AdminComponents did not consistently enforce the ACL of the data
+  they handled. Save, duplicate, delete and inline edit actions were allowed for any admin user with
+  access to Loki_Components::index when no specific ACL resource was configured, mass action objects
+  skipped their ACL check, inline editing and entity select previews ignored the static filters of a
+  grid and the ACL of the customer, order or product entity, and forms accepted posted item IDs and
+  fields other than the edited item and its editable fields. Auto-discovered grid columns and search
+  fields could expose sensitive columns such as password hashes. In addition, field attributes, URLs,
+  JavaScript values, HTML grid cells and entity select data were not properly escaped, and CSP nonces
+  were added to inline scripts injected via database values, allowing stored cross-site scripting in
+  the Admin Panel. Version 0.9.3 fixes these issues for the 0.9 branch. Version 1.0.0 additionally
+  requires an ACL resource for reading and writing grid and form data and makes inline editing opt-in.
+severity:
+  - type: CVSS_V3
+    score: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N"
+affected:
+  - package:
+      ecosystem: Packagist
+      name: loki/magento2-admin-components
+    ranges:
+      - type: ECOSYSTEM
+        events:
+          - introduced: "0"
+          - fixed: "0.9.3"
+references:
+  - type: PACKAGE
+    url: https://github.com/LokiExtensions/Loki_AdminComponents
+database_specific:
+  cwe_ids:
+    - CWE-862
+    - CWE-79
+    - CWE-200
