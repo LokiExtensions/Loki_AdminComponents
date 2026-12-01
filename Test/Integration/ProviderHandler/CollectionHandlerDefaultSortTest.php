@@ -9,7 +9,6 @@ use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\DB\Select;
 use Magento\Sales\Model\ResourceModel\Order\Creditmemo\Grid\Collection as CreditmemoGridCollection;
 use Magento\Sales\Model\ResourceModel\Order\Grid\Collection as OrderGridCollection;
-use Magento\Sales\Model\ResourceModel\Order\Invoice\Grid\Collection as InvoiceGridCollection;
 use Magento\Sales\Model\ResourceModel\Order\Shipment\Grid\Collection as ShipmentGridCollection;
 use Magento\TestFramework\Fixture\AppArea;
 use Magento\TestFramework\Helper\Bootstrap;
@@ -46,7 +45,11 @@ class CollectionHandlerDefaultSortTest extends TestCase
                 'main_table.entity_id DESC',
                 'main_table.created_at ASC',
             ],
-            'invoice grid' => [InvoiceGridCollection::class, 'main_table.entity_id DESC', 'created_at ASC'],
+            'invoice grid' => [
+                'Magento\Sales\Model\ResourceModel\Order\Invoice\Grid\Collection',
+                'main_table.entity_id DESC',
+                'created_at ASC',
+            ],
             'shipment grid' => [ShipmentGridCollection::class, 'main_table.entity_id DESC', 'created_at ASC'],
             'creditmemo grid' => [CreditmemoGridCollection::class, 'main_table.entity_id DESC', 'created_at ASC'],
             'product' => [ProductCollection::class, 'e.entity_id DESC', 'e.created_at ASC'],
