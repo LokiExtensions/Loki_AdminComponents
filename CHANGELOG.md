@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 01 December 2026
+### Security
+- Fixed stored XSS and over-trusting CSP nonces: escaped field attributes, URLs and JS values, and safe HTML only in HTML cells
+- Forms reject foreign or existing item IDs, do not save hidden, invisible or non-editable fields and only expose form fields and the primary key to the browser
+- Sensitive columns like password hashes are excluded from auto-discovered grid columns and search
+- Grid input is validated (page size, filter values, column repositioning) and redirects are restricted to the backend host
+
 ## [0.9.2] - 24 November 2026
 ### Added
 - Row actions can now be sent as a POST request with a form key and an optional confirmation prompt
