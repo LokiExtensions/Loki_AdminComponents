@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\Test\Unit\Component\Form;
 
 use Loki\AdminComponents\Acl\ActionAuthorization;
+use Loki\AdminComponents\Acl\ReadAuthorization;
 use Loki\AdminComponents\Component\Form\FormRepository;
 use Loki\AdminComponents\Exception\FormActionException;
 use Loki\AdminComponents\Form\Action\ActionListing;
@@ -37,11 +38,30 @@ class FormRepositoryItemTest extends TestCase
         $this->assertSame($item, $repository->getItemFromData(['item' => ['id' => '5']]));
     }
 
+    public function testItemIsNotLoadedWithoutReadPermission(): void
+    {
+        $repository = $this->getRepository(5, $this->createStub(ManagerInterface::class), new DataObject(['id' => 5]), false);
+
+        $this->assertNull($repository->getItem());
+    }
+
+    public function testItemIsLoadedWithReadPermission(): void
+    {
+        $item = new DataObject(['id' => 5]);
+        $repository = $this->getRepository(5, $this->createStub(ManagerInterface::class), $item);
+
+        $this->assertSame($item, $repository->getItem());
+    }
+
     private function getRepository(
         int $requestedId,
         ManagerInterface $messageManager,
-        ?DataObject $item = null
+        ?DataObject $item = null,
+        bool $readAllowed = true
     ): FormRepository {
+        $readAuthorization = $this->createStub(ReadAuthorization::class);
+        $readAuthorization->method('isAllowed')->willReturn($readAllowed);
+
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnMap([['id', null, (string)$requestedId]]);
 
@@ -58,7 +78,8 @@ class FormRepositoryItemTest extends TestCase
             new ActionListing([]),
             $this->createStub(ActionAuthorization::class),
             $messageManager,
-            $this->createStub(RedirectUrlValidator::class)
+            $this->createStub(RedirectUrlValidator::class),
+            $readAuthorization
         );
 
         $block = $this->createPartialMock(Template::class, []);

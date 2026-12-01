@@ -93,7 +93,7 @@ Every AJAX request of a grid or form requires an admin login. Use the following 
 - `save_acl_resource`: Required for the form actions `save` and `duplicate` and for inline editing in a grid;
 - `delete_acl_resource`: Required for the form action `delete`;
 
-Write actions (`save`, `duplicate`, `delete` and inline editing) are denied when neither the action-specific resource nor `acl_resource` is set. 
+The `acl_resource` argument is mandatory: without it, a grid shows no items and a form loads no item (a warning is logged). Write actions (`save`, `duplicate`, `delete` and inline editing) are denied when neither the action-specific resource nor `acl_resource` is set. 
 
 The `save` action only writes fields that are visible and not hidden (and not of type `view`). Set `editable` to `true` or `false` on a field to override this.
 

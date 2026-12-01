@@ -139,12 +139,7 @@ class FormViewModel extends ComponentViewModel
 
     public function getAclResource(): string
     {
-        $aclResource = (string) $this->getBlock()->getAclResource();
-        if (!empty($aclResource)) {
-            return $aclResource;
-        }
-
-        return 'Magento_Backend::admin';
+        return (string)$this->getBlock()->getAclResource();
     }
 
     private function getIndexUri(): string

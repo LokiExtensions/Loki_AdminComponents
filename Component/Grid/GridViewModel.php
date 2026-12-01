@@ -78,12 +78,7 @@ class GridViewModel extends ComponentViewModel
 
     public function getAclResource(): string
     {
-        $aclResource = (string) $this->getBlock()->getAclResource();
-        if (!empty($aclResource)) {
-            return $aclResource;
-        }
-
-        return 'Magento_Backend::admin';
+        return (string)$this->getBlock()->getAclResource();
     }
 
     public function getCurrentUrl(): string
@@ -128,7 +123,7 @@ class GridViewModel extends ComponentViewModel
     public function getCurrentItem(int|string $currentId): ?DataObject
     {
         try {
-            return $this->getRepository()->getProviderHandler()->getItem($this->getRepository()->getProvider(), $currentId);
+            return $this->getRepository()->getItem($currentId);
         } catch(\Throwable $e) {
             $this->getContext()->getMessageManager()->addErrorMessage($e->getMessage());
         }

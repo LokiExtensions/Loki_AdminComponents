@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Loki\AdminComponents\Form\Item;
 
+use Loki\AdminComponents\Acl\ReadAuthorization;
 use Loki\AdminComponents\Component\Form\FormRepository;
 use Loki\AdminComponents\Exception\NoProviderException;
 use Loki\AdminComponents\Provider\ItemProviderInterface;
@@ -15,6 +16,7 @@ class ItemResolver
 {
     public function __construct(
         private ManagerInterface $messageManager,
+        private ReadAuthorization $readAuthorization,
     ) {
     }
 
@@ -22,6 +24,10 @@ class ItemResolver
         FormRepository $formRepository,
         AbstractBlock $block,
     ): ?DataObject {
+        if (false === $this->readAuthorization->isAllowed($block)) {
+            return null;
+        }
+
         try {
             $provider = $formRepository->getProvider();
             if ($provider instanceof ItemProviderInterface) {

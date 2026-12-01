@@ -4,6 +4,7 @@ namespace Loki\AdminComponents\Component\Form;
 
 use Exception;
 use Loki\AdminComponents\Acl\ActionAuthorization;
+use Loki\AdminComponents\Acl\ReadAuthorization;
 use Loki\AdminComponents\Exception\FormActionException;
 use Loki\AdminComponents\Exception\NoProviderException;
 use Loki\AdminComponents\Form\Item\ItemDeleteValidatorInterface;
@@ -37,6 +38,7 @@ class FormRepository extends ComponentRepository
         private ActionAuthorization $actionAuthorization,
         private MessageManagerInterface $messageManager,
         private RedirectUrlValidator $redirectUrlValidator,
+        private ReadAuthorization $readAuthorization,
     ) {
     }
 
@@ -48,6 +50,10 @@ class FormRepository extends ComponentRepository
 
     public function getItem(): ?DataObject
     {
+        if (false === $this->readAuthorization->isAllowed($this->getBlock())) {
+            return null;
+        }
+
         $id = $this->getRequestedId();
         if ($id) {
             try {

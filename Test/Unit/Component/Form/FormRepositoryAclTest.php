@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\Test\Unit\Component\Form;
 
 use Loki\AdminComponents\Acl\ActionAuthorization;
+use Loki\AdminComponents\Acl\ReadAuthorization;
 use Loki\AdminComponents\Component\Form\FormRepository;
 use Loki\AdminComponents\Form\Action\ActionInterface;
 use Loki\AdminComponents\Form\Action\ActionListing;
@@ -89,7 +90,8 @@ class FormRepositoryAclTest extends TestCase
             new ActionListing($actions),
             new ActionAuthorization($authorization),
             $messageManager,
-            $redirectUrlValidator
+            $redirectUrlValidator,
+            $this->createStub(ReadAuthorization::class)
         );
 
         $block = $this->createPartialMock(Template::class, []);

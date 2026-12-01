@@ -3,6 +3,8 @@
 namespace Loki\AdminComponents\Component\Grid;
 
 use Loki\AdminComponents\Acl\ActionAuthorization;
+use Loki\AdminComponents\Acl\ReadAuthorization;
+use Magento\Framework\DataObject;
 use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
 use Magento\Framework\ObjectManagerInterface;
@@ -27,6 +29,7 @@ class GridRepository extends ComponentRepository
         private ActionListing $actionListing,
         private ActionAuthorization $actionAuthorization,
         private MessageManagerInterface $messageManager,
+        private ReadAuthorization $readAuthorization,
     ) {
     }
 
@@ -54,10 +57,23 @@ class GridRepository extends ComponentRepository
 
     public function getItems(): array
     {
+        if (false === $this->readAuthorization->isAllowed($this->getBlock())) {
+            return [];
+        }
+
         $searchableFields = $this->getViewModel()->getSearchableFields();
         $this->getState()->setSearchableFields($searchableFields);
 
         return $this->getProviderHandler()->getItems($this->getProvider(), $this->getState());
+    }
+
+    public function getItem(int|string $identifier): ?DataObject
+    {
+        if (false === $this->readAuthorization->isAllowed($this->getBlock())) {
+            return null;
+        }
+
+        return $this->getProviderHandler()->getItem($this->getProvider(), $identifier);
     }
 
     public function getProviderHandler(): ProviderHandlerInterface

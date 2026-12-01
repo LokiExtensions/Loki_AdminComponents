@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\Test\Unit\Component\Grid;
 
 use Loki\AdminComponents\Acl\ActionAuthorization;
+use Loki\AdminComponents\Acl\ReadAuthorization;
 use Loki\AdminComponents\Component\Grid\GridRepository;
 use Loki\AdminComponents\Grid\Action\ActionInterface;
 use Loki\AdminComponents\Grid\Action\ActionListing;
@@ -18,6 +19,18 @@ use PHPUnit\Framework\TestCase;
 
 class GridRepositoryAclTest extends TestCase
 {
+    public function testItemsAreNotLoadedWithoutReadPermission(): void
+    {
+        $providerHandlerListing = $this->createMock(ProviderHandlerListing::class);
+        $providerHandlerListing->expects($this->never())->method('getByName');
+        $providerHandlerListing->expects($this->never())->method('getByProvider');
+
+        $repository = $this->getRepository([], true, null, $providerHandlerListing);
+
+        $this->assertSame([], $repository->getItems());
+        $this->assertNull($repository->getItem(1));
+    }
+
     public function testInlineEditIsSkippedWithoutSavePermission(): void
     {
         $inlineEdit = $this->createMock(ActionInterface::class);
@@ -56,7 +69,8 @@ class GridRepositoryAclTest extends TestCase
     private function getRepository(
         array $actions,
         bool $isAllowed,
-        ?MessageManagerInterface $messageManager = null
+        ?MessageManagerInterface $messageManager = null,
+        ?ProviderHandlerListing $providerHandlerListing = null
     ): GridRepository
     {
         $authorization = $this->createStub(AuthorizationInterface::class);
@@ -64,11 +78,12 @@ class GridRepositoryAclTest extends TestCase
 
         $repository = new GridRepository(
             $this->createStub(StateManager::class),
-            $this->createStub(ProviderHandlerListing::class),
+            $providerHandlerListing ?? $this->createStub(ProviderHandlerListing::class),
             $this->createStub(ObjectManagerInterface::class),
             new ActionListing($actions),
             new ActionAuthorization($authorization),
-            $messageManager ?? $this->createStub(MessageManagerInterface::class)
+            $messageManager ?? $this->createStub(MessageManagerInterface::class),
+            $this->createStub(ReadAuthorization::class)
         );
 
         $block = $this->createPartialMock(Template::class, []);
