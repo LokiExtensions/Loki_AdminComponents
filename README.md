@@ -99,6 +99,8 @@ The `save` action only writes fields that are visible and not hidden (and not of
 
 Only the form fields and the primary key of an item are sent to the browser. Add other properties via the block argument `additional_item_data` (an array of property names).
 
+The `field_attributes` of a field are rendered as HTML attributes. Attribute names like `@click`, `:value` or `x-*` are evaluated as JavaScript by Alpine.js, so never fill `field_attributes` with values that come from users or the database.
+
 Submitted values are cleaned by the `security` filter of Loki Components. Fields with `allow_html` set to `true` (and fields of type `editor`) are saved as raw HTML: escape or purify their values when outputting them.
 
 Inline editing is opt-in per column, by setting the cell template of that column to `Loki_AdminComponents::grid/cell/inline_edit.phtml` (for instance via the `cell_templates` block argument).

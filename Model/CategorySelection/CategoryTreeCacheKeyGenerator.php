@@ -21,7 +21,7 @@ class CategoryTreeCacheKeyGenerator
             self::CACHE_TAG_PREFIX,
             (string) $storeId,
             $this->getUserRole(),
-            $filter ?? '',
+            $filter !== null && $filter !== '' ? sha1($filter) : '',
         ];
 
         return implode('_', array_filter($parts));
