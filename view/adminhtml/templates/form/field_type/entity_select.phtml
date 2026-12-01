@@ -120,7 +120,11 @@ $fieldId = $field->getDomId();
                                     &nbsp;
                                 </th>
                                 <?php foreach ($columns as $column) : ?>
-                                <th class="<?= $escaper->escapeHtml($css('data-grid-th', '@todo')) ?>">
+                                <th
+                                    class="<?= $escaper->escapeHtml($css('data-grid-th _sortable', '@todo')) ?>"
+                                    data-column="<?= $escaper->escapeHtmlAttr($column->getCode()) ?>"
+                                    :class="getSortColumnClass"
+                                    @click.prevent="sortColumn">
                                     <span class="<?= $escaper->escapeHtml($css('data-grid-cell-content', '@todo')) ?>">
                                         <?= $escaper->escapeHtml($column->getLabel()) ?>
                                     </span>

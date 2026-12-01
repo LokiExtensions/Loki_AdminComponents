@@ -24,6 +24,8 @@ use Magento\Framework\View\Element\Template;
             popupWindow: null,
             valueCode: 'value',
             search: '',
+            sortField: '',
+            sortDirection: 'DESC',
             currentEntity: null,
             entities: [],
             init() {
@@ -111,7 +113,34 @@ use Magento\Framework\View\Element\Template;
                     ajaxUrl += '&search=' + encodeURIComponent(this.search);
                 }
 
+                if (this.sortField) {
+                    ajaxUrl += '&' + encodeURIComponent('sorting[field]') + '=' + encodeURIComponent(this.sortField);
+                    ajaxUrl += '&' + encodeURIComponent('sorting[direction]') + '=' + (this.sortDirection === 'ASC' ? 'asc' : 'desc');
+                }
+
                 return ajaxUrl;
+            },
+            sortColumn() {
+                const sortField = this.$el.getAttribute('data-column');
+                if (!sortField) {
+                    return;
+                }
+
+                let sortDirection = 'ASC';
+                if (sortField === this.sortField) {
+                    sortDirection = this.sortDirection === 'ASC' ? 'DESC' : 'ASC';
+                }
+
+                this.sortField = sortField;
+                this.sortDirection = sortDirection;
+                this.loadEntities();
+            },
+            getSortColumnClass() {
+                if (this.$el.getAttribute('data-column') !== this.sortField) {
+                    return '';
+                }
+
+                return this.sortDirection === 'ASC' ? '_ascend' : '_descend';
             },
             showModalWrapper() {
                 this.loadEntities();

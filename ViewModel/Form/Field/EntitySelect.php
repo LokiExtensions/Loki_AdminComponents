@@ -136,7 +136,28 @@ class EntitySelect implements ArgumentInterface
             'previewTemplate' => $this->getFieldType()->getPreviewTemplate(),
             'popupUrl' => $this->getPopupUrl(),
             'entityType' => (string)$this->getField()->getData('entity_type'),
+            'sortField' => $this->getSortField(),
+            'sortDirection' => $this->getSortDirection(),
         ];
+    }
+
+    public function getSortField(): string
+    {
+        $sortField = (string)$this->getField()->getData('sort_field');
+        if (!preg_match('/^[A-Za-z0-9_]+$/D', $sortField)) {
+            return '';
+        }
+
+        return $sortField;
+    }
+
+    public function getSortDirection(): string
+    {
+        if (strtoupper((string)$this->getField()->getData('sort_direction')) === 'ASC') {
+            return 'ASC';
+        }
+
+        return 'DESC';
     }
 
     public function getJsonData(): string
