@@ -8,9 +8,11 @@
                 <argument name="acl_resource" xsi:type="string">Magento_Customer::manage</argument>
                 <argument name="provider" xsi:type="string">Magento\Customer\Model\ResourceModel\Grid\Collection</argument>
                 <argument name="searchable_fields" xsi:type="array">
-                    <item name="email" xsi:type="string">email</item>
-                    <item name="firstname" xsi:type="string">firstname</item>
-                    <item name="lastname" xsi:type="string">lastname</item>
+                    <item name="email" xsi:type="string">main_table.email</item>
+                    <item name="name" xsi:type="string">main_table.name</item>
+                </argument>
+                <argument name="hidden_columns" xsi:type="array">
+                    <item name="id_field_name" xsi:type="string">id_field_name</item>
                 </argument>
             </arguments>
         </referenceBlock>
