@@ -15,9 +15,8 @@
                 <arguments>
                     <argument name="row_actions" xsi:type="array">
                         <item name="select" xsi:type="array">
-                            <item name="label" xsi:type="string">Select</item>
-                            <item name="css_class" xsi:type="string">Select</item>
-                            <item name="jsMethod" xsi:type="string">onSelectEntity</item>
+                            <item name="label" xsi:type="string" translate="true">Select</item>
+                            <item name="jsMethod" xsi:type="string">onSelectEntity(event)</item>
                         </item>
                     </argument>
                     <argument name="skip_edit_action" xsi:type="boolean">true</argument>
@@ -26,13 +25,7 @@
 
             <block
                 name="loki_admin_components.script.entity_select"
-                template="Loki_AdminComponents::script/entity-select.phtml">
-            </block>
+                template="Loki_AdminComponents::script/entity-select.phtml"/>
         </referenceContainer>
-
-        <block
-            name="loki_admin_components.entity_select"
-            template="Loki_AdminComponents::grid.phtml"
-        />
     </body>
 </page>

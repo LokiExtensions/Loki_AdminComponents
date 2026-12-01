@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:View/Layout:etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="loki_admin_components.entity_select">
+            <arguments>
+                <argument name="entity_type" xsi:type="string">customer</argument>
+                <argument name="namespace" xsi:type="string">loki_admin_components_entity_customer</argument>
+                <argument name="acl_resource" xsi:type="string">Magento_Customer::manage</argument>
+                <argument name="provider" xsi:type="string">Magento\Customer\Model\ResourceModel\Grid\Collection</argument>
+                <argument name="searchable_fields" xsi:type="array">
+                    <item name="email" xsi:type="string">email</item>
+                    <item name="firstname" xsi:type="string">firstname</item>
+                    <item name="lastname" xsi:type="string">lastname</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

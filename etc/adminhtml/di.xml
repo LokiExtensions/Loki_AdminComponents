@@ -16,6 +16,16 @@
         </arguments>
     </type>
 
+    <type name="Loki\AdminComponents\Controller\Adminhtml\Index\Entity">
+        <arguments>
+            <argument name="entityTypes" xsi:type="array">
+                <item name="customer" xsi:type="string">Magento_Customer::manage</item>
+                <item name="order" xsi:type="string">Magento_Sales::sales_order</item>
+                <item name="product" xsi:type="string">Magento_Catalog::products</item>
+            </argument>
+        </arguments>
+    </type>
+
     <type name="Loki\Components\Filter\FilterRegistry">
         <arguments>
             <argument name="filters" xsi:type="array">

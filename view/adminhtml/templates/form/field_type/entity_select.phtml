@@ -66,7 +66,10 @@ $fieldId = $field->getDomId();
             <span style="float: right; color: #777; font-size: 80%;" x-text="previewValue"></span>
         </span>
 
-        <button @click="showModalWrapper"><?= $escaper->escapeHtml(__($buttonLabel)) ?></button>
+        <button type="button" @click="showModalWrapper"><?= $escaper->escapeHtml(__($buttonLabel)) ?></button>
+        <template x-if="hasPopupUrl">
+            <button type="button" @click="openPopup"><?= $escaper->escapeHtml(__('Open in window')) ?></button>
+        </template>
     </div>
 
     <template x-teleport="body">

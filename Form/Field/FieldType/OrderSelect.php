@@ -28,6 +28,10 @@ class OrderSelect extends FieldTypeAbstract implements EntitySelectInterface
             $field->setData('acl_resource', 'Magento_Sales::sales_order');
         }
 
+        if (empty($field->getData('entity_type'))) {
+            $field->setData('entity_type', 'order');
+        }
+
         return $field;
     }
 

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:View/Layout:etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="loki_admin_components.entity_select">
+            <arguments>
+                <argument name="entity_type" xsi:type="string">product</argument>
+                <argument name="namespace" xsi:type="string">loki_admin_components_entity_product</argument>
+                <argument name="acl_resource" xsi:type="string">Magento_Catalog::products</argument>
+                <argument name="provider" xsi:type="string">Magento\Catalog\Api\ProductRepositoryInterface</argument>
+                <argument name="searchable_fields" xsi:type="array">
+                    <item name="sku" xsi:type="string">sku</item>
+                    <item name="name" xsi:type="string">name</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

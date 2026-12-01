@@ -24,6 +24,10 @@ class ProductSelect extends FieldTypeAbstract implements EntitySelectInterface
             $field->setData('acl_resource', 'Magento_Catalog::products');
         }
 
+        if (empty($field->getData('entity_type'))) {
+            $field->setData('entity_type', 'product');
+        }
+
         return $field;
     }
 

@@ -19,6 +19,8 @@ use Magento\Framework\View\Element\Template;
             previewTemplate: '',
             totalEntities: 0,
             ajaxUrl: '',
+            popupUrl: '',
+            popupWindow: null,
             valueCode: 'value',
             search: '',
             currentEntity: null,
@@ -34,6 +36,37 @@ use Magento\Framework\View\Element\Template;
                 this.$watch('search', () => {
                     this.loadEntities();
                 });
+
+                window.addEventListener('message', (event) => this.onPopupMessage(event));
+            },
+            hasPopupUrl() {
+                return this.popupUrl !== '';
+            },
+            openPopup() {
+                this.popupWindow = window.open(this.popupUrl, '_blank', 'popup,width=1024,height=768');
+            },
+            onPopupMessage(event) {
+                if (event.origin !== window.location.origin) {
+                    return;
+                }
+
+                if (!this.popupWindow || event.source !== this.popupWindow) {
+                    return;
+                }
+
+                if (!event.data || event.data.type !== 'lokiAdminOnSelectEntity') {
+                    return;
+                }
+
+                const id = String(event.data.id ?? '');
+                if (id === '') {
+                    return;
+                }
+
+                this.popupWindow = null;
+                this.currentEntity = {[this.idField]: id};
+                this.previewValue = '#' + id;
+                this.setNested(this, this.valueCode, id);
             },
             setSearch(event) {
                 this.search = event.target.value;

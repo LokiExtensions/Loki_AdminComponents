@@ -1,21 +1,37 @@
 <?php
 declare(strict_types=1);
 
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
 /** @version 0.9.2 */
+/** @var Escaper $escaper */
+/** @var Template $block */
 
-
-// @todo: Is this still needed?
+$gridBlock = $block->getLayout()->getBlock('loki_admin_components.entity_select');
+$entityType = $gridBlock ? (string)$gridBlock->getData('entity_type') : '';
 ?>
 <script>
     function onSelectEntity(event) {
-        console.log('onSelectEntity', event);
         event.preventDefault();
-        window.parent.postMessage({
-                type: "lokiAdminOnSelectEntity",
-                data: event
-            }
-            , window.location.origin
+
+        const target = window.opener || window.parent;
+        const id = String(event.currentTarget?.dataset?.id ?? '');
+        if (!target || target === window || id === '') {
+            return;
+        }
+
+        target.postMessage(
+            {
+                type: 'lokiAdminOnSelectEntity',
+                entityType: '<?= $escaper->escapeJs($entityType) ?>',
+                id: id
+            },
+            window.location.origin
         );
+
+        if (window.opener) {
+            window.close();
+        }
     }
 </script>
-

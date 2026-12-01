@@ -134,6 +134,7 @@ class EntitySelect implements ArgumentInterface
             'idField' => $this->getFieldType()->getIdField(),
             'previewValue' => $this->getFieldType()->getPreviewValue($item),
             'previewTemplate' => $this->getFieldType()->getPreviewTemplate(),
+            'popupUrl' => $this->getPopupUrl(),
         ];
     }
 
@@ -200,6 +201,16 @@ class EntitySelect implements ArgumentInterface
     public function getValueCode(): string
     {
         return $this->getField()->getScope() . '.' . $this->getField()->getCode();
+    }
+
+    public function getPopupUrl(): string
+    {
+        $entityType = $this->getField()->getData('entity_type');
+        if (false === is_string($entityType) || $entityType === '' || false === $this->isAllowed()) {
+            return '';
+        }
+
+        return $this->block->getUrl('loki_admin_components/index/entity', ['entity_type' => $entityType]);
     }
 
     public function getAjaxUrl(): string
