@@ -194,7 +194,7 @@ class FormRepository extends ComponentRepository
 
         $id = (int)$data['item'][$this->getPrimaryKey()];
         $requestedId = $this->getRequestedId();
-        if ($requestedId > 0 && $id !== $requestedId) {
+        if ($id !== $requestedId && ($requestedId > 0 || $id > 0)) {
             $this->messageManager->addErrorMessage(__('The submitted item does not match the item being edited.'));
             throw new FormActionException('Item ID mismatch');
         }
