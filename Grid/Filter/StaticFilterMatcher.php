@@ -7,6 +7,12 @@ use Magento\Framework\View\Element\AbstractBlock;
 
 class StaticFilterMatcher
 {
+    public const MODE_SQL = 'sql';
+
+    public const MODE_REPOSITORY = 'repository';
+
+    public const MODE_ARRAY = 'array';
+
     /**
      * @return array<int, array{field: string, value: mixed, condition_type: string}>
      */
@@ -37,11 +43,11 @@ class StaticFilterMatcher
         return $filters;
     }
 
-    public function matches(DataObject $item, AbstractBlock $block): bool
+    public function matches(DataObject $item, AbstractBlock $block, string $mode = self::MODE_SQL): bool
     {
         foreach ($this->getStaticFilters($block) as $staticFilter) {
             $itemValue = $item->getData($staticFilter['field']);
-            if (false === $this->matchesCondition($itemValue, $staticFilter['value'], $staticFilter['condition_type'])) {
+            if (false === $this->matchesCondition($itemValue, $staticFilter, $mode)) {
                 return false;
             }
         }
@@ -49,13 +55,31 @@ class StaticFilterMatcher
         return true;
     }
 
-    private function matchesCondition(mixed $itemValue, mixed $filterValue, string $conditionType): bool
+    /**
+     * @param array{field: string, value: mixed, condition_type: string} $staticFilter
+     */
+    private function matchesCondition(mixed $itemValue, array $staticFilter, string $mode): bool
     {
+        $filterValue = $staticFilter['value'];
+        $conditionType = $staticFilter['condition_type'];
+
+        if ($mode === self::MODE_ARRAY) {
+            return $this->matchesArrayCondition($itemValue, $filterValue, $conditionType);
+        }
+
+        if ($conditionType === 'null') {
+            return $itemValue === null;
+        }
+
+        if ($itemValue === null) {
+            return false;
+        }
+
         return match ($conditionType) {
             '', 'eq', 'equals' => $this->equals($itemValue, $filterValue),
             'neq' => false === $this->equals($itemValue, $filterValue),
-            'like' => $this->like($itemValue, $filterValue),
-            'nlike' => false === $this->like($itemValue, $filterValue),
+            'like' => $this->like($itemValue, $filterValue, $mode),
+            'nlike' => false === $this->like($itemValue, $filterValue, $mode),
             'in' => $this->in($itemValue, $filterValue),
             'nin' => false === $this->in($itemValue, $filterValue),
             'gt' => $this->compare($itemValue, $filterValue) > 0,
@@ -63,10 +87,21 @@ class StaticFilterMatcher
             'lt' => $this->compare($itemValue, $filterValue) < 0,
             'lteq', 'to' => $this->compare($itemValue, $filterValue) <= 0,
             'from_to' => $this->fromTo($itemValue, $filterValue),
-            'null' => $itemValue === null,
-            'notnull' => $itemValue !== null,
-            'finset' => in_array((string)$filterValue, explode(',', (string)$itemValue), true),
+            'notnull' => true,
+            'finset' => in_array((string)$filterValue, explode(',', $this->toString($itemValue)), true),
             default => false,
+        };
+    }
+
+    private function matchesArrayCondition(mixed $itemValue, mixed $filterValue, string $conditionType): bool
+    {
+        return match ($conditionType) {
+            'like' => is_scalar($filterValue)
+                && str_contains($this->toString($itemValue), (string)$filterValue),
+            'equals' => (is_scalar($filterValue) || $filterValue === null)
+                && $this->toString($itemValue) === $this->toString($filterValue),
+            'from_to' => $this->fromTo($itemValue, $filterValue),
+            default => true,
         };
     }
 
@@ -79,10 +114,14 @@ class StaticFilterMatcher
         return $this->toString($itemValue) === $this->toString($filterValue);
     }
 
-    private function like(mixed $itemValue, mixed $filterValue): bool
+    private function like(mixed $itemValue, mixed $filterValue, string $mode): bool
     {
         if (false === is_scalar($filterValue)) {
             return false;
+        }
+
+        if ($mode === self::MODE_REPOSITORY) {
+            return mb_stripos($this->toString($itemValue), (string)$filterValue) !== false;
         }
 
         $pattern = preg_quote((string)$filterValue, '/');

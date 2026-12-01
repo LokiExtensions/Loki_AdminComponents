@@ -70,9 +70,10 @@ class GridDataExposureTest extends TestCase
         $this->allowRead();
         $viewModel = $this->getGridViewModel([
             'acl_resource' => 'Magento_Backend::admin',
-            'static_filters' => [['field' => 'username', 'value' => 'admin', 'condition_type' => 'eq']],
+            'static_filters' => [['field' => 'username', 'value' => 'admin', 'condition_type' => 'equals']],
         ]);
 
+        $this->assertCount(1, $viewModel->getItems());
         $this->assertSame('admin', $viewModel->getCurrentItem(1)?->getData('username'));
         $this->assertNull($viewModel->getCurrentItem(2));
     }

@@ -14,7 +14,9 @@ use Loki\AdminComponents\Grid\Action\ActionListing;
 use Loki\AdminComponents\Grid\Filter\StaticFilterMatcher;
 use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\StateManager;
+use Loki\AdminComponents\ProviderHandler\ArrayHandler;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerInterface;
+use Loki\AdminComponents\ProviderHandler\RepositoryHandler;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerListing;
 use Loki\Components\Component\ComponentRepository;
 
@@ -75,12 +77,23 @@ class GridRepository extends ComponentRepository
             return null;
         }
 
-        $item = $this->getProviderHandler()->getItem($this->getProvider(), $identifier);
-        if (false === $this->staticFilterMatcher->matches($item, $this->getBlock())) {
+        $providerHandler = $this->getProviderHandler();
+        $item = $providerHandler->getItem($this->getProvider(), $identifier);
+        $matchMode = $this->getMatchMode($providerHandler);
+        if (false === $this->staticFilterMatcher->matches($item, $this->getBlock(), $matchMode)) {
             return null;
         }
 
         return $item;
+    }
+
+    private function getMatchMode(ProviderHandlerInterface $providerHandler): string
+    {
+        return match (true) {
+            $providerHandler instanceof ArrayHandler => StaticFilterMatcher::MODE_ARRAY,
+            $providerHandler instanceof RepositoryHandler => StaticFilterMatcher::MODE_REPOSITORY,
+            default => StaticFilterMatcher::MODE_SQL,
+        };
     }
 
     public function getProviderHandler(): ProviderHandlerInterface

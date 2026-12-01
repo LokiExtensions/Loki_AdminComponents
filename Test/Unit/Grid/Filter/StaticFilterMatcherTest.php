@@ -53,6 +53,48 @@ class StaticFilterMatcherTest extends TestCase
             'notnull' => [null, null, 'notnull', false],
             'finset' => ['1,2,3', '2', 'finset', true],
             'unknown condition denies' => ['a', 'a', 'regexp', false],
+            'null fails neq' => [null, '1', 'neq', false],
+            'null fails lt' => [null, '1', 'lt', false],
+            'null fails nin' => [null, [1], 'nin', false],
+            'null fails nlike' => [null, '%x%', 'nlike', false],
+            'null fails eq empty string' => [null, '', 'eq', false],
+            'null fails like any' => [null, '%', 'like', false],
+            'null fails from_to' => [null, ['from' => '', 'to' => ''], 'from_to', false],
+            'like is case insensitive' => ['FOO', 'foo', 'like', true],
+        ];
+    }
+
+    #[DataProvider('getModeConditions')]
+    public function testMatchesPerMode(
+        mixed $itemValue,
+        mixed $filterValue,
+        string $conditionType,
+        string $mode,
+        bool $expected
+    ): void {
+        $block = $this->getBlock([
+            ['field' => 'field', 'value' => $filterValue, 'condition_type' => $conditionType],
+        ]);
+
+        $this->assertSame(
+            $expected,
+            (new StaticFilterMatcher())->matches(new DataObject(['field' => $itemValue]), $block, $mode)
+        );
+    }
+
+    public static function getModeConditions(): array
+    {
+        return [
+            'repository like is literal contains' => ['a%b-c', '%b', 'like', StaticFilterMatcher::MODE_REPOSITORY, true],
+            'repository like wildcard is literal' => ['abc', 'a%c', 'like', StaticFilterMatcher::MODE_REPOSITORY, false],
+            'repository like is case insensitive' => ['Hello', 'ELL', 'like', StaticFilterMatcher::MODE_REPOSITORY, true],
+            'repository null fails neq' => [null, 'x', 'neq', StaticFilterMatcher::MODE_REPOSITORY, false],
+            'array like is case sensitive contains' => ['Hello', 'ell', 'like', StaticFilterMatcher::MODE_ARRAY, true],
+            'array like case mismatch' => ['Hello', 'ELL', 'like', StaticFilterMatcher::MODE_ARRAY, false],
+            'array like has no wildcards' => ['abc', 'a%c', 'like', StaticFilterMatcher::MODE_ARRAY, false],
+            'array equals' => ['1', 1, 'equals', StaticFilterMatcher::MODE_ARRAY, true],
+            'array equals null as empty string' => [null, '', 'equals', StaticFilterMatcher::MODE_ARRAY, true],
+            'array ignores unsupported conditions like the array handler' => ['b', 'a', 'eq', StaticFilterMatcher::MODE_ARRAY, true],
         ];
     }
 
