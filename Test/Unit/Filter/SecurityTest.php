@@ -55,10 +55,36 @@ class SecurityTest extends TestCase
 
     public function testHtmlIsKeptForFieldsAllowingHtml(): void
     {
+        $security = $this->getSecurity();
+        $scope = $this->getFormScope();
+
+        $scope->setProperty('content');
+        $scope->setPath(['item', 'content']);
+        $this->assertSame('<p>Hello</p>', $security->filter("<p>Hello</p>\0", $scope));
+
+        $scope->setProperty('other');
+        $scope->setPath(['item', 'other']);
+        $this->assertSame('Hello', $security->filter('<p>Hello</p>', $scope));
+    }
+
+    public function testHtmlIsStrippedForSameNamedPropertiesOutsideOfItem(): void
+    {
+        $security = $this->getSecurity();
+        $scope = $this->getFormScope();
+        $scope->setProperty('content');
+
+        foreach ([['content'], ['other', 'content'], ['item', 'nested', 'content'], []] as $path) {
+            $scope->setPath($path);
+            $this->assertSame('Hello', $security->filter('<p>Hello</p>', $scope), implode('.', $path));
+        }
+    }
+
+    private function getFormScope(): FilterScope
+    {
         $field = new Field(null, ['code' => 'content', 'allow_html' => true, 'field_type' => new Textarea()]);
 
-        $viewModel = $this->createStub(FormViewModel::class);
-        $viewModel->method('getFields')->willReturn(['content' => $field]);
+        $viewModel = $this->createMock(FormViewModel::class);
+        $viewModel->expects($this->atMost(1))->method('getFields')->willReturn(['content' => $field]);
 
         $component = $this->createStub(ComponentInterface::class);
         $component->method('getViewModel')->willReturn($viewModel);
@@ -69,12 +95,8 @@ class SecurityTest extends TestCase
 
         $scope = new FilterScope();
         $scope->setComponent($component);
-        $scope->setProperty('content');
 
-        $this->assertSame('<p>Hello</p>', $this->getSecurity()->filter("<p>Hello</p>\0", $scope));
-
-        $scope->setProperty('other');
-        $this->assertSame('Hello', $this->getSecurity()->filter('<p>Hello</p>', $scope));
+        return $scope;
     }
 
     private function getSecurity(): Security

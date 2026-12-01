@@ -4,7 +4,6 @@ namespace Loki\AdminComponents\Filter;
 
 use Loki\AdminComponents\Component\Form\FormRepository;
 use Loki\AdminComponents\Component\Form\FormViewModel;
-use Loki\AdminComponents\Form\Field\Field;
 use Loki\Components\Component\ComponentInterface;
 use Loki\Components\Filter\FilterInterface;
 use Loki\Components\Filter\FilterScope;
@@ -12,6 +11,13 @@ use Loki\Components\Filter\Security as CoreSecurity;
 
 class Security implements FilterInterface
 {
+    private const ITEM_PROPERTY = 'item';
+
+    /**
+     * @var array<int, string[]>
+     */
+    private array $htmlFieldCodes = [];
+
     public function __construct(
         private readonly CoreSecurity $coreSecurity
     ) {
@@ -23,49 +29,58 @@ class Security implements FilterInterface
             return $value;
         }
 
-        if (false === $this->allowStripTags($scope)) {
+        if ($this->allowsHtml($scope)) {
             return str_replace("\0", '', (string)$value);
         }
 
         return $this->coreSecurity->filter($value, $scope);
     }
 
-    private function allowStripTags(FilterScope $scope): bool
+    private function allowsHtml(FilterScope $scope): bool
     {
         $component = $scope->getComponent();
         if (false === $component instanceof ComponentInterface) {
-            return true;
+            return false;
         }
 
-        $repository = $component->getRepository();
-        if (false === $repository instanceof FormRepository) {
-            return true;
+        if (false === $component->getRepository() instanceof FormRepository) {
+            return false;
         }
 
         $property = $scope->getProperty();
-        if (empty($property)) {
-            return true;
+        if (false === is_string($property) || $property === '') {
+            return false;
         }
 
-        $field = $this->getFieldByPropertyName($repository, (string)$property);
-        if (empty($field)) {
-            return true;
+        if (method_exists($scope, 'getPath') && $scope->getPath() !== [self::ITEM_PROPERTY, $property]) {
+            return false;
         }
 
-        return !$field->allowHtml();
+        return in_array($property, $this->getHtmlFieldCodes($component), true);
     }
 
-    private function getFieldByPropertyName(FormRepository $repository, string $propertyName): ?Field
+    /**
+     * @return string[]
+     */
+    private function getHtmlFieldCodes(ComponentInterface $component): array
     {
-        /** @var FormViewModel $viewModel */
-        $viewModel = $repository->getComponent()->getViewModel();
-        $fields = $viewModel->getFields();
-        foreach ($fields as $field) {
-            if ($field->getCode() === $propertyName) {
-                return $field;
+        $componentId = spl_object_id($component);
+        if (isset($this->htmlFieldCodes[$componentId])) {
+            return $this->htmlFieldCodes[$componentId];
+        }
+
+        $htmlFieldCodes = [];
+        $viewModel = $component->getViewModel();
+        if ($viewModel instanceof FormViewModel) {
+            foreach ($viewModel->getFields() as $field) {
+                if ($field->allowHtml()) {
+                    $htmlFieldCodes[] = $field->getCode();
+                }
             }
         }
 
-        return null;
+        $this->htmlFieldCodes[$componentId] = $htmlFieldCodes;
+
+        return $htmlFieldCodes;
     }
 }
