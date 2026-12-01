@@ -29,6 +29,26 @@ class FormRepositoryItemTest extends TestCase
         $this->getRepository(5, $messageManager)->getItemFromData(['item' => ['id' => 6]]);
     }
 
+    public function testNewItemFormRejectsExistingItemId(): void
+    {
+        $messageManager = $this->createMock(ManagerInterface::class);
+        $messageManager->expects($this->once())->method('addErrorMessage');
+
+        $this->expectException(FormActionException::class);
+        $this->getRepository(0, $messageManager)->getItemFromData(['item' => ['id' => 6]]);
+    }
+
+    public function testNewItemFormAcceptsEmptyItemId(): void
+    {
+        $messageManager = $this->createMock(ManagerInterface::class);
+        $messageManager->expects($this->never())->method('addErrorMessage');
+
+        $this->assertInstanceOf(
+            DataObject::class,
+            $this->getRepository(0, $messageManager)->getItemFromData(['item' => ['id' => '']])
+        );
+    }
+
     public function testItemMatchingRequestedIdIsLoaded(): void
     {
         $item = new DataObject(['id' => 5]);
