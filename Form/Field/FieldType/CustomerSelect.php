@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Loki\AdminComponents\Form\Field\FieldType;
 
 use Loki\AdminComponents\Form\Field\Field;
+use Magento\Customer\Model\Customer as CustomerModel;
 use Magento\Customer\Model\Data\Customer;
 use Magento\Customer\Model\ResourceModel\Customer\Collection;
 
@@ -19,6 +20,10 @@ class CustomerSelect extends FieldTypeAbstract implements EntitySelectInterface
         $field->setProvider(Collection::class);
         $field->setButtonLabel('Select customer');
         $field->setNamespace('customer_listing');
+        if (empty($field->getData('acl_resource'))) {
+            $field->setData('acl_resource', 'Magento_Customer::manage');
+        }
+
         return $field;
     }
 
@@ -30,7 +35,7 @@ class CustomerSelect extends FieldTypeAbstract implements EntitySelectInterface
     public function getPreviewValue($item): string
     {
         /** @var Customer $item */
-        if (false === $item instanceof Customer) {
+        if (false === $item instanceof Customer && false === $item instanceof CustomerModel) {
             return '';
         }
 

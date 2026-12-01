@@ -2,12 +2,14 @@
 
 namespace Loki\AdminComponents\Test\Unit\Form\Field\FieldType;
 
+use Loki\AdminComponents\Form\Field\Field;
 use Loki\AdminComponents\Form\Field\FieldType\CustomerSelect;
 use Loki\AdminComponents\Form\Field\FieldType\EntitySelect;
 use Loki\AdminComponents\Form\Field\FieldType\EntitySelectInterface;
 use Loki\AdminComponents\Form\Field\FieldType\OrderSelect;
 use Loki\AdminComponents\Form\Field\FieldType\ProductSelect;
 use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Customer\Model\Customer as CustomerModel;
 use Magento\Customer\Model\Data\Customer;
 use Magento\Framework\DataObject;
 use Magento\Sales\Api\Data\OrderInterface;
@@ -73,6 +75,35 @@ class EntitySelectPreviewValueTest extends TestCase
 
         $fieldType = $this->createFieldType(OrderSelect::class);
         $this->assertSame('#000000042', $fieldType->getPreviewValue($item));
+    }
+
+    public static function getDefaultAclResources(): array
+    {
+        return [
+            'customer_select' => [CustomerSelect::class, 'Magento_Customer::manage'],
+            'product_select' => [ProductSelect::class, 'Magento_Catalog::products'],
+            'order_select' => [OrderSelect::class, 'Magento_Sales::sales_order'],
+        ];
+    }
+
+    #[DataProvider('getDefaultAclResources')]
+    public function testDefaultAclResourceIsSet(string $fieldTypeClass, string $aclResource): void
+    {
+        $fieldType = $this->createFieldType($fieldTypeClass);
+
+        $field = $fieldType->prepareField(new Field());
+        $this->assertSame($aclResource, $field->getData('acl_resource'));
+
+        $field = $fieldType->prepareField(new Field(null, ['acl_resource' => 'Vendor_Module::custom']));
+        $this->assertSame('Vendor_Module::custom', $field->getData('acl_resource'));
+    }
+
+    public function testCustomerSelectPreviewValueOfCustomerModel(): void
+    {
+        $item = $this->createPartialMock(CustomerModel::class, []);
+        $item->setData(['firstname' => 'Jane', 'lastname' => 'Doe', 'email' => 'jane@example.com']);
+
+        $this->assertSame('Jane Doe (jane@example.com)', (new CustomerSelect())->getPreviewValue($item));
     }
 
     private function createFieldType(string $fieldTypeClass): EntitySelectInterface

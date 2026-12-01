@@ -94,6 +94,20 @@ class FormViewModel extends ComponentViewModel
         return array_values(array_unique($itemDataKeys));
     }
 
+    public function getItemValue(string $propertyName): mixed
+    {
+        $item = $this->itemResolver->resolve(
+            $this->getRepository(),
+            $this->getBlock()
+        );
+
+        if (false === $item instanceof DataObject) {
+            return null;
+        }
+
+        return $item->getData($propertyName);
+    }
+
     public function getIndexUrl(): string
     {
         return $this->urlFactory->create()->getUrl($this->getIndexUri());

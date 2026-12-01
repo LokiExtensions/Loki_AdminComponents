@@ -2,6 +2,8 @@
 
 namespace Loki\AdminComponents\ViewModel\Form\Field;
 
+use Loki\AdminComponents\Acl\ReadAuthorization;
+use Loki\AdminComponents\Component\Form\FormViewModel;
 use Loki\AdminComponents\Component\Grid\GridContext;
 use Loki\AdminComponents\Component\Grid\GridRepository;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
@@ -18,8 +20,15 @@ use Magento\Framework\View\Element\Template;
 
 class EntitySelect implements ArgumentInterface
 {
+    private const MAX_ANCESTOR_DEPTH = 10;
+
+    private ?GridViewModel $gridViewModel = null;
+
+    private ?AbstractBlock $gridBlock = null;
+
     public function __construct(
-        private AbstractBlock $block
+        private AbstractBlock $block,
+        private ReadAuthorization $readAuthorization,
     ) {
     }
 
@@ -50,6 +59,10 @@ class EntitySelect implements ArgumentInterface
 
     public function getColumns(): array
     {
+        if (false === $this->isAllowed()) {
+            return [];
+        }
+
         $columns = $this->getGridViewModel()->getVisibleColumns();
         return array_filter($columns, function (Column $column) {
             return $column->getCode() !== 'ids';
@@ -58,17 +71,52 @@ class EntitySelect implements ArgumentInterface
 
     public function getCurrentItem(): ?DataObject
     {
-        $items = $this->getGridViewModel()->getValue();
-        if (empty($items)) {
+        $currentValue = $this->getCurrentValue();
+        if ((false === is_string($currentValue) && false === is_int($currentValue)) || $currentValue === '') {
             return null;
         }
 
-        $item = array_shift($items);
-        if (false === $item instanceof DataObject) {
+        if (false === $this->isAllowed()) {
             return null;
         }
 
-        return $item;
+        return $this->getGridViewModel()->getCurrentItem($currentValue);
+    }
+
+    private function getCurrentValue(): mixed
+    {
+        $field = $this->getField();
+        if ($field->getScope() !== 'item') {
+            return null;
+        }
+
+        $formViewModel = $this->getFormViewModel();
+        if (false === $formViewModel instanceof FormViewModel) {
+            return null;
+        }
+
+        return $formViewModel->getItemValue($field->getCode());
+    }
+
+    private function getFormViewModel(): ?FormViewModel
+    {
+        $block = $this->block;
+        for ($depth = 0; $depth < self::MAX_ANCESTOR_DEPTH && $block instanceof AbstractBlock; $depth++) {
+            foreach ([$block->getData('ancestor_view_model'), $block->getData('view_model')] as $viewModel) {
+                if ($viewModel instanceof FormViewModel) {
+                    return $viewModel;
+                }
+            }
+
+            $block = $block->getData('ancestor_block');
+        }
+
+        return null;
+    }
+
+    private function isAllowed(): bool
+    {
+        return $this->readAuthorization->isAllowed($this->getGridBlock());
     }
 
     public function getFieldType(): FieldTypeInterface|EntitySelectInterface
@@ -104,10 +152,11 @@ class EntitySelect implements ArgumentInterface
 
     private function getGridViewModel(): GridViewModel
     {
-        /** @var Template $block */
-        $block = $this->block->getLayout()->createBlock(Template::class);
-        $block->setNamespace($this->getNamespace());
+        if ($this->gridViewModel instanceof GridViewModel) {
+            return $this->gridViewModel;
+        }
 
+        $block = $this->getGridBlock();
         $resourceModel = $this->getField()->getResourceModel();
         if ($resourceModel) {
             $block->setResourceModel($resourceModel);
@@ -128,7 +177,24 @@ class EntitySelect implements ArgumentInterface
 
         /** @var GridViewModel $gridViewModel */
         $gridViewModel = $component->getViewModel();
+        $this->gridViewModel = $gridViewModel;
+
         return $gridViewModel;
+    }
+
+    private function getGridBlock(): AbstractBlock
+    {
+        if ($this->gridBlock instanceof AbstractBlock) {
+            return $this->gridBlock;
+        }
+
+        /** @var Template $block */
+        $block = $this->block->getLayout()->createBlock(Template::class);
+        $block->setNamespace($this->getNamespace());
+        $block->setAclResource((string)$this->getField()->getData('acl_resource'));
+        $this->gridBlock = $block;
+
+        return $block;
     }
 
     public function getValueCode(): string

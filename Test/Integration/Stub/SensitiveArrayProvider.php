@@ -21,6 +21,13 @@ class SensitiveArrayProvider implements ArrayProviderInterface
                 'rp_token' => 'secret-token',
                 'rp_token_created_at' => '2026-01-01 00:00:00',
             ],
+            [
+                'id' => 2,
+                'username' => 'editor',
+                'password' => 'def:456',
+                'rp_token' => 'other-token',
+                'rp_token_created_at' => '2026-01-01 00:00:00',
+            ],
         ];
     }
 

@@ -61,7 +61,7 @@ class GridDataExposureTest extends TestCase
         $this->allowRead();
         $viewModel = $this->getGridViewModel(['acl_resource' => 'Magento_Backend::admin']);
 
-        $this->assertCount(1, $viewModel->getItems());
+        $this->assertCount(2, $viewModel->getItems());
         $this->assertSame('admin', $viewModel->getCurrentItem(1)?->getData('username'));
     }
 

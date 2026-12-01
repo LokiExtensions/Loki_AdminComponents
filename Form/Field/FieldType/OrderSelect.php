@@ -24,6 +24,10 @@ class OrderSelect extends FieldTypeAbstract implements EntitySelectInterface
         $field->setProvider($this->orderRepository);
         $field->setButtonLabel('Select order');
         $field->setNamespace('sales_order_grid');
+        if (empty($field->getData('acl_resource'))) {
+            $field->setData('acl_resource', 'Magento_Sales::sales_order');
+        }
+
         return $field;
     }
 

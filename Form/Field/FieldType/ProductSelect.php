@@ -20,6 +20,10 @@ class ProductSelect extends FieldTypeAbstract implements EntitySelectInterface
         $field->setProvider(ProductRepositoryInterface::class);
         $field->setButtonLabel('Select product');
         $field->setNamespace('product_listing');
+        if (empty($field->getData('acl_resource'))) {
+            $field->setData('acl_resource', 'Magento_Catalog::products');
+        }
+
         return $field;
     }
 
