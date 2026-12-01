@@ -65,6 +65,18 @@ class GridDataExposureTest extends TestCase
         $this->assertSame('admin', $viewModel->getCurrentItem(1)?->getData('username'));
     }
 
+    public function testStaticFiltersApplyToSingleItems(): void
+    {
+        $this->allowRead();
+        $viewModel = $this->getGridViewModel([
+            'acl_resource' => 'Magento_Backend::admin',
+            'static_filters' => [['field' => 'username', 'value' => 'admin', 'condition_type' => 'eq']],
+        ]);
+
+        $this->assertSame('admin', $viewModel->getCurrentItem(1)?->getData('username'));
+        $this->assertNull($viewModel->getCurrentItem(2));
+    }
+
     private function allowRead(): void
     {
         $authorization = $this->createStub(AuthorizationInterface::class);

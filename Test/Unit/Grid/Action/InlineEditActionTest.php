@@ -140,6 +140,9 @@ class InlineEditActionTest extends TestCase
         $repository->method('getPrimaryKey')->willReturn('id');
         $repository->method('getProviderHandler')->willReturn($providerHandler);
         $repository->method('getProvider')->willReturn(new \stdClass());
+        $repository->method('getItem')->willReturnCallback(
+            fn ($identifier) => $providerHandler->getItem(new \stdClass(), $identifier)
+        );
 
         (new InlineEditAction($messageManager ?? $this->createStub(ManagerInterface::class)))->execute($repository, ['inline_edit' => $inlineEdit]);
     }

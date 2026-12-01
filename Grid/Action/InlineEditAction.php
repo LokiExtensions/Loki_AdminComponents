@@ -55,8 +55,8 @@ class InlineEditAction implements ActionInterface
         $providerHandler = $gridRepository->getProviderHandler();
         $provider = $gridRepository->getProvider();
 
-        $item = $providerHandler->getItem($provider, $identifier);
-        if (empty($item->getData())) {
+        $item = $gridRepository->getItem($identifier);
+        if (false === $item instanceof DataObject || empty($item->getData())) {
             return;
         }
 

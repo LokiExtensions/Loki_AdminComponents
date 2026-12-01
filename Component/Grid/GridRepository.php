@@ -11,6 +11,7 @@ use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Loki\AdminComponents\Exception\NoProviderException;
 use Loki\AdminComponents\Grid\Action\ActionListing;
+use Loki\AdminComponents\Grid\Filter\StaticFilterMatcher;
 use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\StateManager;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerInterface;
@@ -30,6 +31,7 @@ class GridRepository extends ComponentRepository
         private ActionAuthorization $actionAuthorization,
         private MessageManagerInterface $messageManager,
         private ReadAuthorization $readAuthorization,
+        private StaticFilterMatcher $staticFilterMatcher,
     ) {
     }
 
@@ -73,7 +75,12 @@ class GridRepository extends ComponentRepository
             return null;
         }
 
-        return $this->getProviderHandler()->getItem($this->getProvider(), $identifier);
+        $item = $this->getProviderHandler()->getItem($this->getProvider(), $identifier);
+        if (false === $this->staticFilterMatcher->matches($item, $this->getBlock())) {
+            return null;
+        }
+
+        return $item;
     }
 
     public function getProviderHandler(): ProviderHandlerInterface

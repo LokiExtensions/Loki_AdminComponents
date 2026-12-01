@@ -7,11 +7,14 @@ use Loki\AdminComponents\Acl\ReadAuthorization;
 use Loki\AdminComponents\Component\Grid\GridRepository;
 use Loki\AdminComponents\Grid\Action\ActionInterface;
 use Loki\AdminComponents\Grid\Action\ActionListing;
+use Loki\AdminComponents\Grid\Filter\StaticFilterMatcher;
 use Loki\AdminComponents\Grid\StateManager;
+use Loki\AdminComponents\ProviderHandler\ProviderHandlerInterface;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerListing;
 use Loki\Components\Component\ComponentInterface;
 use Loki\Components\Component\ComponentViewModelInterface;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\DataObject;
 use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\Template;
@@ -29,6 +32,30 @@ class GridRepositoryAclTest extends TestCase
 
         $this->assertSame([], $repository->getItems());
         $this->assertNull($repository->getItem(1));
+    }
+
+    public function testItemOutsideStaticFiltersIsNotLoaded(): void
+    {
+        $providerHandler = $this->createStub(ProviderHandlerInterface::class);
+        $providerHandler->method('getItem')->willReturnCallback(
+            fn ($provider, $identifier) => new DataObject(['id' => $identifier, 'store_id' => $identifier])
+        );
+
+        $providerHandlerListing = $this->createStub(ProviderHandlerListing::class);
+        $providerHandlerListing->method('getByName')->willReturn($providerHandler);
+
+        $readAuthorization = $this->createStub(ReadAuthorization::class);
+        $readAuthorization->method('isAllowed')->willReturn(true);
+
+        $repository = $this->getRepository([], true, null, $providerHandlerListing, $readAuthorization);
+        $repository->getViewModel()->getBlock()->addData([
+            'provider' => new \stdClass(),
+            'provider_handler' => 'test',
+            'static_filters' => [['field' => 'store_id', 'value' => '1', 'condition_type' => 'eq']],
+        ]);
+
+        $this->assertSame(1, $repository->getItem(1)?->getData('id'));
+        $this->assertNull($repository->getItem(2));
     }
 
     public function testInlineEditIsSkippedWithoutSavePermission(): void
@@ -70,7 +97,8 @@ class GridRepositoryAclTest extends TestCase
         array $actions,
         bool $isAllowed,
         ?MessageManagerInterface $messageManager = null,
-        ?ProviderHandlerListing $providerHandlerListing = null
+        ?ProviderHandlerListing $providerHandlerListing = null,
+        ?ReadAuthorization $readAuthorization = null
     ): GridRepository
     {
         $authorization = $this->createStub(AuthorizationInterface::class);
@@ -83,7 +111,8 @@ class GridRepositoryAclTest extends TestCase
             new ActionListing($actions),
             new ActionAuthorization($authorization),
             $messageManager ?? $this->createStub(MessageManagerInterface::class),
-            $this->createStub(ReadAuthorization::class)
+            $readAuthorization ?? $this->createStub(ReadAuthorization::class),
+            new StaticFilterMatcher()
         );
 
         $block = $this->createPartialMock(Template::class, []);
