@@ -46,10 +46,15 @@ class RepositionAction implements ActionInterface
             return;
         }
 
+        $viewIdentifier = (string)$bookmark->getIdentifier();
+        if ($viewIdentifier === '') {
+            $viewIdentifier = 'default';
+        }
+
         $positions = [];
         $bookmarkData = $bookmark->getConfig();
-        if (isset($bookmarkData['views']['default']['data']['positions'])) {
-            $positions = (array)$bookmarkData['views']['default']['data']['positions'];
+        if (isset($bookmarkData['views'][$viewIdentifier]['data']['positions'])) {
+            $positions = (array)$bookmarkData['views'][$viewIdentifier]['data']['positions'];
 
             $increaseCurrentPosition = false;
             foreach ($positions as $columnName => $position) {
@@ -68,7 +73,7 @@ class RepositionAction implements ActionInterface
 
         $positions = array_reverse($positions);
 
-        $bookmarkData['views']['default']['data']['positions'] = $positions;
+        $bookmarkData['views'][$viewIdentifier]['data']['positions'] = $positions;
 
         $bookmark->setConfig($this->serializer->serialize($bookmarkData));
         $this->bookmarkRepository->save($bookmark);

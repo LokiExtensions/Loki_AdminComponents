@@ -7,6 +7,7 @@ use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Loki\AdminComponents\Grid\Action\RepositionAction;
 use Loki\AdminComponents\Grid\BookmarkLoader;
 use Loki\Components\Component\Component;
+use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Ui\Api\BookmarkRepositoryInterface;
@@ -44,8 +45,39 @@ class RepositionActionTest extends TestCase
         $this->execute($bookmarkRepository, ['property' => 'name', 'position' => '2']);
     }
 
-    private function execute(BookmarkRepositoryInterface $bookmarkRepository, mixed $reposition): void
+    public function testRepositionIsSavedInActiveCustomView(): void
     {
+        $bookmark = $this->createMock(BookmarkInterface::class);
+        $bookmark->method('getIdentifier')->willReturn('_123');
+        $bookmark->method('getConfig')->willReturn([
+            'views' => ['_123' => ['data' => ['positions' => ['email' => 0, 'name' => 1]]]],
+        ]);
+
+        $savedConfig = null;
+        $bookmark->expects($this->once())->method('setConfig')
+            ->willReturnCallback(function (string $config) use (&$savedConfig, $bookmark) {
+                $savedConfig = json_decode($config, true);
+                return $bookmark;
+            });
+
+        $this->execute(
+            $this->createStub(BookmarkRepositoryInterface::class),
+            ['property' => 'name', 'position' => '0'],
+            $bookmark,
+            new Json()
+        );
+
+        $this->assertArrayNotHasKey('default', $savedConfig['views']);
+        $this->assertSame(0, $savedConfig['views']['_123']['data']['positions']['name']);
+        $this->assertSame(1, $savedConfig['views']['_123']['data']['positions']['email']);
+    }
+
+    private function execute(
+        BookmarkRepositoryInterface $bookmarkRepository,
+        mixed $reposition,
+        ?BookmarkInterface $bookmark = null,
+        ?SerializerInterface $serializer = null
+    ): void {
         $block = $this->createPartialMock(Template::class, []);
         $block->setData('namespace', 'ns');
 
@@ -59,8 +91,10 @@ class RepositionActionTest extends TestCase
         $repository = $this->createStub(GridRepository::class);
         $repository->method('getComponent')->willReturn($component);
 
-        $bookmark = $this->createStub(BookmarkInterface::class);
-        $bookmark->method('getConfig')->willReturn([]);
+        if ($bookmark === null) {
+            $bookmark = $this->createStub(BookmarkInterface::class);
+            $bookmark->method('getConfig')->willReturn([]);
+        }
 
         $bookmarkLoader = $this->createStub(BookmarkLoader::class);
         $bookmarkLoader->method('getBookmark')->willReturn($bookmark);
@@ -68,7 +102,7 @@ class RepositionActionTest extends TestCase
         $action = new RepositionAction(
             $bookmarkRepository,
             $bookmarkLoader,
-            $this->createStub(SerializerInterface::class)
+            $serializer ?? $this->createStub(SerializerInterface::class)
         );
         $action->execute($repository, ['reposition' => $reposition]);
     }
