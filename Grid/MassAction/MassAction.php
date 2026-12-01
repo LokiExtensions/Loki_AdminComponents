@@ -25,6 +25,13 @@ class MassAction implements MassActionInterface
         return $this->urlFactory->create()->getUrl($this->url, $this->getUrlParameters());
     }
 
+    public function getAclResource(): string
+    {
+        $aclResource = $this->data['acl_resource'] ?? '';
+
+        return is_string($aclResource) ? $aclResource : '';
+    }
+
     protected function getUrlParameters(): array
     {
         return $this->urlParameters;

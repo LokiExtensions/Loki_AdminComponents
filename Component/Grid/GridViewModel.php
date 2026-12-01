@@ -442,6 +442,11 @@ class GridViewModel extends ComponentViewModel
         $massActions = [];
         foreach ((array)$this->getBlock()->getMassActions() as $massActionId => $massAction) {
             if ($massAction instanceof MassActionInterface) {
+                $aclResource = method_exists($massAction, 'getAclResource') ? $massAction->getAclResource() : '';
+                if (false === $this->isActionAllowed(['acl_resource' => $aclResource])) {
+                    continue;
+                }
+
                 $massActions[$massActionId] = $massAction;
                 continue;
             }

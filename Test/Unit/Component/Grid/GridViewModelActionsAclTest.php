@@ -10,6 +10,7 @@ use Loki\AdminComponents\Grid\Cell\CellActionFactory;
 use Loki\AdminComponents\Grid\Cell\CellTemplateResolver;
 use Loki\AdminComponents\Grid\ColumnLoader;
 use Loki\AdminComponents\Grid\Filter\FilterFactory;
+use Loki\AdminComponents\Grid\MassAction\MassAction;
 use Loki\AdminComponents\Grid\MassAction\MassActionFactory;
 use Loki\AdminComponents\Grid\MassAction\MassActionInterface;
 use Loki\AdminComponents\Grid\StateManager;
@@ -41,6 +42,24 @@ class GridViewModelActionsAclTest extends TestCase
         $this->assertSame(['open', 'delete'], array_keys($this->getViewModel(true)->getMassActions()));
     }
 
+    public function testMassActionObjectsAreFilteredByAclResource(): void
+    {
+        $objectActions = [
+            'open' => new MassAction($this->createStub(UrlFactory::class), 'Open', 'vendor/entity/open'),
+            'delete' => new MassAction(
+                $this->createStub(UrlFactory::class),
+                'Delete',
+                'vendor/entity/delete',
+                [],
+                ['acl_resource' => 'Vendor_Module::delete']
+            ),
+            'other' => $this->createStub(MassActionInterface::class),
+        ];
+
+        $this->assertSame(['open', 'other'], array_keys($this->getViewModel(false, $objectActions)->getMassActions()));
+        $this->assertSame(['open', 'delete', 'other'], array_keys($this->getViewModel(true, $objectActions)->getMassActions()));
+    }
+
     private function getRowActionLabels(bool $isAllowed): array
     {
         $actions = $this->getViewModel($isAllowed)->getCellActions(new DataObject(['id' => 1]));
@@ -48,7 +67,7 @@ class GridViewModelActionsAclTest extends TestCase
         return array_map(fn (CellAction $action) => $action->getLabel(), $actions);
     }
 
-    private function getViewModel(bool $isAllowed): GridViewModel
+    private function getViewModel(bool $isAllowed, array $massActions = self::ACTIONS): GridViewModel
     {
         $authorization = $this->createMock(AuthorizationInterface::class);
         $authorization->method('isAllowed')->with('Vendor_Module::delete')->willReturn($isAllowed);
@@ -82,7 +101,7 @@ class GridViewModelActionsAclTest extends TestCase
         $block = $this->createPartialMock(Template::class, []);
         $block->setData('skip_edit_action', true);
         $block->setData('row_actions', self::ACTIONS);
-        $block->setData('mass_actions', self::ACTIONS);
+        $block->setData('mass_actions', $massActions);
         $viewModel->setBlock($block);
 
         return $viewModel;

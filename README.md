@@ -111,7 +111,7 @@ Buttons of actions that the current admin user is not allowed to perform (like *
 <argument name="delete_acl_resource" xsi:type="string">Vendor_Module::items_delete</argument>
 ```
 
-Items of `mass_actions` and `row_actions` can have an `acl_resource` too, so that they are hidden for admin users without that permission. Row actions that change data should not be plain links: with `post` set to `true`, the row action submits a POST request with the form key, after an optional `confirm` message.
+Items of `mass_actions` and `row_actions` can have an `acl_resource` too, so that they are hidden for admin users without that permission. Mass action objects (`MassActionInterface`) are checked via their `getAclResource()` method (for `MassAction`, the `acl_resource` key of its data). Row actions that change data should not be plain links: with `post` set to `true`, the row action submits a POST request with the form key, after an optional `confirm` message.
 
 ```xml
 <argument name="row_actions" xsi:type="array">
