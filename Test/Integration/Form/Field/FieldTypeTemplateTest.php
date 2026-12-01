@@ -5,6 +5,7 @@ namespace Loki\AdminComponents\Test\Integration\Form\Field;
 use Loki\AdminComponents\Form\Field\Field;
 use Loki\AdminComponents\Form\Field\FieldFactory;
 use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\LayoutInterface;
 use Magento\TestFramework\Fixture\AppArea;
@@ -60,12 +61,45 @@ class FieldTypeTemplateTest extends TestCase
         $this->assertSame(0, preg_match_all('/<input\s[^>]*\srequired(=""|[\s>])/', $optionalHtml));
     }
 
+    public function testComboboxRendersAnAccessibleComboboxWithEscapedOptions(): void
+    {
+        $field = $this->createField('combobox', true);
+        $field->setData('options', new class implements OptionSourceInterface {
+            public function toOptionArray(): array
+            {
+                return [
+                    ['value' => '', 'label' => ''],
+                    ['value' => 'a"b', 'label' => '<img src=x onerror=alert(1)></data><script>alert(2)</script>'],
+                ];
+            }
+        });
+
+        $html = $this->render($field, 'combobox');
+        $domId = $field->getDomId();
+
+        $this->assertMatchesRegularExpression('/<input\s[^>]*role="combobox"/', $html);
+        $this->assertStringContainsString('aria-controls="' . $domId . '-listbox"', $html);
+        $this->assertMatchesRegularExpression('/<ul\s[^>]*id="' . preg_quote($domId, '/') . '-listbox"[^>]*role="listbox"/', $html);
+        $this->assertMatchesRegularExpression('/<input\s[^>]*type="hidden"[^>]*name="example_code"[^>]*data-name="example_code"/', $html);
+        $this->assertStringContainsString('x-data="LokiAdminFormComboboxComponent"', $html);
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringNotContainsString('<script>alert', $html);
+        $this->assertStringNotContainsString('x-html', $html);
+
+        $this->assertSame(1, preg_match('/<data hidden x-ref="options"[^>]*>(.*?)<\/data>/s', $html, $match));
+        $this->assertSame(
+            [['value' => 'a"b', 'label' => '<img src=x onerror=alert(1)></data><script>alert(2)</script>', 'group' => '']],
+            json_decode($match[1], true)
+        );
+    }
+
     public static function getFieldTypes(): array
     {
         return [
             'input' => ['input', 'input'],
             'textarea' => ['textarea', 'textarea'],
             'select' => ['select', 'select'],
+            'combobox' => ['combobox', 'input'],
         ];
     }
 
