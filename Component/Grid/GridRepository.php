@@ -78,13 +78,23 @@ class GridRepository extends ComponentRepository
         }
 
         $providerHandler = $this->getProviderHandler();
-        $item = $providerHandler->getItem($this->getProvider(), $identifier);
+        $item = $providerHandler->getItem($this->getItemProvider(), $identifier);
         $matchMode = $this->getMatchMode($providerHandler);
         if (false === $this->staticFilterMatcher->matches($item, $this->getBlock(), $matchMode)) {
             return null;
         }
 
         return $item;
+    }
+
+    private function getItemProvider(): object
+    {
+        $provider = $this->getBlock()->getProvider();
+        if (is_string($provider) && $provider !== '') {
+            return $this->objectManager->create($provider);
+        }
+
+        return $this->getProvider();
     }
 
     private function getMatchMode(ProviderHandlerInterface $providerHandler): string

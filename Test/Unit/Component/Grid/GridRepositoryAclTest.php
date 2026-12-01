@@ -58,6 +58,41 @@ class GridRepositoryAclTest extends TestCase
         $this->assertNull($repository->getItem(2));
     }
 
+    public function testEachItemIsLoadedFromAFreshProviderWhenProviderIsAClassName(): void
+    {
+        $providers = [new \stdClass(), new \stdClass()];
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->exactly(2))
+            ->method('create')
+            ->with('Vendor\\Module\\Collection')
+            ->willReturnOnConsecutiveCalls(...$providers);
+
+        $loadedFrom = [];
+        $providerHandler = $this->createStub(ProviderHandlerInterface::class);
+        $providerHandler->method('getItem')->willReturnCallback(
+            function ($provider, $identifier) use (&$loadedFrom) {
+                $loadedFrom[] = $provider;
+                return new DataObject(['id' => $identifier]);
+            }
+        );
+
+        $providerHandlerListing = $this->createStub(ProviderHandlerListing::class);
+        $providerHandlerListing->method('getByName')->willReturn($providerHandler);
+
+        $readAuthorization = $this->createStub(ReadAuthorization::class);
+        $readAuthorization->method('isAllowed')->willReturn(true);
+
+        $repository = $this->getRepository([], true, null, $providerHandlerListing, $readAuthorization, $objectManager);
+        $repository->getViewModel()->getBlock()->addData([
+            'provider' => 'Vendor\\Module\\Collection',
+            'provider_handler' => 'test',
+        ]);
+
+        $this->assertSame(1, $repository->getItem(1)?->getData('id'));
+        $this->assertSame(2, $repository->getItem(2)?->getData('id'));
+        $this->assertSame($providers, $loadedFrom);
+    }
+
     public function testInlineEditIsSkippedWithoutSavePermission(): void
     {
         $inlineEdit = $this->createMock(ActionInterface::class);
@@ -98,7 +133,8 @@ class GridRepositoryAclTest extends TestCase
         bool $isAllowed,
         ?MessageManagerInterface $messageManager = null,
         ?ProviderHandlerListing $providerHandlerListing = null,
-        ?ReadAuthorization $readAuthorization = null
+        ?ReadAuthorization $readAuthorization = null,
+        ?ObjectManagerInterface $objectManager = null
     ): GridRepository
     {
         $authorization = $this->createStub(AuthorizationInterface::class);
@@ -107,7 +143,7 @@ class GridRepositoryAclTest extends TestCase
         $repository = new GridRepository(
             $this->createStub(StateManager::class),
             $providerHandlerListing ?? $this->createStub(ProviderHandlerListing::class),
-            $this->createStub(ObjectManagerInterface::class),
+            $objectManager ?? $this->createStub(ObjectManagerInterface::class),
             new ActionListing($actions),
             new ActionAuthorization($authorization),
             $messageManager ?? $this->createStub(MessageManagerInterface::class),
