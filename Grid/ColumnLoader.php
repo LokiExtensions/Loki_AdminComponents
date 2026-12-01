@@ -52,7 +52,7 @@ class ColumnLoader
             return [];
         }
 
-        $currentBookmark = $bookmarkData['views'][$bookmarkIdentifier];
+        $currentBookmark = $bookmarkData['views'][$bookmarkIdentifier] ?? [];
 
         // @todo: This should not be part of the ColumnLoader at all!
         if (isset($currentBookmark['data']['paging'])) {

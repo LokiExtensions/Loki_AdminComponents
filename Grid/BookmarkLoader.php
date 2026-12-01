@@ -50,13 +50,17 @@ class BookmarkLoader
     {
         $bookmark = $this->getBookmark($namespace, $identifier);
         $config = $bookmark->getConfig();
-        return $config['views'][$identifier]['data'];
+        $identifier = $this->resolveViewIdentifier($bookmark, $identifier);
+
+        return $this->getViewData($config, $identifier);
     }
 
     public function saveBookmark(BookmarkInterface $bookmark, array $data, string $identifier = 'default'): void
     {
         $config = $bookmark->getConfig();
-        $config['views'][$identifier]['data'] = array_replace_recursive($config['views'][$identifier]['data'], $data);
+        $identifier = $this->resolveViewIdentifier($bookmark, $identifier);
+        $existingData = $this->getViewData($config, $identifier);
+        $config['views'][$identifier]['data'] = array_replace_recursive($existingData, $data);
 
         $bookmark->setConfig($this->serializer->serialize($config));
         $this->bookmarkRepository->save($bookmark);
@@ -80,5 +84,19 @@ class BookmarkLoader
         $bookmark->setUserId($this->adminSession->getUser()->getId());
         $bookmark->setConfig($this->serializer->serialize($config));
         $this->bookmarkRepository->save($bookmark);
+    }
+
+    private function resolveViewIdentifier(BookmarkInterface $bookmark, string $fallback): string
+    {
+        $identifier = (string)$bookmark->getIdentifier();
+
+        return $identifier !== '' ? $identifier : $fallback;
+    }
+
+    private function getViewData(array $config, string $identifier): array
+    {
+        $data = $config['views'][$identifier]['data'] ?? [];
+
+        return is_array($data) ? $data : [];
     }
 }
