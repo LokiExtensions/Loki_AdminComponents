@@ -51,6 +51,7 @@ class EntitySelectTest extends TestCase
         $this->assertSame('loki-second@example.com', $second->getCurrentItem()?->getData('email'));
         $this->assertStringContainsString('loki-first@example.com', $first->getJsData()['previewValue']);
         $this->assertStringContainsString('loki-second@example.com', $second->getJsData()['previewValue']);
+        $this->assertSame('customer', $first->getJsData()['entityType']);
     }
 
     public function testNoPreviewWithoutPermission(): void

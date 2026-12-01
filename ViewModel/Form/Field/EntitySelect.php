@@ -135,6 +135,7 @@ class EntitySelect implements ArgumentInterface
             'previewValue' => $this->getFieldType()->getPreviewValue($item),
             'previewTemplate' => $this->getFieldType()->getPreviewTemplate(),
             'popupUrl' => $this->getPopupUrl(),
+            'entityType' => (string)$this->getField()->getData('entity_type'),
         ];
     }
 

@@ -20,6 +20,7 @@ use Magento\Framework\View\Element\Template;
             totalEntities: 0,
             ajaxUrl: '',
             popupUrl: '',
+            entityType: '',
             popupWindow: null,
             valueCode: 'value',
             search: '',
@@ -55,6 +56,10 @@ use Magento\Framework\View\Element\Template;
                 }
 
                 if (!event.data || event.data.type !== 'lokiAdminOnSelectEntity') {
+                    return;
+                }
+
+                if (event.data.entityType !== this.entityType) {
                     return;
                 }
 
