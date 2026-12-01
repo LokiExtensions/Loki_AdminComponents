@@ -9,6 +9,7 @@ use Magento\Eav\Model\Entity\Collection\AbstractCollection;
 use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\DataObject;
 use Magento\Framework\DB\Helper as DbHelper;
+use Magento\Framework\DB\Select;
 use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
 use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb as AbstractResourceModel;
@@ -75,6 +76,8 @@ class CollectionHandler implements ProviderHandlerInterface
         $sortDirection = $gridState->getSortDirection();
         if (!empty($sortField)) {
             $provider->setOrder($sortField, $sortDirection);
+        } else {
+            $this->applyDefaultSortOrder($provider);
         }
 
         $search = $gridState->getSearch();
@@ -115,6 +118,57 @@ class CollectionHandler implements ProviderHandlerInterface
 
             return [];
         }
+    }
+
+    private function applyDefaultSortOrder(AbstractDb $provider): void
+    {
+        $idFieldName = $this->getIdFieldName($provider);
+        if (!preg_match('/^[A-Za-z0-9_]+$/D', $idFieldName)) {
+            return;
+        }
+
+        $mainTableAlias = $provider instanceof AbstractCollection ? '' : $this->getMainTableAlias($provider);
+        if (!empty($mainTableAlias)) {
+            $idFieldName = $mainTableAlias.'.'.$idFieldName;
+        }
+
+        $provider->setOrder($idFieldName, AbstractDb::SORT_ORDER_DESC);
+    }
+
+    private function getIdFieldName(AbstractDb $provider): string
+    {
+        $idFieldName = (string)$provider->getIdFieldName();
+        if (!empty($idFieldName)) {
+            return $idFieldName;
+        }
+
+        try {
+            $resource = $provider->getResource();
+        } catch (Throwable) {
+            return '';
+        }
+
+        if (is_object($resource) && method_exists($resource, 'getIdFieldName')) {
+            return (string)$resource->getIdFieldName();
+        }
+
+        return '';
+    }
+
+    private function getMainTableAlias(AbstractDb $provider): string
+    {
+        $select = $provider->getSelect();
+        if (null === $select) {
+            return '';
+        }
+
+        foreach ($select->getPart(Select::FROM) as $tableAlias => $tableMetadata) {
+            if (($tableMetadata['joinType'] ?? '') === Select::FROM && is_string($tableAlias)) {
+                return preg_match('/^[A-Za-z0-9_]+$/D', $tableAlias) ? $tableAlias : '';
+            }
+        }
+
+        return '';
     }
 
     public function saveItem(object $provider, DataObject $item)

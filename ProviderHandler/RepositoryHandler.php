@@ -15,6 +15,7 @@ use Magento\Framework\Api\SortOrder;
 use Magento\Framework\Api\SortOrderFactory;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Message\Manager as MessageManager;
+use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb as AbstractResourceModel;
 use Magento\Framework\DataObject;
 use Magento\Framework\DB\Helper as DbHelper;
@@ -22,6 +23,7 @@ use Magento\Framework\ObjectManagerInterface;
 use ReflectionClass;
 use ReflectionParameter;
 use RuntimeException;
+use Throwable;
 use Loki\AdminComponents\Grid\State as GridState;
 
 class RepositoryHandler implements ProviderHandlerInterface
@@ -51,7 +53,7 @@ class RepositoryHandler implements ProviderHandlerInterface
         }
 
         try {
-            $searchResults = $provider->getList($this->buildSearchCriteria($gridState));
+            $searchResults = $provider->getList($this->buildSearchCriteria($provider, $gridState));
             $gridState->setTotalItems($searchResults->getTotalCount());
         } catch (Exception $e) {
             $gridState->reset();
@@ -139,13 +141,18 @@ class RepositoryHandler implements ProviderHandlerInterface
         return [];
     }
 
-    private function buildSearchCriteria(GridState $gridState): SearchCriteria
+    private function buildSearchCriteria(object $provider, GridState $gridState): SearchCriteria
     {
         $this->searchCriteriaBuilder->setPageSize($gridState->getLimit());
         $this->searchCriteriaBuilder->setCurrentPage($gridState->getPage());
 
         $sortField = $gridState->getSortBy();
         $sortDirection = $gridState->getSortDirection();
+        if (empty($sortField)) {
+            $sortField = $this->getDefaultSortField($provider);
+            $sortDirection = SortOrder::SORT_DESC;
+        }
+
         if (!empty($sortField)) {
             /** @var SortOrder $sortOrder */
             $sortOrder = $this->sortOrderFactory->create([]);
@@ -160,6 +167,31 @@ class RepositoryHandler implements ProviderHandlerInterface
         }
 
         return $this->searchCriteriaBuilder->create();
+    }
+
+    private function getDefaultSortField(object $provider): string
+    {
+        try {
+            $modelClass = $this->getModelClass($provider);
+            if (empty($modelClass)) {
+                return '';
+            }
+
+            $model = $this->objectManager->create($modelClass);
+        } catch (Throwable) {
+            return '';
+        }
+
+        if (false === $model instanceof AbstractModel || empty($model->getResourceName())) {
+            return '';
+        }
+
+        $idFieldName = (string)$model->getIdFieldName();
+        if (!preg_match('/^[A-Za-z0-9_]+$/D', $idFieldName)) {
+            return '';
+        }
+
+        return $idFieldName;
     }
 
     private function getFilterGroups(GridState $gridState): array
