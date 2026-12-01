@@ -9,10 +9,13 @@ use Magento\Eav\Model\Entity\Collection\AbstractCollection;
 use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\DataObject;
 use Magento\Framework\DB\Helper as DbHelper;
+use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
 use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb as AbstractResourceModel;
 use Magento\Framework\ObjectManagerInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Throwable;
 use Loki\AdminComponents\Grid\State as GridState;
 
 class CollectionHandler implements ProviderHandlerInterface
@@ -21,6 +24,8 @@ class CollectionHandler implements ProviderHandlerInterface
         private ObjectManagerInterface $objectManager,
         private AbstractEntityColumnLoader $abstractEntityColumnLoader,
         private DbHelper $dbHelper,
+        private MessageManagerInterface $messageManager,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -97,9 +102,19 @@ class CollectionHandler implements ProviderHandlerInterface
             ]);
         }
 
-        $gridState->setTotalItems($provider->getSize());
+        try {
+            $gridState->setTotalItems($provider->getSize());
 
-        return $provider->getItems();
+            return $provider->getItems();
+        } catch (Throwable $exception) {
+            $this->logger->error($exception);
+            $gridState->reset();
+            $this->messageManager->addErrorMessage(
+                __('The items could not be loaded, so the search and filters have been reset.')
+            );
+
+            return [];
+        }
     }
 
     public function saveItem(object $provider, DataObject $item)

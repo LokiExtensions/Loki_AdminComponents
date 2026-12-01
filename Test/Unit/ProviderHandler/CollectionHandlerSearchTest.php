@@ -7,8 +7,10 @@ use Loki\AdminComponents\ProviderHandler\CollectionHandler;
 use Loki\AdminComponents\Util\AbstractEntityColumnLoader;
 use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\DB\Helper as DbHelper;
+use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
 use Magento\Framework\ObjectManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class CollectionHandlerSearchTest extends TestCase
 {
@@ -28,12 +30,41 @@ class CollectionHandlerSearchTest extends TestCase
         $collection->method('getSize')->willReturn(0);
         $collection->method('getItems')->willReturn([]);
 
-        $handler = new CollectionHandler(
+        $this->assertSame([], $this->getHandler()->getItems($collection, $gridState));
+    }
+
+    public function testFailingQueryResetsSearchAndFilters(): void
+    {
+        $gridState = $this->createMock(GridState::class);
+        $gridState->method('getLimit')->willReturn(20);
+        $gridState->method('getPage')->willReturn(1);
+        $gridState->method('getSearch')->willReturn('foo');
+        $gridState->method('getSearchableFields')->willReturn(['unknown_column']);
+        $gridState->method('getFilters')->willReturn([]);
+        $gridState->expects($this->once())->method('reset');
+
+        $collection = $this->createStub(AbstractDb::class);
+        $collection->method('getSize')->willThrowException(new \Zend_Db_Statement_Exception('Unknown column'));
+
+        $messageManager = $this->createMock(MessageManagerInterface::class);
+        $messageManager->expects($this->once())->method('addErrorMessage');
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error');
+
+        $this->assertSame([], $this->getHandler($messageManager, $logger)->getItems($collection, $gridState));
+    }
+
+    private function getHandler(
+        ?MessageManagerInterface $messageManager = null,
+        ?LoggerInterface $logger = null
+    ): CollectionHandler {
+        return new CollectionHandler(
             $this->createStub(ObjectManagerInterface::class),
             $this->createStub(AbstractEntityColumnLoader::class),
-            $this->createPartialMock(DbHelper::class, [])
+            $this->createPartialMock(DbHelper::class, []),
+            $messageManager ?? $this->createStub(MessageManagerInterface::class),
+            $logger ?? $this->createStub(LoggerInterface::class)
         );
-
-        $this->assertSame([], $handler->getItems($collection, $gridState));
     }
 }
