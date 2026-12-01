@@ -43,7 +43,7 @@
     ],
     "config": [],
     "tests": {
-        "unit": 158,
+        "unit": 192,
         "integration": 20,
         "functional": 0
     },
