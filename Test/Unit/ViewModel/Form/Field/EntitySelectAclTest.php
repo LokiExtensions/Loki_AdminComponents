@@ -28,6 +28,26 @@ class EntitySelectAclTest extends TestCase
 
         $this->assertSame([], $entitySelect->getColumns());
         $this->assertNull($entitySelect->getCurrentItem());
+        $this->assertSame('', $entitySelect->getPopupUrl());
+    }
+
+    public function testPopupUrlWithPermission(): void
+    {
+        $readAuthorization = $this->createStub(ReadAuthorization::class);
+        $readAuthorization->method('isAllowed')->willReturn(true);
+
+        $block = $this->getFieldBlock($this->createStub(FormViewModel::class));
+        $block->expects($this->once())
+            ->method('getUrl')
+            ->with('loki_admin_components/index/entity', ['entity_type' => 'customer'])
+            ->willReturn('https://example.com/admin/loki_admin_components/index/entity/entity_type/customer/');
+
+        $entitySelect = new EntitySelect($block, $readAuthorization);
+
+        $this->assertSame(
+            'https://example.com/admin/loki_admin_components/index/entity/entity_type/customer/',
+            $entitySelect->getPopupUrl()
+        );
     }
 
     public function testNoPreviewWithoutValue(): void
@@ -50,6 +70,7 @@ class EntitySelectAclTest extends TestCase
             'scope' => 'item',
             'namespace' => 'customer_listing',
             'acl_resource' => 'Magento_Customer::manage',
+            'entity_type' => 'customer',
         ]);
 
         $layout = $this->createStub(LayoutInterface::class);
@@ -60,7 +81,7 @@ class EntitySelectAclTest extends TestCase
         $fieldBlock = $this->createPartialMock(Template::class, []);
         $fieldBlock->setData('ancestor_view_model', $formViewModel);
 
-        $block = $this->createPartialMock(Template::class, ['getLayout']);
+        $block = $this->createPartialMock(Template::class, ['getLayout', 'getUrl']);
         $block->method('getLayout')->willReturn($layout);
         $block->setData(['field' => $field, 'ancestor_block' => $fieldBlock]);
 

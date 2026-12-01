@@ -160,6 +160,7 @@ As a demo, you could opt to install the following examples:
 - Autodetection of columns
 - Field-types (`select`, `input`, `number`, `datetime`, etc) with option to configure more
 - Form actions (*Back, Save and Close, Save and Continue, Delete, etc)
+- Entity select fields (`customer_select`, `order_select`, `product_select`) that require the ACL resource of that entity (override it with the field argument `acl_resource`) and can open a selection popup (`loki_admin_components/index/entity/entity_type/<type>`); add popup types via the `entityTypes` argument of `Loki\AdminComponents\Controller\Adminhtml\Index\Entity` plus a layout handle `loki_admin_components_entity_<type>`
 - ... (more docs coming soon)
 
 ### Documentation

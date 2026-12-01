@@ -80,19 +80,20 @@ class EntitySelectPreviewValueTest extends TestCase
     public static function getDefaultAclResources(): array
     {
         return [
-            'customer_select' => [CustomerSelect::class, 'Magento_Customer::manage'],
-            'product_select' => [ProductSelect::class, 'Magento_Catalog::products'],
-            'order_select' => [OrderSelect::class, 'Magento_Sales::sales_order'],
+            'customer_select' => [CustomerSelect::class, 'Magento_Customer::manage', 'customer'],
+            'product_select' => [ProductSelect::class, 'Magento_Catalog::products', 'product'],
+            'order_select' => [OrderSelect::class, 'Magento_Sales::sales_order', 'order'],
         ];
     }
 
     #[DataProvider('getDefaultAclResources')]
-    public function testDefaultAclResourceIsSet(string $fieldTypeClass, string $aclResource): void
+    public function testDefaultAclResourceIsSet(string $fieldTypeClass, string $aclResource, string $entityType): void
     {
         $fieldType = $this->createFieldType($fieldTypeClass);
 
         $field = $fieldType->prepareField(new Field());
         $this->assertSame($aclResource, $field->getData('acl_resource'));
+        $this->assertSame($entityType, $field->getData('entity_type'));
 
         $field = $fieldType->prepareField(new Field(null, ['acl_resource' => 'Vendor_Module::custom']));
         $this->assertSame('Vendor_Module::custom', $field->getData('acl_resource'));
