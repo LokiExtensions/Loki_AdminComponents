@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\Test\Unit\Component\Grid;
 
 use Loki\AdminComponents\Component\Grid\GridViewModel;
+use Loki\AdminComponents\Grid\Column\SensitiveColumnFilter;
 use Loki\AdminComponents\Form\Field\FieldFactory;
 use Loki\AdminComponents\Grid\Cell\CellAction;
 use Loki\AdminComponents\Grid\Cell\CellActionFactory;
@@ -75,6 +76,7 @@ class GridViewModelActionsAclTest extends TestCase
             $massActionFactory,
             $this->createStub(ButtonsResolver::class),
             $authorization,
+            new SensitiveColumnFilter(),
         );
 
         $block = $this->createPartialMock(Template::class, []);
