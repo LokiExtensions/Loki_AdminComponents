@@ -52,7 +52,7 @@ class Security implements FilterInterface
             return false;
         }
 
-        if (method_exists($scope, 'getPath') && $scope->getPath() !== [self::ITEM_PROPERTY, $property]) {
+        if (false === method_exists($scope, 'getPath') || $scope->getPath() !== [self::ITEM_PROPERTY, $property]) {
             return false;
         }
 
