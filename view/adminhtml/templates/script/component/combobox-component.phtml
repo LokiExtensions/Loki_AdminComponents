@@ -1,0 +1,203 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.0.0 */
+/** @var Template $block */
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiAdminFormComboboxComponent', () => ({
+            options: [],
+            filteredOptions: [],
+            query: null,
+            isOpen: false,
+            activeIndex: -1,
+            valueCode: '',
+            listboxId: '',
+            required: false,
+            init() {
+                this.valueCode = this.$root.getAttribute('data-value-code') || '';
+                this.listboxId = this.$root.getAttribute('data-listbox-id') || '';
+                this.required = this.$root.getAttribute('data-required') === '1';
+
+                try {
+                    const options = JSON.parse(this.$refs.options.textContent || '[]');
+                    this.options = Array.isArray(options) ? options.map(option => ({
+                        value: String(option.value ?? ''),
+                        label: String(option.label ?? ''),
+                        group: String(option.group ?? ''),
+                    })) : [];
+                } catch (error) {
+                    this.options = [];
+                }
+
+                this.filteredOptions = this.options;
+            },
+            getNested(obj, path) {
+                return path.split('.').reduce((current, part) => current == null ? undefined : current[part], obj);
+            },
+            setNested(obj, path, value) {
+                const parts = path.split('.');
+                let current = obj;
+
+                for (let i = 0; i < parts.length - 1; i++) {
+                    if (current[parts[i]] == null) {
+                        current[parts[i]] = {};
+                    }
+                    current = current[parts[i]];
+                }
+
+                current[parts[parts.length - 1]] = value;
+            },
+            getSelectedValue() {
+                const value = this.getNested(this, this.valueCode);
+                return value === null || value === undefined ? '' : String(value);
+            },
+            getSelectedOption() {
+                const value = this.getSelectedValue();
+                return this.options.find(option => option.value === value) || null;
+            },
+            isSelected(option) {
+                return option.value === this.getSelectedValue();
+            },
+            getInputText() {
+                if (this.query !== null) {
+                    return this.query;
+                }
+
+                const option = this.getSelectedOption();
+                return option ? option.label : this.getSelectedValue();
+            },
+            hasFilteredOptions() {
+                return this.filteredOptions.length > 0;
+            },
+            getOptionId(index) {
+                return this.listboxId + '-option-' + index;
+            },
+            getActiveDescendant() {
+                return this.isOpen && this.activeIndex >= 0 ? this.getOptionId(this.activeIndex) : '';
+            },
+            getStatusText() {
+                if (!this.isOpen || this.query === null) {
+                    return '';
+                }
+
+                const template = this.$root.querySelector('[data-status-template]')?.getAttribute('data-status-template') || '%1';
+                return template.replace('%1', String(this.filteredOptions.length));
+            },
+            filter() {
+                const terms = (this.query || '').toLowerCase().split(/\s+/).filter(term => term !== '');
+                if (terms.length === 0) {
+                    this.filteredOptions = this.options;
+                    return;
+                }
+
+                this.filteredOptions = this.options.filter(option => {
+                    const haystack = (option.label + ' ' + option.value + ' ' + option.group).toLowerCase();
+                    return terms.every(term => haystack.includes(term));
+                });
+            },
+            onInput(event) {
+                this.query = event.target.value;
+                this.filter();
+                this.isOpen = true;
+                this.setActiveIndex(this.hasFilteredOptions() ? 0 : -1);
+            },
+            openList() {
+                if (this.isOpen) {
+                    return;
+                }
+
+                this.filter();
+                this.isOpen = true;
+                const selectedIndex = this.filteredOptions.findIndex(option => this.isSelected(option));
+                this.setActiveIndex(selectedIndex);
+            },
+            closeList() {
+                if (!this.isOpen && this.query === null) {
+                    return;
+                }
+
+                if (this.query === '' && !this.required) {
+                    this.setNested(this, this.valueCode, '');
+                }
+
+                this.isOpen = false;
+                this.query = null;
+                this.activeIndex = -1;
+                this.filteredOptions = this.options;
+            },
+            onBlur() {
+                this.closeList();
+            },
+            setActiveIndex(index) {
+                this.activeIndex = index;
+                if (index < 0) {
+                    return;
+                }
+
+                this.$nextTick(() => {
+                    document.getElementById(this.getOptionId(index))?.scrollIntoView({block: 'nearest'});
+                });
+            },
+            selectOption(option) {
+                this.setNested(this, this.valueCode, option.value);
+                this.query = null;
+                this.closeList();
+            },
+            onKeydown(event) {
+                const lastIndex = this.filteredOptions.length - 1;
+
+                switch (event.key) {
+                    case 'ArrowDown':
+                        event.preventDefault();
+                        if (!this.isOpen || event.altKey) {
+                            this.openList();
+                            return;
+                        }
+                        this.setActiveIndex(Math.min(this.activeIndex + 1, lastIndex));
+                        return;
+                    case 'ArrowUp':
+                        event.preventDefault();
+                        if (!this.isOpen) {
+                            this.openList();
+                            return;
+                        }
+                        this.setActiveIndex(Math.max(this.activeIndex - 1, 0));
+                        return;
+                    case 'Home':
+                    case 'End':
+                        if (!this.isOpen || lastIndex < 0) {
+                            return;
+                        }
+                        event.preventDefault();
+                        this.setActiveIndex(event.key === 'Home' ? 0 : lastIndex);
+                        return;
+                    case 'Enter':
+                        if (!this.isOpen) {
+                            return;
+                        }
+                        event.preventDefault();
+                        if (this.activeIndex >= 0 && this.filteredOptions[this.activeIndex]) {
+                            this.selectOption(this.filteredOptions[this.activeIndex]);
+                        }
+                        return;
+                    case 'Escape':
+                        if (!this.isOpen && this.query === null) {
+                            return;
+                        }
+                        event.preventDefault();
+                        event.stopPropagation();
+                        this.query = null;
+                        this.closeList();
+                        return;
+                    case 'Tab':
+                        this.closeList();
+                        return;
+                }
+            }
+        }));
+    });
+</script>

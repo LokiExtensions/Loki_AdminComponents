@@ -37,6 +37,10 @@
             <block
                 name="loki-admin.script.component.entity-select" as="entity-select"
                 template="Loki_AdminComponents::script/component/entity-select-component.phtml"/>
+
+            <block
+                name="loki-admin.script.component.combobox" as="combobox"
+                template="Loki_AdminComponents::script/component/combobox-component.phtml"/>
         </referenceBlock>
     </body>
 </page>

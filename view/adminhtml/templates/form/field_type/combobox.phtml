@@ -1,0 +1,145 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminComponents\Form\Field\Field;
+use Loki\AdminComponents\Form\Field\FieldType\Combobox;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.0.0 */
+/** @var Template $block */
+/** @var Field $field */
+/** @var Combobox $fieldType */
+/** @var Escaper $escaper */
+
+$field = $block->getField();
+$fieldType = $field->getFieldType();
+$fieldAttributes = $field->getFieldAttributes();
+unset($fieldAttributes['type'], $fieldAttributes['id'], $fieldAttributes['name'], $fieldAttributes['role']);
+$fieldId = $field->getDomId();
+$listboxId = $fieldId . '-listbox';
+$valueCode = $field->getScope() . '.' . $field->getCode();
+?>
+<div
+    class="loki-combobox"
+    x-data="LokiAdminFormComboboxComponent"
+    data-value-code="<?= $escaper->escapeHtmlAttr($valueCode) ?>"
+    data-listbox-id="<?= $escaper->escapeHtmlAttr($listboxId) ?>"
+    data-required="<?= $field->isRequired() ? '1' : '0' ?>"
+    @click.outside="closeList()"
+>
+    <data hidden x-ref="options" type="text/x-loki-init"><?= /* @noEscape */ $fieldType->getJsonOptions() ?></data>
+
+    <input
+        type="hidden"
+        id="<?= $escaper->escapeHtmlAttr($fieldId) ?>-value"
+        name="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+        data-name="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+        :value="getSelectedValue()"
+    >
+
+    <input
+        id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        spellcheck="false"
+        aria-autocomplete="list"
+        aria-controls="<?= $escaper->escapeHtmlAttr($listboxId) ?>"
+        :aria-expanded="isOpen ? 'true' : 'false'"
+        :aria-activedescendant="getActiveDescendant()"
+        class="<?= $escaper->escapeHtmlAttr($css('admin__control-text', '@todo')) ?>"
+        placeholder="<?= $escaper->escapeHtmlAttr(__('Type to search')) ?>"
+        :value="getInputText()"
+        @input="onInput"
+        @focus="openList"
+        @click="openList"
+        @keydown="onKeydown"
+        @blur="onBlur"
+        <?php foreach ($fieldAttributes as $attributeName => $attributeValue) : ?>
+            <?= /* @noEscape */ $attributeName ?>="<?= $escaper->escapeHtmlAttr((string)$attributeValue) ?>"
+        <?php endforeach; ?>
+    >
+
+    <ul
+        id="<?= $escaper->escapeHtmlAttr($listboxId) ?>"
+        class="loki-combobox-listbox"
+        role="listbox"
+        aria-label="<?= $escaper->escapeHtmlAttr(__($field->getLabel())) ?>"
+        x-show="isOpen && hasFilteredOptions()"
+        x-cloak
+    >
+        <template x-for="(option, index) in filteredOptions" :key="option.value">
+            <li
+                role="option"
+                class="loki-combobox-option"
+                :id="getOptionId(index)"
+                :data-value="option.value"
+                :aria-selected="isSelected(option) ? 'true' : 'false'"
+                :class="{'_active': index === activeIndex, '_selected': isSelected(option)}"
+                @mousedown.prevent="selectOption(option)"
+                @mousemove="activeIndex = index"
+            >
+                <span x-text="option.label"></span>
+                <small class="loki-combobox-group" x-show="option.group" x-text="option.group"></small>
+            </li>
+        </template>
+    </ul>
+
+    <div class="loki-combobox-empty" x-show="isOpen && !hasFilteredOptions()" x-cloak>
+        <?= $escaper->escapeHtml(__('No items found')) ?>
+    </div>
+
+    <div class="admin__control-support-text" role="status" aria-live="polite" x-text="getStatusText()"
+         data-status-template="<?= $escaper->escapeHtmlAttr(__('%1 results available')) ?>"
+         style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);"></div>
+</div>
+
+<style>
+    .loki-combobox {
+        position: relative;
+    }
+
+    .loki-combobox-listbox,
+    .loki-combobox-empty {
+        position: absolute;
+        z-index: 100;
+        left: 0;
+        right: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        background: #fff;
+        border: 1px solid #adadad;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+    }
+
+    .loki-combobox-listbox {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .loki-combobox-empty {
+        padding: 6px 10px;
+        color: #666;
+    }
+
+    .loki-combobox-option {
+        margin: 0;
+        padding: 6px 10px;
+        cursor: pointer;
+    }
+
+    .loki-combobox-option._active {
+        background: #e5f7fe;
+    }
+
+    .loki-combobox-option._selected {
+        font-weight: 600;
+    }
+
+    .loki-combobox-group {
+        display: block;
+        color: #666;
+    }
+</style>
