@@ -11,19 +11,19 @@ use Magento\Ui\Api\BookmarkRepositoryInterface;
 use Magento\Ui\Api\Data\BookmarkInterface;
 use Magento\Ui\Api\Data\BookmarkInterfaceFactory;
 use Magento\Ui\Api\Data\BookmarkSearchResultsInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class BookmarkLoaderTest extends TestCase
 {
-    public function testGetBookmarkDataReadsActiveCustomView(): void
+    #[DataProvider('bookmarkViews')]
+    public function testGetBookmarkDataReadsActiveView(string $identifier, array $views, array $data): void
     {
-        $bookmark = $this->createBookmark('_1744881654554', true, [
-            'views' => ['_1744881654554' => ['data' => ['paging' => ['pageSize' => 50]]]],
-        ]);
+        $bookmark = $this->createBookmark($identifier, true, ['views' => $views]);
 
         $loader = $this->getLoader([$bookmark]);
 
-        $this->assertSame(['paging' => ['pageSize' => 50]], $loader->getBookmarkData('ns'));
+        $this->assertSame($data, $loader->getBookmarkData('ns'));
     }
 
     public function testGetBookmarkDataPrefersCurrentCustomViewOverDefault(): void
@@ -76,11 +76,10 @@ class BookmarkLoaderTest extends TestCase
         $this->getLoader([])->getBookmarkData('ns');
     }
 
-    public function testSaveBookmarkMergesIntoActiveCustomView(): void
+    #[DataProvider('bookmarkViews')]
+    public function testSaveBookmarkMergesIntoActiveView(string $identifier, array $views, array $data): void
     {
-        $bookmark = $this->createBookmark('_123', true, [
-            'views' => ['_123' => ['data' => ['paging' => ['pageSize' => 50, 'current' => 1]]]],
-        ]);
+        $bookmark = $this->createBookmark($identifier, true, ['views' => $views]);
 
         $bookmarkRepository = $this->createMock(BookmarkRepositoryInterface::class);
         $bookmarkRepository->expects($this->once())->method('save')->with($bookmark);
@@ -88,9 +87,26 @@ class BookmarkLoaderTest extends TestCase
         $loader = $this->getLoader([$bookmark], $bookmarkRepository);
         $loader->saveBookmark($bookmark, ['paging' => ['current' => 3]]);
 
-        $config = $bookmark->getConfig();
-        $this->assertSame(['paging' => ['pageSize' => 50, 'current' => 3]], $config['views']['_123']['data']);
-        $this->assertArrayNotHasKey('default', $config['views']);
+        $data['paging']['current'] = 3;
+        $views[$identifier]['data'] = $data;
+        $this->assertSame(['views' => $views], $bookmark->getConfig());
+    }
+
+    public static function bookmarkViews(): array
+    {
+        $data = ['paging' => ['current' => 1, 'pageSize' => 20], 'filters' => ['status' => 'pending']];
+        $custom = '_1744881654554';
+
+        return [
+            'default' => ['default', ['default' => ['data' => $data]], $data],
+            'custom' => [$custom, [$custom => ['data' => $data]], $data],
+            'custom alongside default' => [
+                $custom,
+                ['default' => ['data' => ['unrelated' => true]], $custom => ['data' => $data]],
+                $data,
+            ],
+            'custom without data' => [$custom, [$custom => []], []],
+        ];
     }
 
     public function testSaveBookmarkCreatesMissingViewData(): void
