@@ -50,13 +50,16 @@ class BookmarkLoader
     {
         $bookmark = $this->getBookmark($namespace, $identifier);
         $config = $bookmark->getConfig();
-        return $config['views'][$identifier]['data'];
+        $identifier = $bookmark->getIdentifier();
+        return $config['views'][$identifier]['data'] ?? [];
     }
 
     public function saveBookmark(BookmarkInterface $bookmark, array $data, string $identifier = 'default'): void
     {
         $config = $bookmark->getConfig();
-        $config['views'][$identifier]['data'] = array_replace_recursive($config['views'][$identifier]['data'], $data);
+        $identifier = $bookmark->getIdentifier();
+        $existingData = $config['views'][$identifier]['data'] ?? [];
+        $config['views'][$identifier]['data'] = array_replace_recursive($existingData, $data);
 
         $bookmark->setConfig($this->serializer->serialize($config));
         $this->bookmarkRepository->save($bookmark);
