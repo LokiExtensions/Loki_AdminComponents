@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 02 December 2026
+### Added
+- Customer, order and product pickers show the newest entries first and let admins sort by clicking a column header.
+
+### Changed
+- Grids without an explicit sort now show rows in descending primary-key order.
+
+### Fixed
+- Sorting a grid by a different column now starts in ascending order.
+- Custom grid views now load without a TypeError, and moving a column updates the active view rather than the default view.
+- The module now requires `loki/magento2-components` ^2.11.0 so HTML fields retain their markup.
+
 ## [1.1.0] - 01 December 2026
 ### Added
 - Searchable combobox form field type: an accessible (ARIA 1.2) combobox that filters the options of an option source, including option groups, in the browser
