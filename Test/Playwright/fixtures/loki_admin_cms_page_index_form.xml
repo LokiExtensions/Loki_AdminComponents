@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:module:View/Layout:etc/page_configuration.xsd">
+    <update handle="loki_admin_components_form"/>
+    <body>
+        <referenceContainer name="content">
+            <block name="loki_admin_cms_page.form" template="Loki_AdminComponents::form.phtml">
+                <arguments>
+                    <argument name="acl_resource" xsi:type="string">Magento_Newsletter::template</argument>
+                    <argument name="provider" xsi:type="string">Magento\Newsletter\Model\ResourceModel\Template\Collection</argument>
+                    <argument name="provider_handler" xsi:type="string">collection</argument>
+                    <argument name="resource_model" xsi:type="string">Magento\Newsletter\Model\ResourceModel\Template</argument>
+                    <argument name="factory" xsi:type="string">Magento\Newsletter\Model\TemplateFactory</argument>
+                    <argument name="index_url" xsi:type="string">newsletter/template/index</argument>
+                    <argument name="fields" xsi:type="array">
+                        <item name="template_subject" xsi:type="array">
+                            <item name="label" xsi:type="string">Subject</item>
+                            <item name="required" xsi:type="boolean">true</item>
+                        </item>
+                        <item name="template_sender_name" xsi:type="array">
+                            <item name="visible" xsi:type="boolean">false</item>
+                        </item>
+                        <item name="template_actual" xsi:type="array">
+                            <item name="visible" xsi:type="boolean">false</item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

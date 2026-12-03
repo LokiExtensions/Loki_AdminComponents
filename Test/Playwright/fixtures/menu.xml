@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="YireoTraining_ExampleLokiAdminCmsPage::index" title="Newsletter Duplicate Fixture"
+             module="YireoTraining_ExampleLokiAdminCmsPage" sortOrder="999" parent="Magento_Backend::content"
+             action="loki_admin_cms_page/index/form" resource="YireoTraining_ExampleLokiAdminCmsPage::form"/>
+    </menu>
+</config>

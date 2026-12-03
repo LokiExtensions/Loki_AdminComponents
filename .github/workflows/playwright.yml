@@ -240,7 +240,15 @@ jobs:
                 ;;
             esac
             bin/magento module:sequence -n Loki_FunctionalTests Hyva_Theme Hyva_BaseLayoutReset Hyva_Email Hyva_GraphqlTokens Hyva_GraphqlViewModel Hyva_OrderCancellationWebapi Hyva_CompatModuleFallback ${EXTRA_MODULES} ${MAGENTO_MODULE}
-            bin/magento setup:upgrade
+            if [[ "$COMPOSER_NAME" == "loki/magento2-admin-components" ]]; then
+              export EXAMPLE_MODULE=/tmp/ExampleLokiAdminCmsPage
+              git init -q "$EXAMPLE_MODULE"
+              git -C "$EXAMPLE_MODULE" fetch --depth=1 https://github.com/yireo-training/YireoTraining_ExampleLokiAdminCmsPage d179588d2bf58b512b18969e95d92a305851a953
+              git -C "$EXAMPLE_MODULE" checkout -q --detach FETCH_HEAD
+              bash package-source/Test/Playwright/fixtures/install.sh
+            else
+              bin/magento setup:upgrade
+            fi
             bin/magento config:set dev/static/sign 0
             bin/magento setup:static-content:deploy -f --area frontend --area adminhtml en_US
             case "${COMPOSER_NAME}" in
