@@ -267,6 +267,9 @@ jobs:
             fi
             bin/magento module:sequence -n Loki_FunctionalTests ${EXTRA_MODULES} "${MAGENTO_MODULE}"
             bin/magento setup:upgrade
+            if [[ -f package-source/Test/Playwright/prepare-ci.sh ]]; then
+              bash package-source/Test/Playwright/prepare-ci.sh
+            fi
             bin/magento config:set dev/static/sign 0
             bin/magento setup:static-content:deploy -f --area frontend --area adminhtml en_US
             case "${COMPOSER_NAME}" in
@@ -275,6 +278,7 @@ jobs:
             bin/magento loki:functional-tests:modules:dump
             bin/magento config:set loki/functional_tests/token loki
             bin/magento cache:flush config
+            chown -R www-data:www-data var generated
           '
 
       - name: Copy Magento into job container
