@@ -101,7 +101,7 @@ class SaveAction implements ActionInterface
                 continue;
             }
 
-            if ($this->isEmptyValue($item->getData((string)$fieldCode))) {
+            if ($this->isEmptyValue($item->getData((string)$fieldCode)) && $field->isApplicable($item)) {
                 $label = $field->getLabel() ?: (string)$fieldCode;
                 $errorMessages[] = (string)__('"%1" is a required field.', $label);
             }

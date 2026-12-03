@@ -38,17 +38,19 @@ if ($field->isHidden()) {
     $cssClass[] = 'hidden';
 }
 
-$depends = $field->getDepends();
-$dependStatement = '';
-if (!empty($depends)) {
-    $dependStatement = 'x-show="item.'.$depends['propertyName'] . " == '".$depends['propertyValue']."'\"";
-}
+$condition = $field->getVisibilityCondition();
 
 $cssClass = implode(' ', $cssClass);
 $fieldId = $field->getDomId();
 
 ?>
-<div class="<?= $escaper->escapeHtml($cssClass) ?>" <?= $escaper->escapeHtml($dependStatement) ?>>
+<div class="<?= $escaper->escapeHtml($cssClass) ?>"
+    <?php if ($condition !== null): ?>
+        x-show="isDependentFieldVisible"
+        data-dependent-field="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+        data-depends-property="<?= $escaper->escapeHtmlAttr($condition['propertyName']) ?>"
+        data-depends-value="<?= $escaper->escapeHtmlAttr($condition['propertyValue']) ?>"
+    <?php endif; ?>>
     <div class="<?= $escaper->escapeHtml($css('admin__field-label', '@todo')) ?>">
         <label for="<?= $escaper->escapeHtml($fieldId) ?>">
             <span><?= $escaper->escapeHtml($field->getLabel()) ?></span>

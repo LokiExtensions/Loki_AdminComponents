@@ -51,7 +51,7 @@ class FormViewModel extends ComponentViewModel
         return [
             ...parent::getJsData(),
             'aclResource' => $this->getAclResource(),
-            'item' => $this->getItemData(),
+            ...$this->getItemData(),
             'indexUrl' => $this->getIndexUrl(),
         ];
     }
@@ -64,25 +64,32 @@ class FormViewModel extends ComponentViewModel
         );
 
         if (false === $item instanceof DataObject) {
-            return [];
+            return ['item' => [], 'dependentFieldVisibility' => []];
         }
 
-        $itemData = array_intersect_key($item->getData(), array_flip($this->getItemDataKeys()));
-        foreach ($this->getFields() as $code => $field) {
+        $fields = $this->getFields();
+        $itemData = array_intersect_key($item->getData(), array_flip($this->getItemDataKeys($fields)));
+        $dependentFieldVisibility = [];
+        foreach ($fields as $code => $field) {
             if (array_key_exists($code, $itemData) && $field->getData('field_type') instanceof Switcher) {
                 $itemData[$code] = (bool)$itemData[$code];
             }
+
+            $condition = $field->getVisibilityCondition();
+            if ($condition !== null && !array_key_exists($condition['propertyName'], $itemData)) {
+                $dependentFieldVisibility[$code] = $field->isApplicable($item);
+            }
         }
 
-        return $itemData;
+        return ['item' => $itemData, 'dependentFieldVisibility' => $dependentFieldVisibility];
     }
 
     /**
      * @return string[]
      */
-    private function getItemDataKeys(): array
+    private function getItemDataKeys(array $fields): array
     {
-        $itemDataKeys = array_map('strval', array_keys($this->getFields()));
+        $itemDataKeys = array_map('strval', array_keys($fields));
         $itemDataKeys[] = $this->getRepository()->getPrimaryKey();
 
         foreach ((array)$this->getBlock()->getAdditionalItemData() as $additionalItemDataKey) {

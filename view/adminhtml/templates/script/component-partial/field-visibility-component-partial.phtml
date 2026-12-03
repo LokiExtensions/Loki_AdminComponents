@@ -1,0 +1,16 @@
+<?php declare(strict_types=1); ?>
+<script>
+    const LokiAdminFieldVisibilityComponentPartial = {
+        isDependentFieldVisible() {
+            const {dependsProperty, dependsValue, dependentField} = this.$el.dataset;
+            const value = (this.gridFilters ?? this.item)?.[dependsProperty];
+            if (value === undefined) {
+                return this.dependentFieldVisibility?.[dependentField] === true;
+            }
+            if (typeof value === 'boolean') {
+                return (value ? '1' : '0') === dependsValue;
+            }
+            return (typeof value === 'string' || typeof value === 'number') && String(value) === dependsValue;
+        }
+    };
+</script>

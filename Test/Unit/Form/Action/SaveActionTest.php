@@ -16,6 +16,7 @@ use Loki\Components\Util\CamelCaseConvertor;
 use Magento\Framework\DataObject;
 use Magento\Framework\Message\Manager;
 use Magento\Framework\View\Element\Template;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class SaveActionTest extends TestCase
@@ -112,9 +113,7 @@ class SaveActionTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider getNonEmptyValues
-     */
+    #[DataProvider('getNonEmptyValues')]
     public function testNonEmptyRequiredValueIsAccepted(mixed $value): void
     {
         $item = new DataObject(['class_id' => 3]);
@@ -166,6 +165,38 @@ class SaveActionTest extends TestCase
         ]);
     }
 
+    #[DataProvider('conditionalValues')]
+    public function testConditionalRequirementUsesEffectiveItemState(
+        string $controller,
+        array $submitted,
+        bool $shouldSave
+    ): void {
+        $item = new DataObject(['class_name' => 'enabled', 'class_type' => 'enabled']);
+        $handler = $this->createMock(ProviderHandlerInterface::class);
+        $handler->expects($shouldSave ? $this->once() : $this->never())->method('saveItem');
+        if (!$shouldSave) {
+            $this->expectException(FormValidationException::class);
+        }
+
+        $repository = $this->getFormRepository($item, $handler, [
+            $this->getRequiredField('detail', [
+                'depends' => ['propertyName' => $controller, 'propertyValue' => 'enabled'],
+            ]),
+        ]);
+        (new SaveAction($this->createStub(Manager::class), new CamelCaseConvertor()))
+            ->execute($repository, ['item' => $submitted]);
+    }
+
+    public static function conditionalValues(): array
+    {
+        return [
+            'editable controller turned off' => ['class_name', ['class_name' => 'disabled', 'detail' => ''], true],
+            'active and populated' => ['class_name', ['detail' => '0'], true],
+            'stored controller still active' => ['class_name', ['visible' => false, 'detail' => ''], false],
+            'read-only controller cannot be turned off' => ['class_type', ['class_type' => 'disabled'], false],
+        ];
+    }
+
     private function getRequiredField(string $code, array $data = []): Field
     {
         return new Field(null, array_merge([
@@ -189,7 +220,7 @@ class SaveActionTest extends TestCase
 
         $viewModel = $this->createStub(FormViewModel::class);
         $viewModel->method('getFieldsets')->willReturn([$fieldset]);
-        $viewModel->method('getBlock')->willReturn($this->createPartialMock(Template::class, []));
+        $viewModel->method('getBlock')->willReturn($this->createStub(Template::class));
 
         $component = $this->createStub(ComponentInterface::class);
         $component->method('getViewModel')->willReturn($viewModel);
