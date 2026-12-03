@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 03 December 2026
+### Fixed
+- Required fields hidden by a form condition no longer block saving; they are still required when visible.
+- If saving or duplicating a record fails, the admin stays on the form instead of being redirected.
+
 ## [1.2.0] - 02 December 2026
 ### Added
 - Customer, order and product pickers show the newest entries first and let admins sort by clicking a column header.
