@@ -257,6 +257,7 @@ jobs:
             bin/magento loki:functional-tests:modules:dump
             bin/magento config:set loki/functional_tests/token loki
             bin/magento cache:flush config
+            chown -R www-data:www-data var generated
           '
 
       - name: Copy Magento into job container
