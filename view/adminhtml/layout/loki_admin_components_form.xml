@@ -19,6 +19,11 @@
             template="Loki_AdminComponents::form/inner.phtml">
         </block>
 
+        <referenceBlock name="loki.script.component-partial">
+            <block name="loki-admin.script.component-partials.field-visibility"
+                   template="Loki_AdminComponents::script/component-partial/field-visibility-component-partial.phtml"/>
+        </referenceBlock>
+
         <referenceBlock name="loki.script.component-type">
             <block
                 name="loki-admin.script.component.form-component-type" as="form"

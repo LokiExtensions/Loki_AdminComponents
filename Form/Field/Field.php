@@ -40,6 +40,37 @@ class Field extends DataObject
         return (bool)$this->getData('required');
     }
 
+    /** @return array{propertyName: string, propertyValue: string}|null */
+    public function getVisibilityCondition(): ?array
+    {
+        $depends = $this->getData('depends');
+        if (!is_array($depends) || !is_string($depends['propertyName'] ?? null) || $depends['propertyName'] === ''
+            || !is_scalar($depends['propertyValue'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'propertyName' => $depends['propertyName'],
+            'propertyValue' => $this->normalizeConditionValue($depends['propertyValue']),
+        ];
+    }
+
+    public function isApplicable(DataObject $item): bool
+    {
+        $condition = $this->getVisibilityCondition();
+        if ($condition === null) {
+            return true;
+        }
+
+        $value = $item->getDataByKey($condition['propertyName']);
+        return is_scalar($value) && $this->normalizeConditionValue($value) === $condition['propertyValue'];
+    }
+
+    private function normalizeConditionValue(bool|float|int|string $value): string
+    {
+        return (string)(is_bool($value) ? (int)$value : $value);
+    }
+
     public function allowHtml(): bool
     {
         if ($this->getFieldType() instanceof Editor) {

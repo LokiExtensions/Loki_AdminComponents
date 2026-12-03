@@ -4,12 +4,13 @@ namespace Loki\AdminComponents\Test\Unit\Component\Form;
 
 use Loki\AdminComponents\Component\Form\FormRepository;
 use Loki\AdminComponents\Component\Form\FormViewModel;
-use Loki\AdminComponents\Form\Item\ItemResolver;
-use Magento\Framework\DataObject;
-use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Form\Field\Field;
 use Loki\AdminComponents\Form\Field\FieldType\Switcher;
 use Loki\AdminComponents\Form\Fieldset\Fieldset;
+use Loki\AdminComponents\Form\Item\ItemResolver;
+use Loki\Components\Component\ComponentInterface;
+use Magento\Framework\DataObject;
+use Magento\Framework\View\Element\Template;
 use PHPUnit\Framework\TestCase;
 
 class FormViewModelTest extends TestCase
@@ -21,7 +22,7 @@ class FormViewModelTest extends TestCase
         $email = new Field(null, ['code' => 'email']);
 
         $viewModel = $this->createPartialMock(FormViewModel::class, ['getFieldsets']);
-        $viewModel->method('getFieldsets')->willReturn([
+        $viewModel->expects($this->once())->method('getFieldsets')->willReturn([
             'base' => new Fieldset('base', 'Base', [$name, $content]),
             'contact' => new Fieldset('contact', 'Contact', [$email]),
         ]);
@@ -32,7 +33,7 @@ class FormViewModelTest extends TestCase
         );
     }
 
-    public function testItemDataOnlyContainsFieldsAndPrimaryKey(): void
+    public function testItemDataAllowlistExposesOnlyVisibilityForOmittedControllers(): void
     {
         $item = new DataObject([
             'entity_id' => 42,
@@ -41,34 +42,40 @@ class FormViewModelTest extends TestCase
             'extra' => 'bar',
         ]);
 
-        $itemResolver = $this->createStub(ItemResolver::class);
-        $itemResolver->method('resolve')->willReturn($item);
-
-        $repository = $this->createStub(FormRepository::class);
-        $repository->method('getPrimaryKey')->willReturn('entity_id');
-
-        $block = $this->createPartialMock(Template::class, []);
-        $block->setData('additional_item_data', ['extra']);
-
-        $viewModel = $this->createPartialMock(
-            FormViewModel::class,
-            ['getFieldsets', 'getRepository', 'getBlock']
-        );
-        $viewModel->method('getFieldsets')->willReturn([
-            'base' => new Fieldset('base', 'Base', [new Field(null, ['code' => 'name'])]),
+        $viewModel = $this->formViewModel($item, [
+            new Field(null, ['code' => 'name']),
+            new Field(null, [
+                'code' => 'first',
+                'depends' => ['propertyName' => 'password_hash', 'propertyValue' => 'secret'],
+            ]),
+            new Field(null, [
+                'code' => 'second',
+                'depends' => ['propertyName' => 'password_hash', 'propertyValue' => 'other'],
+            ]),
+            new Field(null, [
+                'code' => 'third',
+                'depends' => ['propertyName' => 'extra', 'propertyValue' => 'bar'],
+            ]),
+        ], [
+            'additional_item_data' => ['extra'],
+            'acl_resource' => 'Vendor_Module::edit',
+            'js_data' => ['mode' => 'edit'],
         ]);
-        $viewModel->method('getRepository')->willReturn($repository);
-        $viewModel->method('getBlock')->willReturn($block);
 
-        $reflection = new \ReflectionProperty(FormViewModel::class, 'itemResolver');
-        $reflection->setValue($viewModel, $itemResolver);
+        $data = $viewModel->getJsData();
+        $this->assertSame(['entity_id' => 42, 'name' => 'Foo', 'extra' => 'bar'], $data['item']);
+        $this->assertSame(['first' => true, 'second' => false], $data['dependentFieldVisibility']);
+        $this->assertSame('/admin/items/index', $data['indexUrl']);
+        $this->assertSame('Vendor_Module::edit', $data['aclResource']);
+        $this->assertSame('edit', $data['mode']);
+    }
 
-        $getItemData = new \ReflectionMethod(FormViewModel::class, 'getItemData');
+    public function testMissingItemReturnsEmptyItemAndVisibility(): void
+    {
+        $data = $this->formViewModel(null)->getJsData();
 
-        $this->assertSame(
-            ['entity_id' => 42, 'name' => 'Foo', 'extra' => 'bar'],
-            $getItemData->invoke($viewModel)
-        );
+        $this->assertSame([], $data['item']);
+        $this->assertSame([], $data['dependentFieldVisibility']);
     }
 
     public function testSwitchFieldValuesAreConvertedToBooleans(): void
@@ -80,34 +87,38 @@ class FormViewModelTest extends TestCase
             'is_required' => '1',
         ]);
 
-        $itemResolver = $this->createStub(ItemResolver::class);
-        $itemResolver->method('resolve')->willReturn($item);
-
-        $repository = $this->createStub(FormRepository::class);
-        $repository->method('getPrimaryKey')->willReturn('entity_id');
-
-        $viewModel = $this->createPartialMock(
-            FormViewModel::class,
-            ['getFieldsets', 'getRepository', 'getBlock']
-        );
-        $viewModel->method('getFieldsets')->willReturn([
-            'base' => new Fieldset('base', 'Base', [
-                new Field(null, ['code' => 'name']),
-                new Field(null, ['code' => 'is_active', 'field_type' => $this->createStub(Switcher::class)]),
-                new Field(null, ['code' => 'is_required', 'field_type' => $this->createStub(Switcher::class)]),
-            ]),
+        $viewModel = $this->formViewModel($item, [
+            new Field(null, ['code' => 'name']),
+            new Field(null, ['code' => 'is_active', 'field_type' => $this->createStub(Switcher::class)]),
+            new Field(null, ['code' => 'is_required', 'field_type' => $this->createStub(Switcher::class)]),
         ]);
-        $viewModel->method('getRepository')->willReturn($repository);
-        $viewModel->method('getBlock')->willReturn($this->createPartialMock(Template::class, []));
-
-        $reflection = new \ReflectionProperty(FormViewModel::class, 'itemResolver');
-        $reflection->setValue($viewModel, $itemResolver);
-
-        $getItemData = new \ReflectionMethod(FormViewModel::class, 'getItemData');
 
         $this->assertSame(
             ['entity_id' => '42', 'name' => '0', 'is_active' => false, 'is_required' => true],
-            $getItemData->invoke($viewModel)
+            $viewModel->getJsData()['item']
         );
+    }
+
+    private function formViewModel(?DataObject $item, array $fields = [], array $blockData = []): FormViewModel
+    {
+        $repository = $this->createStub(FormRepository::class);
+        $repository->method('getPrimaryKey')->willReturn('entity_id');
+        $component = $this->createStub(ComponentInterface::class);
+        $component->method('getRepository')->willReturn($repository);
+        $block = (new \ReflectionClass(Template::class))->newInstanceWithoutConstructor();
+        $block->setData($blockData);
+
+        $viewModel = $this->createPartialMock(FormViewModel::class, ['getFieldsets', 'getIndexUrl']);
+        $viewModel->setComponent($component);
+        $viewModel->setBlock($block);
+        $viewModel->expects($item === null ? $this->never() : $this->once())
+            ->method('getFieldsets')->willReturn([new Fieldset('base', 'Base', $fields)]);
+        $viewModel->method('getIndexUrl')->willReturn('/admin/items/index');
+
+        $resolver = $this->createMock(ItemResolver::class);
+        $resolver->expects($this->once())->method('resolve')->with($repository, $block)->willReturn($item);
+        (new \ReflectionProperty(FormViewModel::class, 'itemResolver'))->setValue($viewModel, $resolver);
+
+        return $viewModel;
     }
 }

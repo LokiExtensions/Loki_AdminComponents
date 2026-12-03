@@ -99,6 +99,8 @@ The `save` action only writes fields that are visible and not hidden (and not of
 
 Only the form fields and the primary key of an item are sent to the browser. Add other properties via the block argument `additional_item_data` (an array of property names).
 
+A field with `depends` is shown only when the item's `propertyName` matches the configured `propertyValue`. For example, `depends` with `propertyName` set to `mode` and `propertyValue` set to `custom` makes a required field mandatory only in custom mode. Boolean switches compare as `1` or `0`. Hiding the field this way does not clear its value or change which fields may be saved.
+
 The `field_attributes` of a field are rendered as HTML attributes. Attribute names like `@click`, `:value` or `x-*` are evaluated as JavaScript by Alpine.js, so never fill `field_attributes` with values that come from users or the database.
 
 Submitted values are cleaned by the `security` filter of Loki Components. Fields with `allow_html` set to `true` (and fields of type `editor`) are saved as raw HTML: escape or purify their values when outputting them.

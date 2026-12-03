@@ -63,6 +63,8 @@
         </block>
 
         <referenceBlock name="loki.script.component-partial">
+            <block name="loki-admin.script.component-partials.field-visibility"
+                   template="Loki_AdminComponents::script/component-partial/field-visibility-component-partial.phtml"/>
             <block
                 name="loki-admin.script.component-partials.pagination" as="pagination"
                 template="Loki_AdminComponents::script/component-partial/pagination-component-partial.phtml"/>
