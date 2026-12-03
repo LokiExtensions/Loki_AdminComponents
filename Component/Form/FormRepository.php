@@ -130,14 +130,15 @@ class FormRepository extends ComponentRepository
                 $this->messageManager->addErrorMessage(
                     __('You are not allowed to perform the action "%1".', $actionName)
                 );
-                continue;
+                return;
             }
 
             $action = $actions[$actionName];
             try {
                 $action->execute($this, $value);
                 $actionSuccess = true;
-            } catch (FormActionException $e) {
+            } catch (FormActionException) {
+                return;
             }
         }
 
