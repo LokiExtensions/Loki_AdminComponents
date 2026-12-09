@@ -493,6 +493,11 @@ class GridViewModel extends ComponentViewModel
             return (string)$cellTemplates[$propertyName];
         }
 
+        if ((string)$this->getBlock()->getData('ui_component') !== '') {
+            // Rows of a UI component are already prepared by its columns (like a formatted price)
+            return 'Loki_AdminComponents::grid/cell/default.phtml';
+        }
+
         return $this->cellTemplateResolver->resolve($dataObject, $propertyName, $this->getNamespace());
     }
 

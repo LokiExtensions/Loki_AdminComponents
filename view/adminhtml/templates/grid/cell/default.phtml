@@ -15,7 +15,11 @@ if (empty($value) && !empty($emptyValue)) {
 }
 
 if (is_array($value)) {
-    $value = 'array';
+    $isText = fn ($subValue) => is_string($subValue) || is_int($subValue) || is_float($subValue);
+    $value = implode(', ', array_map(
+        fn ($subValue) => is_array($subValue) ? implode(': ', array_filter($subValue, $isText)) : (string)$subValue,
+        array_filter($value, fn ($subValue) => is_array($subValue) || $isText($subValue))
+    ));
 }
 
 if (is_object($value)) {

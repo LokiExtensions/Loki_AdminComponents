@@ -90,7 +90,7 @@ class ListingDefinitionReader
                 return;
             }
 
-            if ($component instanceof MassAction) {
+            if ($this->isMassAction($component)) {
                 foreach ((array)($config['actions'] ?? []) as $action) {
                     $massAction = $this->readMassAction((array)$action);
                     if ($massAction !== null) {
@@ -356,10 +356,18 @@ class ListingDefinitionReader
         return $buttons;
     }
 
+    /**
+     * Some listings use their own mass action class (like product_listing)
+     */
+    private function isMassAction(UiComponentInterface $component): bool
+    {
+        return $component instanceof MassAction || $component->getComponentName() === MassAction::NAME;
+    }
+
     private function walk(UiComponentInterface $component, callable $callback): void
     {
         $callback($component);
-        if ($component instanceof Filters || $component instanceof MassAction) {
+        if ($component instanceof Filters || $this->isMassAction($component)) {
             return;
         }
 
