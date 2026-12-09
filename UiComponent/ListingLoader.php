@@ -6,10 +6,12 @@ use Magento\Framework\App\Request\HttpFactory as HttpRequestFactory;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Framework\View\LayoutFactory;
 
 /**
  * Creates and prepares a UI component listing exactly like the controller mui/index/render does, but with its own
- * request parameters (namespace, search, filters, sorting, paging)
+ * request parameters (namespace, search, filters, sorting, paging) and its own layout, so that the listing can be
+ * loaded more than once per request
  */
 class ListingLoader
 {
@@ -20,6 +22,7 @@ class ListingLoader
         private readonly UiComponentFactory $uiComponentFactory,
         private readonly ContextFactory $contextFactory,
         private readonly HttpRequestFactory $requestFactory,
+        private readonly LayoutFactory $layoutFactory,
     ) {
     }
 
@@ -36,6 +39,7 @@ class ListingLoader
         $context = $this->contextFactory->create([
             'namespace' => $namespace,
             'request' => $request,
+            'pageLayout' => $this->layoutFactory->create(),
         ]);
 
         $component = $this->uiComponentFactory->create($namespace, null, ['context' => $context]);
