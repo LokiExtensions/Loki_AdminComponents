@@ -107,7 +107,12 @@ use Magento\Framework\View\Element\Template;
                 return;
             }
 
-            this.submit({search: this.$el.value});
+            const input = this.$refs.searchInput || this.$el;
+            if (input.value === this.search) {
+                return;
+            }
+
+            this.submit({search: input.value});
         },
     }
 </script>
