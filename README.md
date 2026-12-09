@@ -129,6 +129,51 @@ Items of `mass_actions` and `row_actions` can have an `acl_resource` too, so tha
 </argument>
 ```
 
+## Using core UI components (listings and forms)
+A grid or form can also be driven by an existing UI component of Magento (like `cms_page_listing` or `customer_form`). The columns, filters, mass actions, row actions, fields and buttons then come from the UI component XML (including the modifiers of its data provider), and the grid or form uses the same data as `mui/index/render`. Saving, deleting, mass actions, inline editing and exports are posted (with MUI-compatible payloads) to the original core controllers, and grids share their bookmarks (including saved views) with the core grid.
+
+```xml
+<update handle="loki_admin_components_grid"/>
+<referenceContainer name="content">
+    <block name="vendor_module.grid" template="Loki_AdminComponents::grid.phtml">
+        <arguments>
+            <argument name="ui_component" xsi:type="string">cms_page_listing</argument>
+            <argument name="ui_component_route" xsi:type="string">cms/page</argument>
+            <argument name="acl_resource" xsi:type="string">Magento_Cms::page</argument>
+        </arguments>
+    </block>
+</referenceContainer>
+```
+
+Use the handle `loki_admin_components_form` and the template `Loki_AdminComponents::form.phtml` for a form (like `cms_page_form`). Remember to add the block name to `etc/loki_components.xml` (group `loki_admin.grid` or `loki_admin.form`).
+
+Block arguments:
+
+- `ui_component`: the name of the UI component (listing or form);
+- `ui_component_route`: the core route (like `cms/page`) that is used for URLs with a `*` in the UI component;
+- `ui_component_params` (grid): request parameters for the data provider of an embedded listing (like `parent_id` of `customer_address_listing`);
+- `ui_row_actions` (grid): overrides for row actions by action name, with a `url` and `params` (like an action that opens a modal in core);
+- `ui_buttons` (grid and form): extra link buttons by name, with a `label`, `url`, `params` and `class`;
+- `ui_post_params` (form): extra values that are posted with the form (like `parent_id` of an address);
+- `ui_excluded_fieldsets` and `ui_excluded_fields` (form): fieldsets (including their child fieldsets) and fields (by code, like `product__category_ids`) that are not shown, while their data is still posted;
+- `index_url` and `index_url_params` (form): the page to return to.
+
+The values of `params` can be `request:<name>` (a request parameter), `row:<field>` (a field of the grid row) or a literal value.
+
+Core routes can be mapped to Loki routes (for row actions, buttons and the redirects of the core controllers after posting from a Loki page) via DI:
+
+```xml
+<type name="Loki\AdminComponents\UiComponent\UiUrlRewriter">
+    <arguments>
+        <argument name="rewrites" xsi:type="array">
+            <item name="cms/page/edit" xsi:type="string">loki_cms_page/index/form</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Examples are the modules `Loki_AdminCmsPage`, `Loki_AdminCmsBlock`, `Loki_AdminCustomer`, `Loki_AdminProduct`, `Loki_AdminSales`, `Loki_AdminUrlRewrite`, `Loki_AdminCustomerGroup` and `Loki_AdminSearchSynonyms`.
+
 ## Examples
 As a demo, you could opt to install the following examples:
 
