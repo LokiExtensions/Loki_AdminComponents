@@ -61,6 +61,10 @@
             name="loki-admin.grid.filters"
             template="Loki_AdminComponents::grid/filters.phtml">
         </block>
+        <block
+            name="loki-admin.grid.export"
+            template="Loki_AdminComponents::grid/export.phtml">
+        </block>
 
         <referenceBlock name="loki.script.component-partial">
             <block name="loki-admin.script.component-partials.field-visibility"

@@ -20,6 +20,8 @@ use Magento\Framework\View\Element\Template;
         ...LokiAdminFieldVisibilityComponentPartial,
         namespace: '',
         aclResource: '',
+        currentUrl: '',
+        inlineEditSaveUrl: '',
         columns: [],
         columnPositions: {},
         showOtherActions: false,
@@ -74,6 +76,24 @@ use Magento\Framework\View\Element\Template;
                     sortDirection: sortDirection,
                 }
             });
+        },
+        uiRowAction() {
+            const url = this.$el.getAttribute('data-url');
+            if (!url) {
+                return;
+            }
+
+            if (this.$el.getAttribute('data-post') === '1') {
+                this.postAction();
+                return;
+            }
+
+            const confirmMessage = this.$el.getAttribute('data-confirm');
+            if (confirmMessage && !window.confirm(confirmMessage)) {
+                return;
+            }
+
+            window.location.href = url;
         },
         newUrl: '',
         newAction() {

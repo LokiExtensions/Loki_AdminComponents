@@ -3,8 +3,6 @@
 namespace Loki\AdminComponents\Grid\Action;
 
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Serialize\SerializerInterface;
-use Magento\Ui\Api\BookmarkRepositoryInterface;
 use Loki\AdminComponents\Component\Grid\GridRepository;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Loki\AdminComponents\Grid\BookmarkLoader;
@@ -12,9 +10,7 @@ use Loki\AdminComponents\Grid\BookmarkLoader;
 class RepositionAction implements ActionInterface
 {
     public function __construct(
-        private BookmarkRepositoryInterface $bookmarkRepository,
         private BookmarkLoader $bookmarkLoader,
-        private SerializerInterface $serializer,
     ) {
     }
 
@@ -35,27 +31,24 @@ class RepositionAction implements ActionInterface
             return;
         }
 
-        $namespace = (string)$gridRepository->getComponent()->getBlock()->getNamespace();
+        $namespace = $gridRepository->getNamespace();
+        if ($namespace === '') {
+            $namespace = (string)$gridRepository->getComponent()->getBlock()->getNamespace();
+        }
+
         if (empty($namespace)) {
             return;
         }
 
         try {
-            $bookmark = $this->bookmarkLoader->getBookmark($namespace);
+            $bookmarkData = $this->bookmarkLoader->getBookmarkData($namespace);
         } catch (NoSuchEntityException $e) {
-            return;
-        }
-
-        $viewIdentifier = (string)$bookmark->getIdentifier();
-        if ($viewIdentifier === '') {
-            $viewIdentifier = 'default';
+            $bookmarkData = [];
         }
 
         $positions = [];
-        $bookmarkData = $bookmark->getConfig();
-        if (isset($bookmarkData['views'][$viewIdentifier]['data']['positions'])) {
-            $positions = (array)$bookmarkData['views'][$viewIdentifier]['data']['positions'];
-
+        if (isset($bookmarkData['positions']) && is_array($bookmarkData['positions'])) {
+            $positions = $bookmarkData['positions'];
             $increaseCurrentPosition = false;
             foreach ($positions as $columnName => $position) {
                 if ($position === $propertyPosition) {
@@ -70,13 +63,9 @@ class RepositionAction implements ActionInterface
 
         $positions[$propertyName] = $propertyPosition;
         asort($positions);
-
         $positions = array_reverse($positions);
 
-        $bookmarkData['views'][$viewIdentifier]['data']['positions'] = $positions;
-
-        $bookmark->setConfig($this->serializer->serialize($bookmarkData));
-        $this->bookmarkRepository->save($bookmark);
+        $this->bookmarkLoader->saveBookmarkData($namespace, ['positions' => $positions]);
     }
 
     private function isAvailableColumn(GridRepository $gridRepository, string $propertyName): bool

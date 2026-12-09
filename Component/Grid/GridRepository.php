@@ -17,6 +17,8 @@ use Loki\AdminComponents\Grid\StateManager;
 use Loki\AdminComponents\ProviderHandler\ArrayHandler;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerInterface;
 use Loki\AdminComponents\ProviderHandler\RepositoryHandler;
+use Loki\AdminComponents\ProviderHandler\UiComponentHandler;
+use Loki\AdminComponents\UiComponent\UiComponentProvider;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerListing;
 use Loki\Components\Component\ComponentRepository;
 
@@ -50,6 +52,11 @@ class GridRepository extends ComponentRepository
 
     public function getPrimaryKey(): string
     {
+        $providerHandler = $this->getProviderHandler();
+        if ($providerHandler instanceof UiComponentHandler) {
+            return $providerHandler->getPrimaryKey($this->getProvider());
+        }
+
         if ($this->getResourceModel()) {
             return $this->getResourceModel()->getIdFieldName();
         }
@@ -94,6 +101,10 @@ class GridRepository extends ComponentRepository
             return $this->objectManager->create($provider);
         }
 
+        if ($provider instanceof UiComponentProvider) {
+            return $provider;
+        }
+
         return $this->getProvider();
     }
 
@@ -121,6 +132,13 @@ class GridRepository extends ComponentRepository
     {
         $provider = $this->getBlock()->getProvider();
         if (is_object($provider)) {
+            return $provider;
+        }
+
+        $uiComponent = (string)$this->getBlock()->getData('ui_component');
+        if (empty($provider) && $uiComponent !== '') {
+            $provider = $this->objectManager->create(UiComponentProvider::class, ['namespace' => $uiComponent]);
+            $this->getBlock()->setProvider($provider);
             return $provider;
         }
 

@@ -67,10 +67,11 @@ $state = $viewModel->getState();
                     ) === AbstractDb::SORT_ORDER_ASC ? '_ascend' : '_descend';
                 }
                 ?>
+                <?php $sortable = $viewModel->isColumnSortable($column); ?>
                 <th
-                    class="data-grid-th _sortable <?= $escaper->escapeHtml($additionalCss) ?>"
+                    class="data-grid-th <?= $sortable ? '_sortable' : '' ?> <?= $escaper->escapeHtml($additionalCss) ?>"
                     data-column="<?= $escaper->escapeHtml($column->getCode()) ?>"
-                    @click.prevent="sortColumn"
+                    <?php if ($sortable): ?>@click.prevent="sortColumn"<?php endif; ?>
                     x-sort:item="'<?= $escaper->escapeHtml($viewModel->getJsComponentId()) ?>.<?= $escaper->escapeHtml(
                         $column->getCode()
                     ) ?>'">
@@ -79,7 +80,7 @@ $state = $viewModel->getState();
                 <?php
                 $i++;
             endforeach; ?>
-            <?php if ($viewModel->allowActions()): ?>
+            <?php if ($viewModel->showActionsColumn()): ?>
                 <th class="<?= $escaper->escapeHtml($css('data-grid-th', '@todo')) ?>">
                     <span class="<?= $escaper->escapeHtml($css('pointer data-grid-cell-content', '@todo')) ?>"><?= $escaper->escapeHtml(__('Actions')) ?></span>
                 </th>
@@ -91,7 +92,7 @@ $state = $viewModel->getState();
         <?php foreach ($viewModel->getItems() as $item): ?>
             <?php $cellActions = $viewModel->getCellActions($item); ?>
             <?php $trClass = ($i % 2 === 1) ? '_odd-row' : '_even-row'; ?>
-            <tr class="data-row <?= $escaper->escapeHtml($trClass) ?>">
+            <tr class="data-row <?= $escaper->escapeHtml($trClass) ?>" data-item-id="<?= $escaper->escapeHtmlAttr((string)$item->getId()) ?>">
                 <td class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell', '@todo')) ?>">
                     <label class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell-inner', '@todo')) ?>">
                         <input
@@ -118,13 +119,14 @@ $state = $viewModel->getState();
                                     'value' => $value,
                                     'empty_value' => $column->getEmptyValue(),
                                     'column_name' => $column->getCode(),
+                                    'column' => $column,
                                 ]
                             ) ?>
                         </div>
                     </td>
                 <?php endforeach; ?>
 
-                <?php if ($viewModel->allowActions()): ?>
+                <?php if ($viewModel->showActionsColumn()): ?>
                     <td class="<?= $escaper->escapeHtml($css('data-grid-cell', '@todo')) ?>">
                         <div class="<?= $escaper->escapeHtml($css('data-grid-cell-content', '@todo')) ?>">
                             <ul>

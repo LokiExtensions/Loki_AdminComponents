@@ -9,18 +9,30 @@ use Magento\Framework\View\Element\Template;
 <script>
     const LokiAdminSelectedComponentPartial = {
         selectedIds: null,
+        excludedIds: null,
+        allSelected: false,
         initSelectedIds() {
             this.selectedIds = new Set([]);
+            this.excludedIds = new Set([]);
         },
         getSelectedIds() {
-            return Array.from(this.selectedIds);
+            return Array.from(this.selectedIds).filter(id => id !== 'ALL');
+        },
+        getExcludedIds() {
+            return Array.from(this.excludedIds);
+        },
+        isAllSelected() {
+            return this.allSelected;
+        },
+        hasSelection() {
+            return this.allSelected || this.getSelectedIds().length > 0;
         },
         getSelectedIdCount() {
-            if (this.selectedIds.has('ALL')) {
-                return this.totalItems;
+            if (this.allSelected) {
+                return Math.max(this.totalItems - this.excludedIds.size, 0);
             }
 
-            return this.selectedIds.size;
+            return this.getSelectedIds().length;
         },
         toggleSelectedId(event) {
             if (!event) {
@@ -28,6 +40,15 @@ use Magento\Framework\View\Element\Template;
             }
 
             const rowId = this.$el.getAttribute('data-row-id');
+            if (this.allSelected) {
+                if (this.excludedIds.has(rowId)) {
+                    this.excludedIds.delete(rowId);
+                } else {
+                    this.excludedIds.add(rowId);
+                }
+                return;
+            }
+
             if (this.selectedIds.has(rowId)) {
                 this.selectedIds.delete(rowId);
             } else {
@@ -40,13 +61,23 @@ use Magento\Framework\View\Element\Template;
         },
         isSelected() {
             const rowId = this.$el.getAttribute('data-row-id');
+            if (this.allSelected) {
+                return !this.excludedIds.has(rowId);
+            }
+
             return this.selectedIds.has(rowId);
         },
+        getRowIdsOnPage() {
+            const rowIds = [];
+            this.$root.querySelectorAll('[data-row-id]').forEach(element => {
+                rowIds.push(element.getAttribute('data-row-id'));
+            });
+            return rowIds;
+        },
         selectAllOnPage() {
-            const inputElements = document.getElementsByClassName('admin__control-checkbox');
-            Object.values(inputElements).forEach(element => {
-                const rowId = element.getAttribute('data-row-id');
-                if (!rowId) {
+            this.getRowIdsOnPage().forEach(rowId => {
+                if (this.allSelected) {
+                    this.excludedIds.delete(rowId);
                     return;
                 }
 
@@ -56,16 +87,25 @@ use Magento\Framework\View\Element\Template;
         },
         selectAll() {
             this.selectedIds.clear();
-            this.selectedIds.add('ALL');
-            this.selectAllOnPage();
+            this.excludedIds.clear();
+            this.allSelected = true;
             this.showSelectedMenu = false;
         },
         deselectAllOnPage() {
-            this.selectedIds.clear();
+            this.getRowIdsOnPage().forEach(rowId => {
+                if (this.allSelected) {
+                    this.excludedIds.add(rowId);
+                    return;
+                }
+
+                this.selectedIds.delete(rowId);
+            });
             this.showSelectedMenu = false;
         },
         deselectAll() {
             this.selectedIds.clear();
+            this.excludedIds.clear();
+            this.allSelected = false;
             this.showSelectedMenu = false;
         },
     }

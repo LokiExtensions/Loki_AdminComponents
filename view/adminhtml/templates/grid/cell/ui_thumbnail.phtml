@@ -1,0 +1,23 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\DataObject;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.2.1 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+
+$item = $block->getItem();
+$columnName = (string)$block->getColumnName();
+$src = $item instanceof DataObject ? (string)$item->getData($columnName.'_src') : '';
+$alt = $item instanceof DataObject ? (string)$item->getData($columnName.'_alt') : '';
+if ($src === '') {
+    return;
+}
+?>
+<img class="<?= $escaper->escapeHtml($css('admin__control-thumbnail', '@todo')) ?>"
+     src="<?= $escaper->escapeUrl($src) ?>"
+     alt="<?= $escaper->escapeHtmlAttr($alt) ?>"
+     loading="lazy"/>

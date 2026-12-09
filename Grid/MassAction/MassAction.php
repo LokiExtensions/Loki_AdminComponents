@@ -22,6 +22,10 @@ class MassAction implements MassActionInterface
 
     public function getUrl(): string
     {
+        if ($this->url === '' || preg_match('#^(https?:)?//#i', $this->url)) {
+            return $this->url;
+        }
+
         return $this->urlFactory->create()->getUrl($this->url, $this->getUrlParameters());
     }
 
@@ -30,6 +34,41 @@ class MassAction implements MassActionInterface
         $aclResource = $this->data['acl_resource'] ?? '';
 
         return is_string($aclResource) ? $aclResource : '';
+    }
+
+    public function getConfirm(): string
+    {
+        $confirm = $this->data['confirm'] ?? '';
+
+        return is_string($confirm) ? $confirm : '';
+    }
+
+    /**
+     * @return MassActionInterface[]
+     */
+    public function getSubActions(): array
+    {
+        $subActions = [];
+        foreach ((array)($this->data['actions'] ?? []) as $subAction) {
+            if ($subAction instanceof MassActionInterface) {
+                $subActions[] = $subAction;
+                continue;
+            }
+
+            if (false === is_array($subAction) || empty($subAction['label'])) {
+                continue;
+            }
+
+            $subActions[] = new self(
+                $this->urlFactory,
+                (string)$subAction['label'],
+                (string)($subAction['url'] ?? ''),
+                (array)($subAction['url_parameters'] ?? []),
+                $subAction
+            );
+        }
+
+        return $subActions;
     }
 
     protected function getUrlParameters(): array

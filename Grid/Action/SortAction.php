@@ -35,8 +35,7 @@ class SortAction implements ActionInterface
             return;
         }
 
-        $state->setSortBy($sortBy);
-        $state->setSortDirection($sortDirection);
+        $state->setSorting($sortBy, strtoupper($sortDirection));
     }
 
     private function isSortableColumn(GridRepository $gridRepository, string $sortBy): bool

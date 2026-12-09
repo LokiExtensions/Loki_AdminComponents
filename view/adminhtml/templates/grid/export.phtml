@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminComponents\Component\Grid\GridViewModel;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.2.1 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var GridViewModel $viewModel */
+
+$viewModel = $block->getViewModel();
+$exportOptions = $viewModel->getExportOptions();
+if (empty($exportOptions)) {
+    return;
+}
+?>
+<div class="<?= $escaper->escapeHtml($css('admin__data-grid-action-export admin__action-dropdown-wrap', '@todo')) ?>">
+    <button class="<?= $escaper->escapeHtml($css('admin__action-dropdown', '@todo')) ?>" type="button" @click="toggleExportOptions" data-role="export-toggle">
+        <span class="<?= $escaper->escapeHtml($css('admin__action-dropdown-text', '@todo')) ?>"><?= $escaper->escapeHtml(__('Export')) ?></span>
+    </button>
+    <ul class="<?= $escaper->escapeHtml($css('admin__action-dropdown-menu', '@todo')) ?>" x-cloak x-show="showExportOptions" style="display:block;z-index:1">
+        <?php foreach ($exportOptions as $exportOption): ?>
+        <li>
+            <a href="#"
+               class="<?= $escaper->escapeHtml($css('action-dropdown-menu-link', '@todo')) ?>"
+               data-export="<?= $escaper->escapeHtmlAttr($exportOption['value']) ?>"
+               data-url="<?= $escaper->escapeUrl($exportOption['url']) ?>"
+               @click.prevent="exportGrid"><?= $escaper->escapeHtml(__($exportOption['label'])) ?></a>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+
+    <form method="post" x-ref="exportForm">
+        <template x-if="!isAllSelected()">
+            <div>
+                <template x-for="id in getSelectedIds" :key="id">
+                    <input type="hidden" name="selected[]" :value="id">
+                </template>
+            </div>
+        </template>
+        <template x-if="isAllSelected() || getSelectedIds().length === 0">
+            <div>
+                <template x-for="id in getExcludedIds" :key="id">
+                    <input type="hidden" name="excluded[]" :value="id">
+                </template>
+            </div>
+        </template>
+        <template x-if="(isAllSelected() || getSelectedIds().length === 0) && getExcludedIds().length === 0">
+            <input type="hidden" name="excluded" value="false">
+        </template>
+        <?php foreach ($viewModel->getMuiSelectionFields() as $fieldName => $fieldValue): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($fieldName) ?>" value="<?= $escaper->escapeHtmlAttr($fieldValue) ?>" />
+        <?php endforeach; ?>
+        <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+    </form>
+</div>

@@ -9,7 +9,6 @@ use Loki\AdminComponents\Grid\ColumnLoader;
 use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\StateManager;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Ui\Api\Data\BookmarkInterface;
 use PHPUnit\Framework\TestCase;
 
 class ColumnLoaderTest extends TestCase
@@ -17,7 +16,7 @@ class ColumnLoaderTest extends TestCase
     public function testMissingBookmarkReturnsNoColumns(): void
     {
         $bookmarkLoader = $this->createStub(BookmarkLoader::class);
-        $bookmarkLoader->method('getBookmark')->willThrowException(new NoSuchEntityException());
+        $bookmarkLoader->method('getBookmarkData')->willThrowException(new NoSuchEntityException());
 
         $columnLoader = new ColumnLoader(
             $this->getColumnFactory(),
@@ -165,16 +164,8 @@ class ColumnLoaderTest extends TestCase
 
     private function getColumnLoader(array $data, ?StateManager $stateManager = null): ColumnLoader
     {
-        $bookmark = $this->createStub(BookmarkInterface::class);
-        $bookmark->method('getIdentifier')->willReturn('current');
-        $bookmark->method('getConfig')->willReturn([
-            'views' => [
-                'current' => ['data' => $data],
-            ],
-        ]);
-
         $bookmarkLoader = $this->createStub(BookmarkLoader::class);
-        $bookmarkLoader->method('getBookmark')->willReturn($bookmark);
+        $bookmarkLoader->method('getBookmarkData')->willReturn($data);
 
         return new ColumnLoader(
             $this->getColumnFactory(),

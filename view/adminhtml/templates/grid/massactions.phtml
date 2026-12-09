@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use Loki\AdminComponents\Grid\MassAction\MassAction;
+use Loki\AdminComponents\Grid\MassAction\MassActionInterface;
 use Loki\Components\Component\ComponentViewModelInterface;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -19,30 +21,77 @@ $massActions = $viewModel->getMassActions();
 if (empty($massActions)) {
     return;
 }
+
+$renderMassAction = function (MassActionInterface $massAction) use ($escaper, $css, &$renderMassAction): string {
+    $subActions = $massAction instanceof MassAction ? $massAction->getSubActions() : [];
+    $confirm = $massAction instanceof MassAction ? $massAction->getConfirm() : '';
+    ob_start();
+    ?>
+    <li <?php if (empty($subActions)): ?>@click.prevent="massAction"<?php else: ?>@click.prevent.stop="toggleMassSubActions"<?php endif; ?>
+        data-url="<?= $escaper->escapeUrl($massAction->getUrl()) ?>"
+        data-confirm="<?= $escaper->escapeHtmlAttr($confirm) ?>"
+        class="<?= $escaper->escapeHtml($css(empty($subActions) ? '' : '_parent', '@todo')) ?>">
+        <span class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__($massAction->getLabel())) ?></span>
+        <?php if (!empty($subActions)): ?>
+        <ul class="<?= $escaper->escapeHtml($css('action-submenu', '@todo')) ?>">
+            <?php foreach ($subActions as $subAction): ?>
+                <?= /* @noEscape */ $renderMassAction($subAction) ?>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+    </li>
+    <?php
+    return (string)ob_get_clean();
+};
 ?>
 <div class="<?= $escaper->escapeHtml($css('col-xs-2', '@todo')) ?>">
     <div class="<?= $escaper->escapeHtml($css('action-select-wrap', '@todo')) ?>">
-        <button class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="Select Items" @click.prevent="toggleMassActions">
-            <span>Actions</span>
+        <button class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="<?= $escaper->escapeHtmlAttr(__('Select Items')) ?>" @click.prevent="toggleMassActions">
+            <span><?= $escaper->escapeHtml(__('Actions')) ?></span>
         </button>
 
         <div class="<?= $escaper->escapeHtml($css('action-menu-items', '@todo')) ?>" x-cloak x-show="showMassActions" style="z-index:300">
-            <ul class="<?= $escaper->escapeHtml($css('action-menu', '@todo')) ?>">
+            <ul class="<?= $escaper->escapeHtml($css('action-menu', '@todo')) ?>" data-role="mass-actions">
                 <?php foreach ($massActions as $massAction): ?>
-                    <li @click.prevent="massAction" data-url="<?= $escaper->escapeUrl($massAction->getUrl()) ?>">
-                        <span class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml($massAction->getLabel()) ?></span>
-                    </li>
+                    <?= /* @noEscape */ $renderMassAction($massAction) ?>
                 <?php endforeach; ?>
             </ul>
         </div>
     </div>
 
     <form method="post" x-ref="massActionForm">
-        <template x-for="id in getSelectedIds" :key="id">
-            <input type="hidden" name="selected[]" :value="id">
+        <template x-if="!isAllSelected()">
+            <div>
+                <template x-for="id in getSelectedIds" :key="id">
+                    <input type="hidden" name="selected[]" :value="id">
+                </template>
+            </div>
         </template>
-        <input type="hidden" name="namespace" value="<?= $escaper->escapeHtml($viewModel->getNamespace()) ?>" />
+        <template x-if="isAllSelected() && getExcludedIds().length === 0">
+            <input type="hidden" name="excluded" value="false">
+        </template>
+        <template x-if="isAllSelected()">
+            <div>
+                <template x-for="id in getExcludedIds" :key="id">
+                    <input type="hidden" name="excluded[]" :value="id">
+                </template>
+            </div>
+        </template>
+        <?php foreach ($viewModel->getMuiSelectionFields() as $fieldName => $fieldValue): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($fieldName) ?>" value="<?= $escaper->escapeHtmlAttr($fieldValue) ?>" />
+        <?php endforeach; ?>
         <input type="hidden" name="loki_redirect_url" value="<?= $escaper->escapeUrl($viewModel->getCurrentUrl()) ?>" />
         <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
     </form>
 </div>
+
+<style>
+    .loki-grid .action-menu ._parent > .action-submenu {
+        display: none;
+    }
+
+    .loki-grid .action-menu ._parent._active > .action-submenu {
+        display: block;
+        position: static;
+    }
+</style>

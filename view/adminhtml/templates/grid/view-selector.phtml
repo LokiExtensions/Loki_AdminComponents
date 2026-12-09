@@ -1,29 +1,54 @@
 <?php
 declare(strict_types=1);
 
+use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
 
 /** @version 1.2.1 */
 /** @var Escaper $escaper */
+/** @var Template $block */
+/** @var GridViewModel $viewModel */
 
+$viewModel = $block->getViewModel();
+$views = $viewModel->getViews();
 ?>
 <div class="<?= $escaper->escapeHtml($css('admin__action-dropdown-wrap admin__data-grid-action-bookmarks', '@todo')) ?>">
     <button class="<?= $escaper->escapeHtml($css('admin__action-dropdown', '@todo')) ?>" type="button" @click="toggleViewSelector">
-        <span class="<?= $escaper->escapeHtml($css('admin__action-dropdown-text', '@todo')) ?>"><?= $escaper->escapeHtml(__('Default View')) ?></span>
+        <span class="<?= $escaper->escapeHtml($css('admin__action-dropdown-text', '@todo')) ?>" data-role="active-view"><?= $escaper->escapeHtml($viewModel->getActiveViewLabel()) ?></span>
     </button>
-    <ul class="<?= $escaper->escapeHtml($css('admin__action-dropdown-menu', '@todo')) ?>" x-show="showViewSelector">
-        <li>
+    <ul class="<?= $escaper->escapeHtml($css('admin__action-dropdown-menu', '@todo')) ?>" x-cloak x-show="showViewSelector">
+        <?php foreach ($views as $view): ?>
+        <li class="<?= $escaper->escapeHtml($css($view['current'] ? '_active' : '', '@todo')) ?>" data-view="<?= $escaper->escapeHtmlAttr($view['identifier']) ?>">
             <div class="<?= $escaper->escapeHtml($css('action-dropdown-menu-item', '@todo')) ?>">
-                <a class="<?= $escaper->escapeHtml($css('action-dropdown-menu-link', '@todo')) ?>"><?= $escaper->escapeHtml(__('Default View')) ?></a>
+                <a class="<?= $escaper->escapeHtml($css('action-dropdown-menu-link', '@todo')) ?>"
+                   href="#"
+                   data-identifier="<?= $escaper->escapeHtmlAttr($view['identifier']) ?>"
+                   @click.prevent="switchView"><?= $escaper->escapeHtml(__($view['label'])) ?></a>
+                <?php if ($view['editable']): ?>
+                <div class="<?= $escaper->escapeHtml($css('action-dropdown-menu-item-actions', '@todo')) ?>">
+                    <button class="<?= $escaper->escapeHtml($css('action-delete', '@todo')) ?>"
+                            type="button"
+                            title="<?= $escaper->escapeHtmlAttr(__('Delete bookmark')) ?>"
+                            data-identifier="<?= $escaper->escapeHtmlAttr($view['identifier']) ?>"
+                            @click.prevent="deleteView">
+                        <span><?= $escaper->escapeHtml(__('Delete')) ?></span>
+                    </button>
+                </div>
+                <?php endif; ?>
             </div>
         </li>
-
-        <li class="<?= $escaper->escapeHtml($css('action-dropdown-menu-action action-dropdown-menu-item-last', '@todo')) ?>" style="display: none;">
-            <a href=""><?= $escaper->escapeHtml(__('Save View As...')) ?></a>
-            <div class="<?= $escaper->escapeHtml($css('action-dropdown-menu-item-edit', '@todo')) ?>" style="display: none;">
-                <input id="new-view" class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>" type="text" aria-label="<?= $escaper->escapeHtml(__('New View')) ?>">
+        <?php endforeach; ?>
+        <li class="<?= $escaper->escapeHtml($css('action-dropdown-menu-action action-dropdown-menu-item-last', '@todo')) ?>">
+            <a href="#" @click.prevent="toggleNewView"><?= $escaper->escapeHtml(__('Save View As...')) ?></a>
+            <div class="<?= $escaper->escapeHtml($css('action-dropdown-menu-item-edit', '@todo')) ?>" x-show="showNewView">
+                <input class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
+                       type="text"
+                       x-ref="newViewLabel"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('New View')) ?>"
+                       @keydown.enter.prevent="saveView">
                 <div class="<?= $escaper->escapeHtml($css('action-dropdown-menu-item-actions', '@todo')) ?>">
-                    <button class="<?= $escaper->escapeHtml($css('action-submit', '@todo')) ?>" type="button" title="<?= $escaper->escapeHtml(__('Save all changes')) ?>">
+                    <button class="<?= $escaper->escapeHtml($css('action-submit', '@todo')) ?>" type="button" title="<?= $escaper->escapeHtmlAttr(__('Save all changes')) ?>" @click.prevent="saveView">
                         <span><?= $escaper->escapeHtml(__('Submit')) ?></span>
                     </button>
                 </div>

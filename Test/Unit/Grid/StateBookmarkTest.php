@@ -1,0 +1,143 @@
+<?php declare(strict_types=1);
+
+namespace Loki\AdminComponents\Test\Unit\Grid;
+
+use Loki\AdminComponents\Grid\BookmarkLoader;
+use Loki\AdminComponents\Grid\State;
+use Loki\AdminComponents\Grid\State\FilterState;
+use Loki\AdminComponents\Grid\State\FilterStateFactory;
+use Magento\Backend\Model\Session;
+use Magento\Framework\Exception\NoSuchEntityException;
+use PHPUnit\Framework\TestCase;
+
+class StateBookmarkTest extends TestCase
+{
+    private array $sessionData = [];
+
+    public function testHydrateCopiesSearchPagingSortingAndKnownFiltersFromTheBookmark(): void
+    {
+        $bookmarkLoader = $this->createStub(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([
+            'search' => ['value' => 'about'],
+            'paging' => ['pageSize' => 50, 'current' => 3],
+            'columns' => [
+                'page_id' => ['visible' => true, 'sorting' => false],
+                'title' => ['visible' => true, 'sorting' => 'desc'],
+            ],
+            'filters' => ['applied' => [
+                'placeholder' => true,
+                'title' => 'home',
+                'page_id' => ['from' => '1', 'to' => '5'],
+                'unknown' => 'skipped',
+                'store_id' => '',
+            ]],
+        ]);
+
+        $state = $this->getState($bookmarkLoader);
+        $state->hydrateFromBookmark(['title' => 'like', 'page_id' => 'from_to', 'store_id' => 'eq']);
+
+        $this->assertSame('about', $state->getSearch());
+        $this->assertSame(50, $state->getLimit());
+        $this->assertSame(3, (int)$state->get('page'));
+        $this->assertSame('title', $state->getSortBy());
+        $this->assertSame('DESC', $state->getSortDirection());
+        $this->assertSame(['title', 'page_id'], array_keys($state->getFilters()));
+        $this->assertSame('home', $state->getFilterState('title')?->getValue());
+        $this->assertSame('like', $state->getFilterState('title')?->getConditionType());
+        $this->assertSame(['from' => '1', 'to' => '5'], $state->getFilterState('page_id')?->getValue());
+    }
+
+    public function testHydrateWithoutBookmarkKeepsTheState(): void
+    {
+        $bookmarkLoader = $this->createStub(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willThrowException(new NoSuchEntityException());
+
+        $state = $this->getState($bookmarkLoader);
+        $state->save('search', 'kept');
+        $state->hydrateFromBookmark(['title' => 'like']);
+
+        $this->assertSame('kept', $state->getSearch());
+    }
+
+    public function testHydrateClampsThePageSize(): void
+    {
+        $bookmarkLoader = $this->createStub(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn(['paging' => ['pageSize' => 999999]]);
+
+        $state = $this->getState($bookmarkLoader);
+        $state->hydrateFromBookmark();
+
+        $this->assertSame(1000, $state->getLimit());
+    }
+
+    public function testSetSortingStoresTheSortingInTheColumnsLikeTheCoreGrid(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([
+            'columns' => ['page_id' => ['sorting' => 'asc'], 'title' => ['visible' => true]],
+        ]);
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')->with('ns', [
+            'columns' => [
+                'page_id' => ['sorting' => false],
+                'title' => ['sorting' => 'desc'],
+            ],
+        ]);
+
+        $state = $this->getState($bookmarkLoader);
+        $state->setSorting('title', 'DESC');
+
+        $this->assertSame('title', $state->getSortBy());
+        $this->assertSame('DESC', $state->getSortDirection());
+    }
+
+    public function testSetFilterKeepsTheCorePlaceholder(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')->with('ns', [
+            'filters' => ['applied' => ['placeholder' => true, 'title' => 'home']],
+        ]);
+
+        $this->getState($bookmarkLoader)->setFilter('title', 'home');
+    }
+
+    public function testClearFiltersResetsTheAppliedFiltersInTheBookmark(): void
+    {
+        $savedData = [];
+        $bookmarkLoader = $this->createStub(BookmarkLoader::class);
+        $bookmarkLoader->method('saveBookmarkData')->willReturnCallback(
+            function (string $namespace, array $data) use (&$savedData) {
+                $savedData[] = $data;
+            }
+        );
+
+        $state = $this->getState($bookmarkLoader);
+        $state->setFilters([['field' => 'title', 'value' => 'x', 'condition_type' => 'like']]);
+        $state->clearFilters();
+
+        $this->assertSame([], $state->getFilters());
+        $this->assertSame([
+            ['filters' => null],
+            ['filters' => ['applied' => ['placeholder' => true]]],
+        ], $savedData);
+    }
+
+    private function getState(BookmarkLoader $bookmarkLoader): State
+    {
+        $session = $this->createStub(Session::class);
+        $session->method('getData')->willReturnCallback(fn ($key) => $this->sessionData[$key] ?? null);
+        $session->method('__call')->willReturnCallback(function (string $method, array $arguments) use ($session) {
+            if ($method === 'setData') {
+                $this->sessionData[$arguments[0]] = $arguments[1];
+            }
+
+            return $session;
+        });
+
+        $filterStateFactory = $this->createStub(FilterStateFactory::class);
+        $filterStateFactory->method('create')->willReturnCallback(
+            fn (string $field, $value, string $conditionType) => new FilterState($field, $value, $conditionType)
+        );
+
+        return new State($session, $filterStateFactory, $bookmarkLoader, 'ns');
+    }
+}

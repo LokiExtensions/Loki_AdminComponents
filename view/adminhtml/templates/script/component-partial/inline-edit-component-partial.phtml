@@ -9,6 +9,7 @@ use Magento\Framework\View\Element\Template;
 <script>
     const LokiAdminInlineEditComponentPartial = {
         showInlineEdit: false,
+        inlineEditErrors: [],
         hideInlineEdit() {
             return !this.showInlineEdit;
         },
@@ -25,6 +26,48 @@ use Magento\Framework\View\Element\Template;
             };
 
             this.submit(postData);
+        },
+        saveUiInlineEdit(event) {
+            const saveUrl = this.inlineEditSaveUrl;
+            if (!saveUrl) {
+                return;
+            }
+
+            const container = event.target.closest('[data-row-data]');
+            const rowData = JSON.parse(container.getAttribute('data-row-data') || '{}');
+            const identifier = event.target.getAttribute('data-identifier');
+            const property = event.target.getAttribute('data-property');
+            rowData[property] = this.$refs.inlineEditField.value;
+
+            const formData = new FormData();
+            Object.entries(rowData).forEach(([name, value]) => {
+                formData.append('items[' + identifier + '][' + name + ']', value === null ? '' : value);
+            });
+            formData.append('isAjax', 'true');
+            formData.append('form_key', window.FORM_KEY || '');
+
+            fetch(saveUrl, {
+                method: 'POST',
+                body: formData,
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+            })
+                .then(response => response.json())
+                .then(result => {
+                    const messages = Array.isArray(result.messages) ? result.messages : [];
+                    if (result.error) {
+                        this.inlineEditErrors = messages.length ? messages : ['Something went wrong'];
+                        window.alert(this.inlineEditErrors.join('\n'));
+                        return;
+                    }
+
+                    this.inlineEditErrors = [];
+                    this.showInlineEdit = false;
+                    this.submit({});
+                })
+                .catch(error => {
+                    this.inlineEditErrors = [String(error)];
+                    window.alert(String(error));
+                });
         },
     }
 </script>

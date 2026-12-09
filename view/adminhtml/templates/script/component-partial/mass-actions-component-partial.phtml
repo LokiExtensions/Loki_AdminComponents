@@ -9,24 +9,50 @@ use Magento\Framework\View\Element\Template;
 <script>
     const LokiAdminMassActionsComponentPartial = {
         showMassActions: false,
+        showExportOptions: false,
+        toggleExportOptions() {
+            this.showExportOptions = !this.showExportOptions;
+        },
         toggleMassActions() {
             this.showMassActions = !this.showMassActions;
+        },
+        toggleMassSubActions() {
+            this.$el.classList.toggle('_active');
         },
         massAction(event) {
             if (!event) {
                 return;
             }
 
+            const url = this.$el.getAttribute('data-url');
+            if (!url) {
+                return;
+            }
+
             this.showMassActions = false;
 
-            const selectedIds = Array.from(this.selectedIds);
-            if (selectedIds.length < 1) {
+            if (!this.hasSelection()) {
                 alert('Please select some items first');
                 return;
             }
 
-            this.$refs.massActionForm.action = this.$el.getAttribute('data-url');
+            const confirmMessage = this.$el.getAttribute('data-confirm');
+            if (confirmMessage && !window.confirm(confirmMessage)) {
+                return;
+            }
+
+            this.$refs.massActionForm.action = url;
             this.$refs.massActionForm.submit();
+        },
+        exportGrid() {
+            const url = this.$el.getAttribute('data-url');
+            if (!url || !this.$refs.exportForm) {
+                return;
+            }
+
+            this.showExportOptions = false;
+            this.$refs.exportForm.action = url;
+            this.$refs.exportForm.submit();
         },
         postAction() {
             const url = this.$el.getAttribute('data-url');
@@ -43,11 +69,18 @@ use Magento\Framework\View\Element\Template;
             form.method = 'post';
             form.action = url;
 
-            const formKey = document.createElement('input');
-            formKey.type = 'hidden';
-            formKey.name = 'form_key';
-            formKey.value = window.FORM_KEY || '';
-            form.appendChild(formKey);
+            const fields = {
+                form_key: window.FORM_KEY || '',
+                namespace: this.namespace || '',
+                loki_redirect_url: this.currentUrl || '',
+            };
+            Object.entries(fields).forEach(([name, value]) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                form.appendChild(input);
+            });
 
             document.body.appendChild(form);
             form.submit();

@@ -22,6 +22,9 @@ use Loki\AdminComponents\Form\Field\FieldFactory;
 use Loki\AdminComponents\Grid\Cell\CellAction;
 use Loki\AdminComponents\Grid\Cell\CellActionFactory;
 use Loki\AdminComponents\Grid\Cell\CellTemplateResolver;
+use Loki\AdminComponents\Grid\BookmarkLoader;
+use Loki\AdminComponents\UiComponent\ListingDefinition;
+use Loki\AdminComponents\UiComponent\UiComponentGridHelper;
 use Loki\AdminComponents\Grid\ColumnLoader;
 use Loki\AdminComponents\Grid\Filter\FilterInterface;
 use Loki\AdminComponents\Grid\MassAction\MassActionInterface;
@@ -41,6 +44,7 @@ class GridViewModel extends ComponentViewModel
     private ?array $availableColumns = null;
 
     private ?array $columns = null;
+    private bool $hydrated = false;
 
     public function __construct(
         protected StateManager $stateManager,
@@ -57,6 +61,8 @@ class GridViewModel extends ComponentViewModel
         protected AuthorizationInterface $authorization,
         protected SensitiveColumnFilter $sensitiveColumnFilter,
         protected ?FilterStateLabelResolver $filterStateLabelResolver = null,
+        protected ?BookmarkLoader $bookmarkLoader = null,
+        protected ?UiComponentGridHelper $uiComponentGridHelper = null,
     ) {
     }
 
@@ -83,6 +89,11 @@ class GridViewModel extends ComponentViewModel
         $namespace = (string)$this->getBlock()->getNamespace();
         if (!empty($namespace)) {
             return $namespace;
+        }
+
+        $uiComponent = (string)$this->getBlock()->getData('ui_component');
+        if (!empty($uiComponent)) {
+            return $uiComponent;
         }
 
         return $this->getBlock()->getNameInLayout();
@@ -132,6 +143,33 @@ class GridViewModel extends ComponentViewModel
     }
 
     // @todo: Move this to child-class EntitySelectViewModel
+    public function hydrateState(): void
+    {
+        $this->hydrated = true;
+        if ($this->getBlock()->getData('hydrate_state') === false) {
+            return;
+        }
+
+        $filterConditionTypes = [];
+        foreach ($this->getGridFilters() as $gridFilter) {
+            $filterConditionTypes[$gridFilter->getCode()] = $gridFilter->getConditionType();
+        }
+
+        $this->stateManager->get($this->getNamespace())->hydrateFromBookmark($filterConditionTypes);
+        $this->items = [];
+    }
+
+    private function isAjaxRequest(): bool
+    {
+        try {
+            $request = $this->getContext()->getRequest();
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return is_object($request) && method_exists($request, 'isAjax') && (bool)$request->isAjax();
+    }
+
     public function getCurrentItem(int|string $currentId): ?DataObject
     {
         try {
@@ -218,7 +256,32 @@ class GridViewModel extends ComponentViewModel
             'columnPositions' => $this->getColumnPositions(),
             'newUrl' => $this->getNewUrl(),
             'indexUrl' => $this->getIndexUrl(),
+            'currentUrl' => $this->getCurrentUrl(),
+            'inlineEditSaveUrl' => $this->getInlineEditSaveUrl(),
         ];
+    }
+
+    /**
+     * @return array<string, array{identifier: string, label: string, editable: bool, current: bool}>
+     */
+    public function getViews(): array
+    {
+        if (!$this->bookmarkLoader instanceof BookmarkLoader) {
+            $this->bookmarkLoader = ObjectManager::getInstance()->get(BookmarkLoader::class);
+        }
+
+        return $this->bookmarkLoader->getViews($this->getNamespace());
+    }
+
+    public function getActiveViewLabel(): string
+    {
+        foreach ($this->getViews() as $view) {
+            if ($view['current']) {
+                return $view['label'];
+            }
+        }
+
+        return (string)__('Default View');
     }
 
     public function getColumnPositions(): array
@@ -452,7 +515,16 @@ class GridViewModel extends ComponentViewModel
     public function getMassActions(): array
     {
         $massActions = [];
-        foreach ((array)$this->getBlock()->getMassActions() as $massActionId => $massAction) {
+        $massActionDefinitions = (array)$this->getBlock()->getMassActions();
+        $uiDefinition = $this->getUiDefinition();
+        if (empty($massActionDefinitions) && $uiDefinition instanceof ListingDefinition) {
+            $massActionDefinitions = $this->getUiComponentGridHelper()->getMassActionDefinitions(
+                $uiDefinition,
+                $this->getBlock()
+            );
+        }
+
+        foreach ($massActionDefinitions as $massActionId => $massAction) {
             if ($massAction instanceof MassActionInterface) {
                 $aclResource = method_exists($massAction, 'getAclResource') ? $massAction->getAclResource() : '';
                 if (false === $this->isActionAllowed(['acl_resource' => $aclResource])) {
@@ -513,6 +585,11 @@ class GridViewModel extends ComponentViewModel
     {
         $gridFilters = [];
         $gridFilterDefinitions = (array)$this->getBlock()->getGridFilters();
+        $uiDefinition = $this->getUiDefinition();
+        if (empty($gridFilterDefinitions) && $uiDefinition instanceof ListingDefinition) {
+            $gridFilterDefinitions = $this->getUiComponentGridHelper()->getGridFilterDefinitions($uiDefinition);
+        }
+
         if (empty($gridFilterDefinitions)) {
             return [];
         }
@@ -589,7 +666,89 @@ class GridViewModel extends ComponentViewModel
 
     private function skipEditAction(): bool
     {
-        return (bool) $this->getBlock()->getSkipEditAction();
+        if ($this->getBlock()->hasData('skip_edit_action')) {
+            return (bool)$this->getBlock()->getSkipEditAction();
+        }
+
+        return $this->getUiDefinition() instanceof ListingDefinition;
+    }
+
+    public function showActionsColumn(): bool
+    {
+        if (false === $this->allowActions()) {
+            return false;
+        }
+
+        return false === $this->skipEditAction() || !empty((array)$this->getBlock()->getRowActions());
+    }
+
+    public function getUiDefinition(): ?ListingDefinition
+    {
+        if ((string)$this->getBlock()->getData('ui_component') === '') {
+            return null;
+        }
+
+        return $this->getUiComponentGridHelper()->getDefinition($this->getRepository());
+    }
+
+    public function getUiComponentGridHelper(): UiComponentGridHelper
+    {
+        if (!$this->uiComponentGridHelper instanceof UiComponentGridHelper) {
+            $this->uiComponentGridHelper = ObjectManager::getInstance()->get(UiComponentGridHelper::class);
+        }
+
+        return $this->uiComponentGridHelper;
+    }
+
+    /**
+     * @return array<string, string> Hidden fields that tell the core controllers (mass actions, export) which
+     * items are selected via the filters and search of this grid
+     */
+    public function getMuiSelectionFields(): array
+    {
+        return $this->getUiComponentGridHelper()->getSelectionFields(
+            $this->getNamespace(),
+            $this->getState(),
+            $this->getUiDefinition()
+        );
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string, url: string}>
+     */
+    public function getExportOptions(): array
+    {
+        $exportOptions = $this->getBlock()->getData('export_options');
+        if (is_array($exportOptions)) {
+            return $exportOptions;
+        }
+
+        return $this->getUiDefinition()?->getExportOptions() ?? [];
+    }
+
+    public function getInlineEditSaveUrl(): string
+    {
+        return $this->getUiDefinition()?->getInlineEditSaveUrl() ?? '';
+    }
+
+    public function getInlineEditData(DataObject $item): array
+    {
+        $uiDefinition = $this->getUiDefinition();
+        if (false === $uiDefinition instanceof ListingDefinition) {
+            return [];
+        }
+
+        return $this->getUiComponentGridHelper()->getInlineEditData($uiDefinition, $item);
+    }
+
+    public function rewriteUiUrl(string $url): string
+    {
+        return $this->getUiComponentGridHelper()->rewriteUrl($url, $this->getBlock());
+    }
+
+    public function isColumnSortable(Column $column): bool
+    {
+        return $column->getData('sortable') !== false;
     }
 
     public function allowActions(): bool
@@ -603,6 +762,10 @@ class GridViewModel extends ComponentViewModel
 
     public function getState(): State
     {
+        if (false === $this->hydrated && false === $this->isAjaxRequest()) {
+            $this->hydrateState();
+        }
+
         return $this->stateManager->get($this->getNamespace());
     }
 

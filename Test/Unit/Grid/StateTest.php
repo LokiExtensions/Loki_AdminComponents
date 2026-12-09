@@ -7,7 +7,6 @@ use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\State\FilterStateFactory;
 use Magento\Backend\Model\Session;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Ui\Api\Data\BookmarkInterface;
 use PHPUnit\Framework\TestCase;
 
 class StateTest extends TestCase
@@ -81,13 +80,13 @@ class StateTest extends TestCase
         );
     }
 
-    public function testMissingBookmarkCreatesBookmarkWithColumnNamesAsKeys(): void
+    public function testMissingBookmarkSavesLiveStateWithColumnNamesAsKeys(): void
     {
         $bookmarkLoader = $this->createMock(BookmarkLoader::class);
         $bookmarkLoader->method('getBookmarkData')->willThrowException(new NoSuchEntityException());
-        $bookmarkLoader->method('getBookmark')->willThrowException(new NoSuchEntityException());
         $bookmarkLoader->expects($this->never())->method('saveBookmark');
-        $bookmarkLoader->expects($this->once())->method('createBookmark')->with(
+        $bookmarkLoader->expects($this->never())->method('createBookmark');
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')->with(
             'ns',
             ['columns' => ['name' => ['visible' => 1], 'email' => ['visible' => 0]]]
         );
@@ -117,8 +116,7 @@ class StateTest extends TestCase
         $session = $this->createStub(Session::class);
 
         $bookmarkLoader = $this->createMock(BookmarkLoader::class);
-        $bookmarkLoader->method('getBookmark')->willThrowException(new NoSuchEntityException());
-        $bookmarkLoader->expects($this->once())->method('createBookmark')
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')
             ->with('ns', ['paging' => ['pageSize' => 1000]]);
 
         $state = new State($session, $this->createStub(FilterStateFactory::class), $bookmarkLoader, 'ns');
@@ -131,14 +129,12 @@ class StateTest extends TestCase
         array $allColumns,
         array $expectedColumns
     ): void {
-        $bookmark = $this->createStub(BookmarkInterface::class);
-
         $bookmarkLoader = $this->createMock(BookmarkLoader::class);
         $bookmarkLoader->method('getBookmarkData')->with('ns')->willReturn($bookmarkData);
-        $bookmarkLoader->method('getBookmark')->with('ns')->willReturn($bookmark);
+        $bookmarkLoader->expects($this->never())->method('saveBookmark');
         $bookmarkLoader->expects($this->once())
-            ->method('saveBookmark')
-            ->with($bookmark, ['columns' => $expectedColumns]);
+            ->method('saveBookmarkData')
+            ->with('ns', ['columns' => $expectedColumns]);
 
         $this->getState($bookmarkLoader)->setActiveColumns($activeColumns, $allColumns);
     }

@@ -19,6 +19,6 @@ class ClearFiltersAction implements ActionInterface
         }
 
         $state = $this->stateManager->get($gridRepository->getNamespace());
-        $state->setFilters([]);
+        $state->clearFilters();
     }
 }

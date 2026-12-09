@@ -15,10 +15,9 @@ class SortActionTest extends TestCase
     public function testKnownColumnIsStored(): void
     {
         $state = $this->createMock(State::class);
-        $state->expects($this->once())->method('setSortBy')->with('entity_type_code');
-        $state->expects($this->once())->method('setSortDirection')->with('ASC');
+        $state->expects($this->once())->method('setSorting')->with('entity_type_code', 'ASC');
 
-        $this->execute($state, ['sortBy' => 'entity_type_code', 'sortDirection' => 'ASC']);
+        $this->execute($state, ['sortBy' => 'entity_type_code', 'sortDirection' => 'asc']);
     }
 
     public function testUnknownColumnClearsSorting(): void

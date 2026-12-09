@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminComponents\Component\Grid\GridViewModel;
+use Loki\AdminComponents\Grid\Column\Column;
+use Magento\Framework\DataObject;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+use Loki\Components\Util\Block\TemplateRenderer;
+
+/** @version 1.2.1 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var TemplateRenderer $templateRenderer */
+
+$item = $block->getItem();
+$column = $block->getColumn();
+$viewModel = $block->getViewModel() ?: $block->getAncestorViewModel();
+if (!$item instanceof DataObject || !$column instanceof Column || !$viewModel instanceof GridViewModel) {
+    return;
+}
+
+$columnName = $column->getCode();
+$value = $item->getData($columnName);
+$editor = (array)$column->getData('editor');
+$editorType = (string)($editor['editorType'] ?? 'text');
+$options = (array)$column->getData('options');
+$fieldId = 'loki-inline-edit-'.$columnName.'-'.$item->getId();
+$displayTemplate = match (true) {
+    !empty($options) => 'Loki_AdminComponents::grid/cell/ui_select.phtml',
+    $column->getData('data_type') === 'date' => 'Loki_AdminComponents::grid/cell/ui_date.phtml',
+    default => 'Loki_AdminComponents::grid/cell/default.phtml',
+};
+$inputValue = is_scalar($value) ? (string)$value : '';
+if ($editorType === 'date' && $inputValue !== '') {
+    $inputValue = substr($inputValue, 0, 10);
+}
+?>
+<div x-data="LokiAdminInlineEditComponent"
+     @dblclick="toggleInlineEdit"
+     data-column="<?= $escaper->escapeHtmlAttr($columnName) ?>"
+     data-row-data="<?= $escaper->escapeHtmlAttr((string)json_encode($viewModel->getInlineEditData($item))) ?>">
+    <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>" x-show="hideInlineEdit">
+        <?= /* @noEscape */ $templateRenderer->html($block, $displayTemplate, [
+            'item' => $item,
+            'value' => $value,
+            'column' => $column,
+            'column_name' => $columnName,
+        ]) ?>
+    </label>
+
+    <span x-show="showInlineEdit" x-cloak>
+        <?php if ($editorType === 'select' && !empty($options)): ?>
+            <select id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+                    x-ref="inlineEditField"
+                    class="<?= $escaper->escapeHtml($css('admin__control-select', '@todo')) ?>">
+                <?php foreach ($options as $option): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string)$option['value']) ?>"
+                        <?php if ((string)$option['value'] === $inputValue): ?>selected<?php endif; ?>>
+                        <?= $escaper->escapeHtml((string)$option['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        <?php else: ?>
+            <input id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+                   x-ref="inlineEditField"
+                   type="<?= $editorType === 'date' ? 'date' : 'text' ?>"
+                   class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($inputValue) ?>"/>
+        <?php endif; ?>
+
+        <button class="<?= $escaper->escapeHtml($css('action-close2', '@todo')) ?>" type="button" @click.prevent="toggleInlineEdit">
+            <?= $escaper->escapeHtml(__('Cancel')) ?>
+        </button>
+
+        <button class="<?= $escaper->escapeHtml($css('action-save', '@todo')) ?>"
+                type="button"
+                @click.prevent="saveUiInlineEdit"
+                data-identifier="<?= $escaper->escapeHtmlAttr((string)$item->getId()) ?>"
+                data-property="<?= $escaper->escapeHtmlAttr($columnName) ?>">
+            <?= $escaper->escapeHtml(__('Save')) ?>
+        </button>
+    </span>
+</div>

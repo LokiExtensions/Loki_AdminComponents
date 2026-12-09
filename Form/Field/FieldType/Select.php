@@ -31,6 +31,10 @@ class Select extends FieldTypeAbstract implements FieldTypeInterface
             return [];
         }
 
+        if (is_array($options)) {
+            return $options;
+        }
+
         if (is_string($options)) {
             $options = $this->objectManager->get($options);
         }

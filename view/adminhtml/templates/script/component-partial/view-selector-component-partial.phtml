@@ -9,8 +9,30 @@ use Magento\Framework\View\Element\Template;
 <script>
     const LokiAdminViewSelectorComponentPartial = {
         showViewSelector: false,
+        showNewView: false,
         toggleViewSelector() {
             this.showViewSelector = !this.showViewSelector;
+        },
+        toggleNewView() {
+            this.showNewView = !this.showNewView;
+        },
+        switchView() {
+            this.showViewSelector = false;
+            this.submit({view: {action: 'switch', identifier: this.$el.getAttribute('data-identifier')}});
+        },
+        deleteView() {
+            this.showViewSelector = false;
+            this.submit({view: {action: 'delete', identifier: this.$el.getAttribute('data-identifier')}});
+        },
+        saveView() {
+            const label = this.$refs.newViewLabel ? this.$refs.newViewLabel.value.trim() : '';
+            if (!label) {
+                return;
+            }
+
+            this.showViewSelector = false;
+            this.showNewView = false;
+            this.submit({view: {action: 'save', label: label}});
         }
     }
 </script>

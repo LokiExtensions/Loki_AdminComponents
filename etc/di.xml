@@ -8,6 +8,7 @@
                 <item name="collection" xsi:type="object">Loki\AdminComponents\ProviderHandler\CollectionHandler</item>
                 <item name="array" xsi:type="object">Loki\AdminComponents\ProviderHandler\ArrayHandler</item>
                 <item name="form" xsi:type="object">Loki\AdminComponents\ProviderHandler\FormHandler</item>
+                <item name="ui_component" xsi:type="object">Loki\AdminComponents\ProviderHandler\UiComponentHandler</item>
             </argument>
         </arguments>
     </type>
@@ -25,6 +26,7 @@
                 <item name="activeColumns" xsi:type="object">Loki\AdminComponents\Grid\Action\ActiveColumnsAction</item>
                 <item name="reposition" xsi:type="object">Loki\AdminComponents\Grid\Action\RepositionAction</item>
                 <item name="inline_edit" xsi:type="object">Loki\AdminComponents\Grid\Action\InlineEditAction</item>
+                <item name="view" xsi:type="object">Loki\AdminComponents\Grid\Action\ViewAction</item>
             </argument>
         </arguments>
     </type>

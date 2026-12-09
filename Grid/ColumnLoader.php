@@ -45,14 +45,10 @@ class ColumnLoader
     public function getColumnsFromNamespace(string $namespace): array
     {
         try {
-            $bookmark = $this->bookmarkLoader->getBookmark($namespace);
-            $bookmarkIdentifier = $bookmark->getIdentifier();
-            $bookmarkData = $bookmark->getConfig();
+            $currentBookmark = ['data' => $this->bookmarkLoader->getBookmarkData($namespace)];
         } catch (NoSuchEntityException $e) {
             return [];
         }
-
-        $currentBookmark = $bookmarkData['views'][$bookmarkIdentifier] ?? [];
 
         // @todo: This should not be part of the ColumnLoader at all!
         if (isset($currentBookmark['data']['paging'])) {

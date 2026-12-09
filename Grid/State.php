@@ -9,7 +9,6 @@ use Loki\AdminComponents\Grid\State\FilterStateFactory;
 use Magento\Backend\Model\Session;
 use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Ui\Api\Data\BookmarkInterface;
 
 class State
 {
@@ -212,7 +211,7 @@ class State
         ];
 
         $this->setFilters($filters);
-        $this->saveBookmarkData(['filters' => ['applied' => [$name => $value]]]);
+        $this->saveBookmarkData(['filters' => ['applied' => ['placeholder' => true, $name => $value]]]);
     }
 
     public function removeFilter(string $name): void
@@ -327,22 +326,113 @@ class State
 
     public function saveBookmarkData(array $bookmarkData): void
     {
+        $this->bookmarkLoader->saveBookmarkData($this->namespace, $bookmarkData);
+    }
+
+    public function setSorting(string $sortBy, string $sortDirection): void
+    {
+        $this->setSortBy($sortBy);
+        $this->setSortDirection($sortDirection);
+
         try {
-            $this->bookmarkLoader->saveBookmark($this->getBookmark(), $bookmarkData);
-        } catch (NoSuchEntityException $e) {
-            $this->bookmarkLoader->createBookmark($this->namespace, $bookmarkData);
+            $bookmarkColumns = $this->getBookmarkData()['columns'] ?? [];
+        } catch (NoSuchEntityException) {
+            $bookmarkColumns = [];
         }
+
+        $columnsData = [];
+        foreach (array_keys(is_array($bookmarkColumns) ? $bookmarkColumns : []) as $columnName) {
+            $columnsData[(string)$columnName] = ['sorting' => false];
+        }
+
+        if ($sortBy !== '') {
+            $columnsData[$sortBy] = ['sorting' => strtolower($this->getSortDirection())];
+        }
+
+        if (!empty($columnsData)) {
+            $this->saveBookmarkData(['columns' => $columnsData]);
+        }
+    }
+
+    /**
+     * Loads the live state of the bookmark (shared with the core UI grid) into this state
+     *
+     * @param array<string, string> $filterConditionTypes Filter codes with their condition type
+     */
+    public function hydrateFromBookmark(array $filterConditionTypes = []): void
+    {
+        try {
+            $bookmarkData = $this->getBookmarkData();
+        } catch (NoSuchEntityException) {
+            return;
+        }
+
+        $search = $bookmarkData['search']['value'] ?? '';
+        $this->save('search', is_scalar($search) ? (string)$search : '');
+
+        $paging = $bookmarkData['paging'] ?? [];
+        if (isset($paging['pageSize']) && is_numeric($paging['pageSize'])) {
+            $this->save('limit', min(max((int)$paging['pageSize'], 1), $this->maximumLimit));
+        }
+
+        if (isset($paging['current']) && is_numeric($paging['current'])) {
+            $this->save('page', max((int)$paging['current'], 1));
+        }
+
+        $this->save('sort_by', '');
+        foreach ((array)($bookmarkData['columns'] ?? []) as $columnName => $columnData) {
+            $sorting = is_array($columnData) ? ($columnData['sorting'] ?? false) : false;
+            if (is_string($sorting) && in_array(strtoupper($sorting), ['ASC', 'DESC'], true)) {
+                $this->setSortBy((string)$columnName);
+                $this->setSortDirection(strtoupper($sorting));
+                break;
+            }
+        }
+
+        $appliedFilters = $bookmarkData['filters']['applied'] ?? [];
+        if (false === is_array($appliedFilters)) {
+            $appliedFilters = [];
+        }
+
+        $filters = [];
+        foreach ($appliedFilters as $filterName => $filterValue) {
+            if (false === isset($filterConditionTypes[$filterName])) {
+                continue;
+            }
+
+            if ($filterValue === null || $filterValue === '' || $filterValue === []) {
+                continue;
+            }
+
+            if (is_scalar($filterValue)) {
+                $filterValue = (string)$filterValue;
+            }
+
+            if (false === is_string($filterValue) && false === is_array($filterValue)) {
+                continue;
+            }
+
+            $filters[(string)$filterName] = [
+                'field' => (string)$filterName,
+                'value' => $filterValue,
+                'condition_type' => $filterConditionTypes[$filterName],
+            ];
+        }
+
+        $this->setFilters($filters);
+    }
+
+    public function clearFilters(): void
+    {
+        $this->setFilters([]);
+        $this->saveBookmarkData(['filters' => null]);
+        $this->saveBookmarkData(['filters' => ['applied' => ['placeholder' => true]]]);
     }
 
     public function reset(): void
     {
         $this->setFilters([]);
         $this->setSearch('');
-    }
-
-    private function getBookmark(): BookmarkInterface
-    {
-        return $this->bookmarkLoader->getBookmark($this->namespace);
     }
 
     private function getBookmarkData(): array

@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminComponents\Component\Grid\GridViewModel;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.2.1 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+
+$actions = $block->getValue();
+if (!is_array($actions) || empty($actions)) {
+    return;
+}
+
+$viewModel = $block->getViewModel() ?: $block->getAncestorViewModel();
+?>
+<ul class="<?= $escaper->escapeHtml($css('loki-ui-actions', '@todo')) ?>">
+    <?php foreach ($actions as $actionName => $action): ?>
+        <?php if (!is_array($action) || empty($action['label']) || ($action['hidden'] ?? false)) {
+            continue;
+        } ?>
+        <?php $href = (string)($action['href'] ?? ''); ?>
+        <?php if ($href !== '' && $viewModel instanceof GridViewModel) {
+            $href = $viewModel->rewriteUiUrl($href);
+        } ?>
+        <?php $confirm = $action['confirm'] ?? ''; ?>
+        <?php $confirmMessage = is_array($confirm) ? (string)($confirm['message'] ?? '') : (string)$confirm; ?>
+        <li data-action="<?= $escaper->escapeHtmlAttr((string)$actionName) ?>">
+            <?php if ($href !== '' && (!empty($action['post']) || $confirmMessage !== '')): ?>
+                <a href="#"
+                   data-url="<?= $escaper->escapeUrl($href) ?>"
+                   data-confirm="<?= $escaper->escapeHtmlAttr(strip_tags($confirmMessage)) ?>"
+                   data-post="<?= !empty($action['post']) ? '1' : '0' ?>"
+                   @click.prevent="uiRowAction"><?= $escaper->escapeHtml((string)$action['label']) ?></a>
+            <?php elseif ($href !== ''): ?>
+                <a href="<?= $escaper->escapeUrl($href) ?>"
+                   <?php if (!empty($action['target'])): ?>target="<?= $escaper->escapeHtmlAttr((string)$action['target']) ?>"<?php endif; ?>
+                ><?= $escaper->escapeHtml((string)$action['label']) ?></a>
+            <?php else: ?>
+                <span><?= $escaper->escapeHtml((string)$action['label']) ?></span>
+            <?php endif; ?>
+        </li>
+    <?php endforeach; ?>
+</ul>

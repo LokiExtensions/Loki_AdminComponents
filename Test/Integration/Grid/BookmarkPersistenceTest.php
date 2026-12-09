@@ -16,6 +16,7 @@ use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
+use Magento\Ui\Api\BookmarkManagementInterface;
 use Magento\Ui\Api\BookmarkRepositoryInterface;
 use Magento\Ui\Api\Data\BookmarkInterface;
 use Magento\Ui\Api\Data\BookmarkInterfaceFactory;
@@ -30,7 +31,7 @@ class BookmarkPersistenceTest extends TestCase
     #[DbIsolation(true)]
     #[DataFixture(User::class, as: 'owner')]
     #[DataFixture(User::class, as: 'other')]
-    public function testGridChangesPersistOnlyInTheActiveCustomViewOfTheCurrentAdmin(): void
+    public function testGridChangesPersistInTheLiveStateOfTheCurrentAdminAndLeaveViewsIntact(): void
     {
         $om = Bootstrap::getObjectManager();
         $fixtures = DataFixtureStorageManager::getStorage();
@@ -57,14 +58,19 @@ class BookmarkPersistenceTest extends TestCase
             ]);
 
             $repository = $om->get(BookmarkRepositoryInterface::class);
-            $config = $repository->getById($custom->getId())->getConfig();
-            $this->assertSame(['_custom'], array_keys($config['views']));
-            $saved = $config['views']['_custom']['data'];
+            $current = $om->get(BookmarkManagementInterface::class)
+                ->getByIdentifierNamespace(BookmarkLoader::CURRENT_IDENTIFIER, self::NAMESPACE);
+            $this->assertNotNull($current);
+            $this->assertSame((int)$owner->getId(), (int)$current->getUserId());
+
+            $saved = $current->getConfig()['current'];
             $this->assertSame(['id' => ['visible' => 0], 'name' => ['visible' => 1]], $saved['columns']);
             $this->assertSame(0, $saved['positions']['name']);
             $this->assertSame(1, $saved['positions']['id']);
             $this->assertSame($customData['search'], $saved['search']);
             $this->assertSame($saved, $om->create(BookmarkLoader::class)->getBookmarkData(self::NAMESPACE));
+
+            $this->assertSame($custom->getConfig(), $repository->getById($custom->getId())->getConfig());
             $this->assertSame($default->getConfig(), $repository->getById($default->getId())->getConfig());
             $this->assertSame($other->getConfig(), $repository->getById($other->getId())->getConfig());
         } finally {
