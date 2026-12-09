@@ -39,7 +39,7 @@ $views = $viewModel->getViews();
             </div>
         </li>
         <?php endforeach; ?>
-        <li class="<?= $escaper->escapeHtml($css('action-dropdown-menu-action action-dropdown-menu-item-last', '@todo')) ?>">
+        <li class="<?= $escaper->escapeHtml($css('action-dropdown-menu-action action-dropdown-menu-item-last', '@todo')) ?>" :class="newViewClass">
             <a href="#" @click.prevent="toggleNewView"><?= $escaper->escapeHtml(__('Save View As...')) ?></a>
             <div class="<?= $escaper->escapeHtml($css('action-dropdown-menu-item-edit', '@todo')) ?>" x-show="showNewView">
                 <input class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"

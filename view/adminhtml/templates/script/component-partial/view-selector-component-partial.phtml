@@ -15,6 +15,12 @@ use Magento\Framework\View\Element\Template;
         },
         toggleNewView() {
             this.showNewView = !this.showNewView;
+            if (this.showNewView) {
+                this.$nextTick(() => this.$refs.newViewLabel && this.$refs.newViewLabel.focus());
+            }
+        },
+        newViewClass() {
+            return this.showNewView ? '_edit' : '';
         },
         switchView() {
             this.showViewSelector = false;
