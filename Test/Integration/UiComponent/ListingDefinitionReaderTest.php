@@ -101,6 +101,17 @@ class ListingDefinitionReaderTest extends AbstractBackendController
         $this->assertTrue($cmsPages->isSearchable());
     }
 
+    public function testColumnsWithoutSortOrderComeAfterColumnsWithSortOrder(): void
+    {
+        $columns = Bootstrap::getObjectManager()->create(ListingDefinitionProvider::class)
+            ->get('search_synonyms_grid', 'search/synonyms')
+            ->getColumns();
+
+        $positions = array_map(fn (array $column) => $column['position'], $columns);
+        asort($positions);
+        $this->assertSame(['group_id', 'synonyms', 'website_id', 'store_id', 'actions'], array_keys($positions));
+    }
+
     public function testSalesOrderGridHasExportOptions(): void
     {
         $definition = Bootstrap::getObjectManager()->create(ListingDefinitionProvider::class)->get('sales_order_grid');
