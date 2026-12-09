@@ -53,7 +53,7 @@ class FormDefinitionReaderTest extends AbstractBackendController
         $buttons = $definition->getButtons();
         $this->assertSame(['back', 'save'], array_keys($buttons));
         $this->assertStringContainsString('/cms/page/', $buttons['back']['on_click']);
-        $this->assertSame([['action' => 'save', 'redirect' => false, 'data' => []]], $buttons['save']['actions']);
+        $this->assertSame([['action' => 'save', 'redirect' => false, 'data' => [], 'url' => '']], $buttons['save']['actions']);
         $this->assertSame(['back' => 'duplicate'], $buttons['save']['options']['save_and_duplicate']['actions'][0]['data']);
     }
 
@@ -85,6 +85,51 @@ class FormDefinitionReaderTest extends AbstractBackendController
         $this->assertSame('1', (string)$values['is_active']);
         $this->assertSame(['0'], $values['store_id']);
         $this->assertNull($values['title']);
+    }
+
+    #[DbIsolation(true)]
+    public function testFieldsetsOfATabsLayoutAreScopedByTheirName(): void
+    {
+        $fields = $this->getProvider()->get('customer_form', 'customer/index')->getFields();
+
+        $this->assertSame('customer.firstname', $fields['customer__firstname']['path']);
+        $this->assertSame('customer[firstname]', $fields['customer__firstname']['post_name']);
+        $this->assertSame('customer[group_id]', $fields['customer__group_id']['post_name']);
+        $this->assertSame(
+            'customer[extension_attributes][assistance_allowed]',
+            $fields['customer__extension_attributes__assistance_allowed']['post_name'] ?? 'customer[extension_attributes][assistance_allowed]'
+        );
+        $this->assertSame('input', $fields['customer__email']['field_type']);
+    }
+
+    public function testAddressFormHasMultilineStreetDependentRegionAndAjaxSave(): void
+    {
+        $definition = $this->getProvider()->get('customer_address_form', 'customer/address');
+        $fields = $definition->getFields();
+
+        $this->assertTrue($definition->isAjaxSave());
+        $this->assertSame('Are you sure you want to delete this address?', $definition->getDeleteConfirmationMessage());
+
+        $this->assertSame('street[0]', $fields['street__0']['post_name']);
+        $this->assertSame('street[1]', $fields['street__1']['post_name']);
+        $this->assertSame('Street Address', $fields['street__0']['label']);
+        $this->assertTrue($fields['street__0']['required']);
+
+        $this->assertSame('dependent_select', $fields['region_id']['field_type']);
+        $this->assertSame('country_id', $fields['region_id']['filter_by']['source']);
+        $this->assertSame('country_id', $fields['region_id']['filter_by']['field']);
+        $this->assertContains('US', $fields['region_id']['filter_by']['required_values']);
+        $this->assertNotContains('NL', $fields['region_id']['filter_by']['required_values']);
+        $this->assertSame('region', $fields['region_id']['custom_entry']);
+        $this->assertFalse($fields['region']['visible']);
+        $this->assertSame('Please select a region, state or province.', $fields['region_id']['empty_option']);
+        $this->assertSame('US', current(array_filter(
+            $fields['region_id']['options'],
+            fn (array $option) => $option['label'] === 'Michigan'
+        ))['country_id']);
+
+        $buttons = $definition->getButtons();
+        $this->assertSame('closeModal', $buttons['cancel']['actions'][0]['action']);
     }
 
     private function getProvider(): FormDefinitionProvider

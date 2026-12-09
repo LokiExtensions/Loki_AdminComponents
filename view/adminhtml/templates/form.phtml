@@ -32,6 +32,15 @@ if (!isset($viewModel)) {
     <div class="<?= $escaper->escapeHtml($css('page-columns', '@todo')) ?>">
         <div class="<?= $escaper->escapeHtml($css('main-col', '@todo')) ?>">
             <?= /* @noEscape */ $blockRenderer->html( $block, 'loki-admin.form.spinner') ?>
+            <?php if ($viewModel->isUiForm()): ?>
+            <div class="<?= $escaper->escapeHtml($css('messages', '@todo')) ?>" x-show="uiMessages.length > 0" x-cloak>
+                <template x-for="message in uiMessages">
+                    <div class="<?= $escaper->escapeHtml($css('message message-error error', '@todo')) ?>" data-role="ui-form-message">
+                        <div x-text="message"></div>
+                    </div>
+                </template>
+            </div>
+            <?php endif; ?>
             <?= /* @noEscape */ $blockRenderer->html( $block, 'loki-admin.form.inner') ?>
 
             <div class="<?= $escaper->escapeHtml($css('entry-edit form-inline', '@todo')) ?>">

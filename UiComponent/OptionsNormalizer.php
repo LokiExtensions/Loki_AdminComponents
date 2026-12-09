@@ -10,6 +10,11 @@ use Magento\Framework\Data\OptionSourceInterface;
 class OptionsNormalizer
 {
     /**
+     * Option properties that the core UI components use for dependent fields (like regions filtered by country)
+     */
+    private const EXTRA_KEYS = ['country_id', 'is_region_required', 'is_region_visible', 'website_ids'];
+
+    /**
      * @return array<int, array{value: string, label: string}>
      */
     public function normalize(mixed $options): array
@@ -44,10 +49,18 @@ class OptionsNormalizer
             }
 
             $label = $option['label'] ?? $value;
-            $normalizedOptions[] = [
+            $normalizedOption = [
                 'value' => (string)$value,
                 'label' => is_scalar($label) || $label instanceof \Stringable ? (string)$label : (string)$value,
             ];
+
+            foreach (self::EXTRA_KEYS as $extraKey) {
+                if (isset($option[$extraKey]) && (is_scalar($option[$extraKey]) || is_array($option[$extraKey]))) {
+                    $normalizedOption[$extraKey] = $option[$extraKey];
+                }
+            }
+
+            $normalizedOptions[] = $normalizedOption;
         }
 
         return $normalizedOptions;

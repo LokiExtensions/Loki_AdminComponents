@@ -34,7 +34,7 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
 
         $definition = $providerHandler->getDefinition($repository->getProvider());
         foreach ($definition->getButtons() as $name => $uiButton) {
-            $button = $this->createButton($uiButton);
+            $button = $this->createButton($uiButton, $definition->getDeleteConfirmationMessage());
             if ($button instanceof Button) {
                 $buttons[$name] = $button;
             }
@@ -43,11 +43,11 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
         return $buttons;
     }
 
-    private function createButton(array $uiButton): ?Button
+    private function createButton(array $uiButton, string $deleteConfirmation = ''): ?Button
     {
         $subButtons = [];
         foreach ($uiButton['options'] as $option) {
-            $subButton = $this->createButton($option);
+            $subButton = $this->createButton($option, $deleteConfirmation);
             if ($subButton instanceof Button) {
                 $subButtons[] = $subButton;
             }
@@ -58,6 +58,24 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
         $name = $uiButton['name'];
 
         foreach ($uiButton['actions'] as $action) {
+            $actionUrl = (string)($action['url'] ?? '');
+            if ($actionUrl !== '' && str_contains(strtolower($action['action']), 'delete')) {
+                return $this->buttonFactory->create(
+                    $name,
+                    'uiPostAction',
+                    $uiButton['label'],
+                    $cssClass,
+                    $actionUrl,
+                    $subButtons,
+                    $primary,
+                    ['confirm' => $deleteConfirmation !== '' ? $deleteConfirmation : (string)__('Are you sure you want to do this?')],
+                );
+            }
+
+            if ($action['action'] === 'closeModal') {
+                return $this->buttonFactory->create($name, 'closeAction', $uiButton['label'], $cssClass);
+            }
+
             if ($action['action'] !== 'save') {
                 continue;
             }
@@ -77,20 +95,34 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
         }
 
         $onClick = $uiButton['on_click'];
-        if (preg_match('/deleteConfirm\(\s*\'((?:\\\\\'|[^\'])*)\'\s*,\s*\'([^\']+)\'/', $onClick, $match)) {
+        $deleteConfirm = '/deleteConfirm\(\s*([\'"])((?:\\\\.|(?!\1).)*)\1\s*,\s*([\'"])([^\'"]+)\3/';
+        if (preg_match($deleteConfirm, $onClick, $match)) {
             return $this->buttonFactory->create(
                 $name,
                 'uiPostAction',
                 $uiButton['label'],
                 $cssClass,
-                $match[2],
+                $match[4],
                 $subButtons,
                 $primary,
-                ['confirm' => html_entity_decode(stripslashes($match[1]), ENT_QUOTES)],
+                ['confirm' => html_entity_decode(stripslashes($match[2]), ENT_QUOTES)],
             );
         }
 
         $url = $uiButton['url'];
+        if ($onClick === '' && $url !== '' && ($name === 'delete' || str_contains($cssClass, 'delete'))) {
+            return $this->buttonFactory->create(
+                $name,
+                'uiPostAction',
+                $uiButton['label'],
+                $cssClass,
+                $url,
+                $subButtons,
+                $primary,
+                ['confirm' => (string)__('Are you sure you want to do this?')],
+            );
+        }
+
         if (preg_match('/(?:location\.href\s*=|setLocation\()\s*\'([^\']+)\'/', $onClick, $match)) {
             $url = $match[1];
         }

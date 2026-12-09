@@ -18,7 +18,7 @@ class UiComponentFieldsetsResolver implements FieldsetsResolverInterface
 {
     private const FIELD_KEYS = [
         'code', 'label', 'field_type', 'sort_order', 'visible', 'required', 'options', 'empty_option',
-        'value_map', 'notice', 'form_element', 'post_name', 'supported',
+        'value_map', 'notice', 'form_element', 'post_name', 'supported', 'filter_by', 'custom_entry',
     ];
 
     public function __construct(

@@ -44,6 +44,7 @@
                 <item name="datetime" xsi:type="object">Loki\AdminComponents\Form\Field\FieldType\Datetime</item>
                 <item name="number" xsi:type="object">Loki\AdminComponents\Form\Field\FieldType\Number</item>
                 <item name="select" xsi:type="object">Loki\AdminComponents\Form\Field\FieldType\Select</item>
+                <item name="dependent_select" xsi:type="object">Loki\AdminComponents\Form\Field\FieldType\DependentSelect</item>
                 <item name="multiselect" xsi:type="object">Loki\AdminComponents\Form\Field\FieldType\Multiselect</item>
                 <item name="combobox" xsi:type="object">Loki\AdminComponents\Form\Field\FieldType\Combobox</item>
                 <item name="switch" xsi:type="object">Loki\AdminComponents\Form\Field\FieldType\Switcher</item>

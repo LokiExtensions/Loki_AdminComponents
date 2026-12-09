@@ -34,6 +34,17 @@ class FormDefinitionTest extends TestCase
         $this->assertSame(['1', '3'], $values['website_ids']);
     }
 
+    public function testEmptySelectsWithoutCaptionGetTheirFirstOption(): void
+    {
+        $definition = new FormDefinition('form', 'id', 'id', '', fields: [
+            'store' => ['path' => 'store', 'post_name' => 'store', 'form_element' => 'select', 'empty_option' => '', 'options' => [['value' => '1', 'label' => 'Luma'], ['value' => '2', 'label' => 'Hyva']]],
+            'theme' => ['path' => 'theme', 'post_name' => 'theme', 'form_element' => 'select', 'empty_option' => '-- Please Select --', 'options' => [['value' => '3', 'label' => 'Luma']]],
+            'group' => ['path' => 'group', 'post_name' => 'group', 'form_element' => 'select', 'empty_option' => '', 'options' => [['value' => '1', 'label' => 'General']]],
+        ]);
+
+        $this->assertSame(['store' => '1', 'theme' => null, 'group' => '2'], $definition->extractValues(['group' => '2']));
+    }
+
     public function testPostNamesByFieldCode(): void
     {
         $this->assertSame([

@@ -21,7 +21,22 @@ class FormDefinition
         private readonly array $fields = [],
         private readonly array $buttons = [],
         private readonly string $aclResource = '',
+        private readonly bool $ajaxSave = false,
+        private readonly string $deleteConfirmationMessage = '',
     ) {
+    }
+
+    public function getDeleteConfirmationMessage(): string
+    {
+        return $this->deleteConfirmationMessage;
+    }
+
+    /**
+     * Whether the core form saves via AJAX (the submit URL returns JSON with "error" and "messages")
+     */
+    public function isAjaxSave(): bool
+    {
+        return $this->ajaxSave;
     }
 
     public function getNamespace(): string
@@ -88,10 +103,50 @@ class FormDefinition
                 $value = $this->toList($value);
             }
 
+            if ($this->selectsFirstOption($field, $value)) {
+                $value = (string)$field['options'][0]['value'];
+            }
+
             $values[$code] = $value;
         }
 
         return $values;
+    }
+
+    /**
+     * Data of the form data provider that is not handled by a field (like parent_id of an address). The core form
+     * posts all data of its provider, so this data is posted too.
+     *
+     * @return array<string, string>
+     */
+    public function extractExtraData(array $data): array
+    {
+        $fieldRoots = [];
+        foreach ($this->fields as $field) {
+            $fieldRoots[explode('.', (string)$field['path'])[0]] = true;
+        }
+
+        $extraData = [];
+        foreach ($data as $key => $value) {
+            if (isset($fieldRoots[(string)$key]) || false === is_scalar($value)) {
+                continue;
+            }
+
+            $extraData[(string)$key] = (string)$value;
+        }
+
+        return $extraData;
+    }
+
+    /**
+     * A core select without caption selects its first option when there is no value
+     */
+    private function selectsFirstOption(array $field, mixed $value): bool
+    {
+        return ($field['form_element'] ?? '') === 'select'
+            && ($value === null || $value === '')
+            && (string)($field['empty_option'] ?? '') === ''
+            && isset($field['options'][0]['value']);
     }
 
     private function toList(mixed $value): array

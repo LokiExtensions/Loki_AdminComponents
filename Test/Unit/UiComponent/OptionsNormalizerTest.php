@@ -33,6 +33,10 @@ class OptionsNormalizerTest extends TestCase
                 [['label' => 'Main Website', 'value' => [['value' => 1, 'label' => 'Default Store View']]]],
                 [['value' => '1', 'label' => 'Default Store View']],
             ],
+            'extra keys for dependent fields' => [
+                [['value' => '33', 'label' => 'Michigan', 'country_id' => 'US', 'title' => 'ignored']],
+                [['value' => '33', 'label' => 'Michigan', 'country_id' => 'US']],
+            ],
             'missing label' => [[['value' => 'x']], [['value' => 'x', 'label' => 'x']]],
             'invalid value' => [[['value' => new \stdClass(), 'label' => 'x'], ['label' => 'y']], []],
         ];

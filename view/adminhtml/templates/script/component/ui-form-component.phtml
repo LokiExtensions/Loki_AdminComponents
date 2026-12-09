@@ -13,13 +13,16 @@ use Magento\Framework\View\Element\Template;
             submitUrl: '',
             uiPostNames: {},
             uiValueMaps: {},
+            uiExtraData: {},
+            uiAjaxSave: false,
+            uiMessages: [],
             uiSaveAction() {
                 if (!this.validateRequired()) {
                     return;
                 }
 
                 let url = this.submitUrl;
-                if (this.$el.getAttribute('data-redirect') !== '1') {
+                if (this.$el.getAttribute('data-redirect') !== '1' && !this.uiAjaxSave) {
                     url = url.replace(/\/?$/, '/') + 'back/edit';
                 }
 
@@ -31,6 +34,9 @@ use Magento\Framework\View\Element\Template;
                 }
 
                 const fields = [];
+                Object.entries(this.uiExtraData).forEach(([name, value]) => {
+                    this.addUiFormFields(fields, name, value);
+                });
                 Object.entries(this.uiPostNames).forEach(([code, postName]) => {
                     this.addUiFormFields(fields, postName, this.getUiPostValue(code));
                 });
@@ -51,7 +57,11 @@ use Magento\Framework\View\Element\Template;
                     return;
                 }
 
-                this.submitUiForm(url, []);
+                const fields = [];
+                Object.entries(this.uiExtraData).forEach(([name, value]) => {
+                    this.addUiFormFields(fields, name, value);
+                });
+                this.submitUiForm(url, this.uiAjaxSave ? fields : []);
             },
             uiResetAction() {
                 window.location.reload();
@@ -92,6 +102,11 @@ use Magento\Framework\View\Element\Template;
                 fields.push([name, String(value)]);
             },
             submitUiForm(url, fields) {
+                if (this.uiAjaxSave) {
+                    this.submitUiFormAjax(url, fields);
+                    return;
+                }
+
                 const form = document.createElement('form');
                 form.method = 'post';
                 form.action = url;
@@ -108,6 +123,28 @@ use Magento\Framework\View\Element\Template;
 
                 document.body.appendChild(form);
                 form.submit();
+            },
+            submitUiFormAjax(url, fields) {
+                const formData = new FormData();
+                fields.forEach(([name, value]) => formData.append(name, value));
+                formData.append('form_key', window.FORM_KEY || '');
+                formData.append('isAjax', 'true');
+                formData.append('loki_ui', '1');
+
+                fetch(url, {method: 'POST', body: formData, headers: {'X-Requested-With': 'XMLHttpRequest'}})
+                    .then(response => response.json())
+                    .then(result => {
+                        const messages = [].concat(result.messages || result.message || []);
+                        if (result.error) {
+                            this.uiMessages = messages.length ? messages : ['Something went wrong'];
+                            return;
+                        }
+
+                        window.location.href = this.indexUrl;
+                    })
+                    .catch(error => {
+                        this.uiMessages = [String(error)];
+                    });
             },
         }));
     });

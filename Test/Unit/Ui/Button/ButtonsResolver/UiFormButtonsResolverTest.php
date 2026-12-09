@@ -49,6 +49,24 @@ class UiFormButtonsResolverTest extends TestCase
         $this->assertSame('uiResetAction', $buttons['reset']->getMethod());
     }
 
+    public function testDeleteButtonsWithOtherQuotesOrADataUrlPostAfterConfirmation(): void
+    {
+        $buttons = $this->getResolver()->resolve($this->getRepository([
+            'invalidateToken' => $this->button('invalidateToken', 'Force Sign-In', onClick: 'deleteConfirm("Sure?", "https://shop/admin/customer/customer/invalidateToken/customer_id/1/")'),
+            'escaped' => $this->button('escaped', 'Escaped', onClick: "deleteConfirm('It\\'s gone', 'https://shop/admin/escaped/')"),
+            'delete' => array_merge($this->button('delete', 'Delete Customer', 'delete'), ['url' => 'https://shop/admin/customer/index/delete/id/1/']),
+        ]));
+
+        $this->assertSame('uiPostAction', $buttons['invalidateToken']->getMethod());
+        $this->assertSame('https://shop/admin/customer/customer/invalidateToken/customer_id/1/', $buttons['invalidateToken']->getUrl());
+        $this->assertSame(['confirm' => 'Sure?'], $buttons['invalidateToken']->getAttributes());
+        $this->assertSame('https://shop/admin/escaped/', $buttons['escaped']->getUrl());
+        $this->assertSame(['confirm' => "It's gone"], $buttons['escaped']->getAttributes());
+        $this->assertSame('uiPostAction', $buttons['delete']->getMethod());
+        $this->assertSame('https://shop/admin/customer/index/delete/id/1/', $buttons['delete']->getUrl());
+        $this->assertSame(['confirm' => 'Are you sure you want to do this?'], $buttons['delete']->getAttributes());
+    }
+
     public function testOtherRepositoriesAndExistingButtonsAreLeftAlone(): void
     {
         $existing = ['new' => $this->createButton('new')];

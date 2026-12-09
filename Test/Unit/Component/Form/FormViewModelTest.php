@@ -125,6 +125,22 @@ class FormViewModelTest extends TestCase
         );
     }
 
+    public function testSwitchFieldsWithAValueMapUseTheTrueValue(): void
+    {
+        $item = new DataObject(['entity_id' => '42', 'assistance' => '1', 'other' => '2']);
+        $valueMap = ['true' => '2', 'false' => '1'];
+
+        $viewModel = $this->formViewModel($item, [
+            new Field(null, ['code' => 'assistance', 'field_type' => $this->createStub(Switcher::class), 'value_map' => $valueMap]),
+            new Field(null, ['code' => 'other', 'field_type' => $this->createStub(Switcher::class), 'value_map' => $valueMap]),
+        ]);
+
+        $this->assertSame(
+            ['entity_id' => '42', 'assistance' => false, 'other' => true],
+            $viewModel->getJsData()['item']
+        );
+    }
+
     private function formViewModel(?DataObject $item, array $fields = [], array $blockData = []): FormViewModel
     {
         $repository = $this->createStub(FormRepository::class);

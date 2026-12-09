@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminComponents\Form\Field\Field;
+use Loki\AdminComponents\Form\Field\FieldType\DependentSelect;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.2.1 */
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Field $field */
+/** @var DependentSelect $fieldType */
+
+$field = $block->getField();
+$fieldType = $field->getFieldType();
+$filterBy = (array)$field->getData('filter_by');
+$customEntry = (string)$field->getData('custom_entry');
+$fieldId = $field->getDomId();
+?>
+<div x-data="LokiAdminDependentSelectComponent"
+     data-code="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+     data-source="<?= $escaper->escapeHtmlAttr((string)($filterBy['source'] ?? '')) ?>"
+     data-filter-field="<?= $escaper->escapeHtmlAttr((string)($filterBy['field'] ?? '')) ?>"
+     data-required-values="<?= $escaper->escapeHtmlAttr((string)json_encode(array_values((array)($filterBy['required_values'] ?? [])))) ?>"
+     data-custom-entry="<?= $escaper->escapeHtmlAttr($customEntry) ?>"
+     data-options="<?= $escaper->escapeHtmlAttr((string)json_encode(array_values($fieldType->getOptions()))) ?>">
+    <select
+        id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+        aria-label="<?= $escaper->escapeHtmlAttr(__($field->getLabel())) ?>"
+        class="<?= $escaper->escapeHtml($css('admin__control-select', '@todo')) ?>"
+        data-name="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+        x-show="hasDependentOptions"
+        :required="isDependentRequired"
+        @change="setValue"
+    >
+        <option value=""><?= $escaper->escapeHtml((string)$field->getEmptyOption()) ?></option>
+        <template x-for="option in getDependentOptions" :key="option.value">
+            <option :value="option.value" x-text="option.label" :selected="isDependentSelected(option)"></option>
+        </template>
+    </select>
+    <?php if ($customEntry !== ''): ?>
+        <input
+            id="<?= $escaper->escapeHtmlAttr($fieldId) ?>-custom"
+            type="text"
+            aria-label="<?= $escaper->escapeHtmlAttr(__($field->getLabel())) ?>"
+            class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
+            data-name="<?= $escaper->escapeHtmlAttr($customEntry) ?>"
+            x-show="hasNoDependentOptions"
+            :value="getCustomEntryValue"
+            @change="setValue"
+        />
+    <?php endif; ?>
+</div>

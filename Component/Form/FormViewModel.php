@@ -14,6 +14,8 @@ use Loki\AdminComponents\Form\Fieldset\FieldsetFactory;
 use Loki\AdminComponents\Ui\Button\Button;
 use Loki\AdminComponents\Ui\Button\ButtonFactory;
 use Loki\Components\Component\ComponentViewModel;
+use Loki\AdminComponents\ProviderHandler\UiFormHandler;
+use Loki\AdminComponents\UiComponent\ParamResolver;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
@@ -48,6 +50,15 @@ class FormViewModel extends ComponentViewModel
         }
 
         return 'LokiAdminFormComponent';
+    }
+
+    private function toSwitchValue(mixed $value, mixed $valueMap): bool
+    {
+        if (is_array($valueMap) && isset($valueMap['true'])) {
+            return (string)$value === (string)$valueMap['true'];
+        }
+
+        return (bool)$value;
     }
 
     /**
@@ -87,7 +98,16 @@ class FormViewModel extends ComponentViewModel
             }
         }
 
+        $item = $this->itemResolver->resolve($repository, $this->getBlock());
+        $extraData = $item instanceof DataObject ? $item->getData(UiFormHandler::EXTRA_DATA_KEY) : [];
+        $extraData = array_merge(
+            is_array($extraData) ? $extraData : [],
+            $this->getParamResolver()->resolve((array)$this->getBlock()->getData('ui_post_params'))
+        );
+
         return [
+            'uiExtraData' => (object)(is_array($extraData) ? $extraData : []),
+            'uiAjaxSave' => $definition->isAjaxSave(),
             'submitUrl' => $definition->getSubmitUrl(),
             'uiPostNames' => $definition->getPostNames(),
             'uiValueMaps' => (object)$valueMaps,
@@ -122,7 +142,7 @@ class FormViewModel extends ComponentViewModel
         $dependentFieldVisibility = [];
         foreach ($fields as $code => $field) {
             if (array_key_exists($code, $itemData) && $field->getData('field_type') instanceof Switcher) {
-                $itemData[$code] = (bool)$itemData[$code];
+                $itemData[$code] = $this->toSwitchValue($itemData[$code], $field->getData('value_map'));
             }
 
             $condition = $field->getVisibilityCondition();
@@ -171,7 +191,17 @@ class FormViewModel extends ComponentViewModel
 
     public function getIndexUrl(): string
     {
-        return $this->urlFactory->create()->getUrl($this->getIndexUri());
+        $params = (array)$this->getBlock()->getData('index_url_params');
+        if (!empty($params)) {
+            $params = $this->getParamResolver()->resolve($params);
+        }
+
+        return $this->urlFactory->create()->getUrl($this->getIndexUri(), $params);
+    }
+
+    private function getParamResolver(): ParamResolver
+    {
+        return $this->objectManager->get(ParamResolver::class);
     }
 
     /**

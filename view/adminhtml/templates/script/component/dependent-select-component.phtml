@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.2.1 */
+/** @var Template $block */
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiAdminDependentSelectComponent', () => ({
+            dependentCode: '',
+            dependentSource: '',
+            dependentFilterField: '',
+            dependentRequiredValues: [],
+            dependentCustomEntry: '',
+            dependentOptions: [],
+            init() {
+                const data = this.$el.dataset;
+                this.dependentCode = data.code;
+                this.dependentSource = data.source;
+                this.dependentFilterField = data.filterField;
+                this.dependentCustomEntry = data.customEntry || '';
+                this.dependentRequiredValues = JSON.parse(data.requiredValues || '[]');
+                this.dependentOptions = JSON.parse(data.options || '[]');
+                this.$watch(() => this.item[this.dependentSource], () => {
+                    const current = String(this.item[this.dependentCode] ?? '');
+                    if (current !== '' && !this.getDependentOptions().some(option => String(option.value) === current)) {
+                        this.item[this.dependentCode] = '';
+                    }
+                });
+            },
+            getDependentOptions() {
+                const sourceValue = String(this.item[this.dependentSource] ?? '');
+                return this.dependentOptions.filter(option => String(option[this.dependentFilterField] ?? '') === sourceValue);
+            },
+            hasDependentOptions() {
+                return this.getDependentOptions().length > 0;
+            },
+            hasNoDependentOptions() {
+                return !this.hasDependentOptions();
+            },
+            isDependentRequired() {
+                return this.hasDependentOptions()
+                    && this.dependentRequiredValues.includes(String(this.item[this.dependentSource] ?? ''));
+            },
+            isDependentSelected(option) {
+                return String(this.item[this.dependentCode] ?? '') === String(option.value);
+            },
+            getCustomEntryValue() {
+                return this.dependentCustomEntry ? (this.item[this.dependentCustomEntry] ?? '') : '';
+            },
+        }));
+    });
+</script>

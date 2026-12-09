@@ -41,19 +41,37 @@ class FormDefinitionProvider
      */
     public function getValues(string $namespace, string|int|null $identifier, string $routeBase = ''): array
     {
-        $definition = $this->get($namespace, $routeBase);
+        return $this->get($namespace, $routeBase)->extractValues(
+            $this->getItemData($namespace, $identifier, $routeBase)
+        );
+    }
+
+    /**
+     * @return array<string, string> Data of the form data provider that is not handled by a field
+     */
+    public function getExtraData(string $namespace, string|int|null $identifier, string $routeBase = ''): array
+    {
+        return $this->get($namespace, $routeBase)->extractExtraData(
+            $this->getItemData($namespace, $identifier, $routeBase)
+        );
+    }
+
+    private function getItemData(string $namespace, string|int|null $identifier, string $routeBase): array
+    {
         $data = (array)$this->componentLoader->runInRoute(
             $routeBase,
             fn () => $this->getForm($namespace, $routeBase)->getContext()->getDataProvider()->getData()
         );
-        $itemData = [];
+
         if ($identifier !== null && $identifier !== '' && isset($data[$identifier]) && is_array($data[$identifier])) {
-            $itemData = $data[$identifier];
-        } elseif (isset($data['']) && is_array($data[''])) {
-            $itemData = $data[''];
+            return $data[$identifier];
         }
 
-        return $definition->extractValues($itemData);
+        if (isset($data['']) && is_array($data[''])) {
+            return $data[''];
+        }
+
+        return [];
     }
 
     private function getForm(string $namespace, string $routeBase): UiComponentInterface

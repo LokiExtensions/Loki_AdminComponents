@@ -17,6 +17,8 @@ use RuntimeException;
  */
 class UiFormHandler implements ProviderHandlerInterface
 {
+    public const EXTRA_DATA_KEY = '_ui_extra_data';
+
     public function __construct(
         private readonly FormDefinitionProvider $formDefinitionProvider,
         private readonly DataObjectFactory $dataObjectFactory,
@@ -42,6 +44,12 @@ class UiFormHandler implements ProviderHandlerInterface
             $identifier,
             $provider->getRouteBase()
         );
+        $values[self::EXTRA_DATA_KEY] = $this->formDefinitionProvider->getExtraData(
+            $provider->getNamespace(),
+            $identifier,
+            $provider->getRouteBase()
+        );
+
         return $this->dataObjectFactory->create(['data' => $values]);
     }
 
@@ -49,6 +57,12 @@ class UiFormHandler implements ProviderHandlerInterface
     {
         $provider = $this->getProvider($provider);
         $values = $this->formDefinitionProvider->getValues($provider->getNamespace(), null, $provider->getRouteBase());
+        $values[self::EXTRA_DATA_KEY] = $this->formDefinitionProvider->getExtraData(
+            $provider->getNamespace(),
+            null,
+            $provider->getRouteBase()
+        );
+
         return $this->dataObjectFactory->create(['data' => $values]);
     }
 
