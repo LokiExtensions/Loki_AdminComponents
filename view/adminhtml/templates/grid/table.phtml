@@ -25,10 +25,14 @@ $state = $viewModel->getState();
             <th class="<?= $escaper->escapeHtml($css('data-grid-multicheck-cell', '@todo')) ?>">
                 <div class="<?= $escaper->escapeHtml($css('action-multicheck-wrap', '@todo')) ?>">
                     <input
+                        id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-multicheck"
                         class="<?= $escaper->escapeHtml($css('admin__control-checkbox', '@todo')) ?>"
                         type="checkbox"
-                        disabled
+                        data-role="select-all"
+                        :checked="isAllSelected"
+                        @change="toggleSelectAll"
                     />
+                    <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-multicheck"></label>
 
                     <button
                         class="<?= $escaper->escapeHtml($css('action-multicheck-toggle', '@todo')) ?>"
@@ -96,11 +100,14 @@ $state = $viewModel->getState();
                 <td class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell', '@todo')) ?>">
                     <label class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell-inner', '@todo')) ?>">
                         <input
+                            id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"
                             class="<?= $escaper->escapeHtml($css('admin__control-checkbox', '@todo')) ?>"
                             type="checkbox"
+                            data-action="select-row"
                             :checked="isSelected"
                             @change="toggleSelectedId"
                             data-row-id="<?= $escaper->escapeHtml($item->getId()) ?>">
+                        <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"></label>
                     </label>
                 </td>
                 <?php foreach ($viewModel->getColumns() as $column): ?>
