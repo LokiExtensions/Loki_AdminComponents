@@ -12,6 +12,7 @@ use Loki\AdminComponents\Ui\Button\ButtonsResolver\BlockButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\DefaultFormButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\DefaultGridButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\ProviderButtonsResolver;
+use Loki\AdminComponents\Ui\Button\ButtonsResolver\UiComponentButtonsResolver;
 use Magento\Framework\App\ObjectManager;
 use Magento\TestFramework\Fixture\AppArea;
 use PHPUnit\Framework\TestCase;
@@ -25,9 +26,10 @@ class DiConfigurationTest extends TestCase
         $buttonsResolver = ObjectManager::getInstance()->create(ButtonsResolver::class);
         $resolvers = $this->getPrivateProperty($buttonsResolver, 'buttonsResolvers');
 
-        $this->assertSame(['provider', 'block', 'default_grid', 'default_form', 'acl'], array_keys($resolvers));
+        $this->assertSame(['provider', 'block', 'ui_component', 'default_grid', 'default_form', 'acl'], array_keys($resolvers));
         $this->assertInstanceOf(ProviderButtonsResolver::class, $resolvers['provider']);
         $this->assertInstanceOf(BlockButtonsResolver::class, $resolvers['block']);
+        $this->assertInstanceOf(UiComponentButtonsResolver::class, $resolvers['ui_component']);
         $this->assertInstanceOf(DefaultGridButtonsResolver::class, $resolvers['default_grid']);
         $this->assertInstanceOf(DefaultFormButtonsResolver::class, $resolvers['default_form']);
         $this->assertInstanceOf(AclButtonsResolver::class, $resolvers['acl']);
