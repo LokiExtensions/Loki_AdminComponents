@@ -42,7 +42,7 @@ class FormDefinitionProvider
     public function getValues(string $namespace, string|int|null $identifier, string $routeBase = ''): array
     {
         return $this->get($namespace, $routeBase)->extractValues(
-            $this->getItemData($namespace, $identifier, $routeBase)
+            $this->getData($namespace, $identifier, $routeBase)
         );
     }
 
@@ -52,11 +52,14 @@ class FormDefinitionProvider
     public function getExtraData(string $namespace, string|int|null $identifier, string $routeBase = ''): array
     {
         return $this->get($namespace, $routeBase)->extractExtraData(
-            $this->getItemData($namespace, $identifier, $routeBase)
+            $this->getData($namespace, $identifier, $routeBase)
         );
     }
 
-    private function getItemData(string $namespace, string|int|null $identifier, string $routeBase): array
+    /**
+     * The data of the form data provider for an item (or a new item)
+     */
+    public function getData(string $namespace, string|int|null $identifier, string $routeBase): array
     {
         $data = (array)$this->componentLoader->runInRoute(
             $routeBase,

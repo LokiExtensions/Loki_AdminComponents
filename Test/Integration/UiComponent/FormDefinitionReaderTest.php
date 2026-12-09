@@ -4,6 +4,8 @@ namespace Loki\AdminComponents\Test\Integration\UiComponent;
 
 use Loki\AdminComponents\UiComponent\FormDefinitionProvider;
 use Loki\AdminComponents\UiComponent\ListingLoader;
+use Magento\Catalog\Controller\Adminhtml\Product\Builder as ProductBuilder;
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\Cms\Test\Fixture\Page as PageFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
@@ -130,6 +132,43 @@ class FormDefinitionReaderTest extends AbstractBackendController
 
         $buttons = $definition->getButtons();
         $this->assertSame('closeModal', $buttons['cancel']['actions'][0]['action']);
+    }
+
+    #[DbIsolation(true)]
+    #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-product', 'price' => 12.5], 'product')]
+    public function testProductFormIsReadWithoutTheRootScopeDynamicRowsAndConfigurableSaveHandler(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $request = $this->getRequest();
+        $request->setParams(['id' => $product->getId()]);
+        Bootstrap::getObjectManager()->get(ProductBuilder::class)->build($request);
+
+        $provider = $this->getProvider();
+        $definition = $provider->get('product_form', 'catalog/product');
+        $fields = $definition->getFields();
+        $fieldsets = $definition->getFieldsets();
+
+        $this->assertSame('product.name', $fields['product__name']['path']);
+        $this->assertSame('product[name]', $fields['product__name']['post_name']);
+        $this->assertSame('product[stock_data][min_qty]', $fields['product__stock_data__min_qty']['post_name']);
+        $this->assertArrayNotHasKey('product__price_qty', $fields);
+        $this->assertSame([], array_filter(array_keys($fields), fn (string $code) => str_starts_with($code, 'data__')));
+        $this->assertSame('Advanced Pricing', $fieldsets['advanced-pricing']['label']);
+        $this->assertSame('Advanced Inventory', $fieldsets['stock_data']['label']);
+        $this->assertSame('downloadable', $fieldsets['container_links']['parent']);
+        $this->assertStringContainsString(
+            '/catalog/product/save/id/'.$product->getId().'/type/simple/',
+            $definition->getSubmitUrl()
+        );
+        $this->assertSame('save', $definition->getButtons()['save']['actions'][0]['action']);
+
+        $data = $provider->getData('product_form', (int)$product->getId(), 'catalog/product');
+        $values = $definition->extractValues($data);
+        $this->assertSame('loki-form-product', $values['product__sku']);
+        $extraData = $definition->extractExtraData($data);
+        $this->assertArrayNotHasKey('sku', $extraData['product']);
+        $this->assertArrayHasKey('tier_price', $extraData['product']);
+        $this->assertArrayHasKey('links', $extraData);
     }
 
     private function getProvider(): FormDefinitionProvider

@@ -5,6 +5,7 @@ namespace Loki\AdminComponents\UiComponent;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderInterface;
+use Magento\Framework\View\Element\UiComponent\DataProvider\DataProviderInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\DataSource;
 use Magento\Ui\Component\Form\Field;
@@ -54,7 +55,7 @@ class FormDefinitionReader
             namespace: (string)$form->getName(),
             primaryFieldName: (string)$dataProvider->getPrimaryFieldName(),
             requestFieldName: (string)$dataProvider->getRequestFieldName(),
-            submitUrl: (string)($dataProviderConfig['submit_url'] ?? ''),
+            submitUrl: $this->getSubmitUrl($dataProviderConfig, $dataProvider),
             fieldsets: $fieldsets,
             fields: $fields,
             buttons: $this->readButtons($form),
@@ -70,7 +71,8 @@ class FormDefinitionReader
         string $fieldsetCode,
         array &$fieldsets,
         array &$fields,
-        bool $isTabsLayout = false
+        bool $isTabsLayout = false,
+        string $modalTitle = ''
     ): void {
         foreach ($component->getChildComponents() as $child) {
             if ($child instanceof DataSource) {
@@ -78,6 +80,11 @@ class FormDefinitionReader
             }
 
             $config = (array)$child->getData('config');
+            $componentType = $this->getComponentType($child, $config);
+            if ($componentType === 'dynamicRows') {
+                continue;
+            }
+
             $dataScope = (string)($config['dataScope'] ?? '');
             if ($isTabsLayout && $child instanceof Fieldset && $dataScope === '') {
                 // The tabs layout of a core form scopes every top-level fieldset by its name (data.<name>)
@@ -90,7 +97,8 @@ class FormDefinitionReader
                 $code = (string)$child->getName();
                 $fieldsets[$code] = [
                     'code' => $code,
-                    'label' => (string)($config['label'] ?? ''),
+                    'parent' => $fieldsetCode,
+                    'label' => (string)($config['label'] ?? '') !== '' ? (string)$config['label'] : $modalTitle,
                     'sort_order' => (int)($config['sortOrder'] ?? count($fieldsets) * 10),
                     'visible' => !isset($config['visible']) || (bool)$config['visible'],
                     'collapsible' => !empty($config['collapsible']),
@@ -114,7 +122,8 @@ class FormDefinitionReader
                 continue;
             }
 
-            $this->walk($child, $childScope, $fieldsetCode, $fieldsets, $fields);
+            $childModalTitle = $componentType === 'modal' ? (string)($config['options']['title'] ?? '') : $modalTitle;
+            $this->walk($child, $childScope, $fieldsetCode, $fieldsets, $fields, false, $childModalTitle);
         }
     }
 
@@ -305,8 +314,9 @@ class FormDefinitionReader
         foreach ($adapterActions as $action) {
             if (is_array($action) && ($action['actionName'] ?? '') !== '') {
                 $params = array_values((array)($action['params'] ?? []));
+                $actionName = (string)$action['actionName'];
                 $actions[] = [
-                    'action' => (string)$action['actionName'],
+                    'action' => $actionName === 'saveFormHandler' ? 'save' : $actionName,
                     'redirect' => (bool)($params[0] ?? false),
                     'data' => is_array($params[1] ?? null) ? $params[1] : [],
                     'url' => is_string($params[0] ?? null) ? $params[0] : '',
@@ -334,13 +344,53 @@ class FormDefinitionReader
         ];
     }
 
+    /**
+     * Components declared in XML (like <dynamicRows> or <modal>) are prepared as generic containers, so their type
+     * is detected from their configuration
+     */
+    private function getComponentType(UiComponentInterface $component, array $config): string
+    {
+        if (!empty($config['componentType'])) {
+            return (string)$config['componentType'];
+        }
+
+        if (isset($config['recordTemplate'])) {
+            return 'dynamicRows';
+        }
+
+        if (str_contains((string)($config['component'] ?? ''), 'modal-component')) {
+            return 'modal';
+        }
+
+        return (string)$component->getComponentName();
+    }
+
+    /**
+     * The submit URL is configured in the UI component XML, or added by the data provider (like product_form)
+     */
+    private function getSubmitUrl(array $dataProviderConfig, DataProviderInterface $dataProvider): string
+    {
+        $submitUrl = (string)($dataProviderConfig['submit_url'] ?? '');
+        if ($submitUrl !== '') {
+            return $submitUrl;
+        }
+
+        $data = $dataProvider->getData();
+        return is_array($data) ? (string)($data['config']['submit_url'] ?? '') : '';
+    }
+
     private function joinScope(string $scope, string $dataScope): string
     {
         if ($dataScope === '' || str_contains($dataScope, '${')) {
             return $scope;
         }
 
-        return $scope === '' ? $dataScope : $scope.'.'.$dataScope;
+        if ($scope === '') {
+            // Top-level scopes can include the root scope of the form provider (like data.product)
+            return $dataScope === 'data' ? '' : (str_starts_with($dataScope, 'data.') ? substr($dataScope, 5) : $dataScope);
+        }
+
+        return $scope.'.'.$dataScope;
     }
 
     private function getPostName(string $path): string

@@ -6,8 +6,10 @@ use Loki\AdminComponents\Component\Form\FormRepository;
 use Loki\AdminComponents\ProviderHandler\UiFormHandler;
 use Loki\AdminComponents\Ui\Button\Button;
 use Loki\AdminComponents\Ui\Button\ButtonFactory;
+use Loki\AdminComponents\UiComponent\ParamResolver;
 use Loki\AdminComponents\UiComponent\UiUrlRewriter;
 use Loki\Components\Component\ComponentRepository;
+use Magento\Backend\Model\UrlInterface;
 
 /**
  * Turns the buttons of a UI component form (save with options, delete, back, reset) into Loki buttons that
@@ -18,6 +20,8 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
     public function __construct(
         private readonly ButtonFactory $buttonFactory,
         private readonly UiUrlRewriter $uiUrlRewriter,
+        private readonly ParamResolver $paramResolver,
+        private readonly UrlInterface $urlBuilder,
     ) {
     }
 
@@ -38,6 +42,24 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
             if ($button instanceof Button) {
                 $buttons[$name] = $button;
             }
+        }
+
+        foreach ((array)$repository->getViewModel()->getBlock()->getData('ui_buttons') as $name => $uiButton) {
+            if (false === is_array($uiButton) || empty($uiButton['label']) || empty($uiButton['url'])) {
+                continue;
+            }
+
+            $cssClass = (string)($uiButton['class'] ?? '');
+            $buttons[(string)$name] = $this->buttonFactory->createLinkAction(
+                $this->urlBuilder->getUrl(
+                    (string)$uiButton['url'],
+                    $this->paramResolver->resolve((array)($uiButton['params'] ?? []))
+                ),
+                (string)__($uiButton['label']),
+                $cssClass,
+                primary: str_contains($cssClass, 'primary'),
+                id: (string)$name,
+            );
         }
 
         return $buttons;

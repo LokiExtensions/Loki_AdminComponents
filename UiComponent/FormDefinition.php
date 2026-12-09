@@ -80,6 +80,52 @@ class FormDefinition
     }
 
     /**
+     * A copy of this definition without the given fieldsets (including their child fieldsets) and fields. Their
+     * data is still posted, because it becomes extra data.
+     *
+     * @param string[] $fieldsetCodes
+     * @param string[] $fieldCodes
+     */
+    public function without(array $fieldsetCodes, array $fieldCodes = []): self
+    {
+        if (empty($fieldsetCodes) && empty($fieldCodes)) {
+            return $this;
+        }
+
+        $fieldsets = $this->fieldsets;
+        do {
+            $count = count($fieldsets);
+            foreach ($fieldsets as $code => $fieldset) {
+                $parent = (string)($fieldset['parent'] ?? '');
+                if (in_array((string)$code, $fieldsetCodes, true) || ($parent !== '' && in_array($parent, $fieldsetCodes, true))) {
+                    $fieldsetCodes[] = (string)$code;
+                    unset($fieldsets[$code]);
+                }
+            }
+        } while ($count !== count($fieldsets));
+
+        $fields = array_filter(
+            $this->fields,
+            fn (array $field, string $code) => !in_array($code, $fieldCodes, true)
+                && !in_array((string)$field['fieldset'], $fieldsetCodes, true),
+            ARRAY_FILTER_USE_BOTH
+        );
+
+        return new self(
+            $this->namespace,
+            $this->primaryFieldName,
+            $this->requestFieldName,
+            $this->submitUrl,
+            $fieldsets,
+            $fields,
+            $this->buttons,
+            $this->aclResource,
+            $this->ajaxSave,
+            $this->deleteConfirmationMessage,
+        );
+    }
+
+    /**
      * @return array<string, string> Post names (like "customer[firstname]") by field code
      */
     public function getPostNames(): array
@@ -114,28 +160,16 @@ class FormDefinition
     }
 
     /**
-     * Data of the form data provider that is not handled by a field (like parent_id of an address). The core form
-     * posts all data of its provider, so this data is posted too.
-     *
-     * @return array<string, string>
+     * Data of the form data provider that is not handled by a field (like parent_id of an address or the categories
+     * of a product). The core form posts all data of its provider, so this data is posted too.
      */
     public function extractExtraData(array $data): array
     {
-        $fieldRoots = [];
         foreach ($this->fields as $field) {
-            $fieldRoots[explode('.', (string)$field['path'])[0]] = true;
+            $data = $this->unsetByPath($data, explode('.', (string)$field['path']));
         }
 
-        $extraData = [];
-        foreach ($data as $key => $value) {
-            if (isset($fieldRoots[(string)$key]) || false === is_scalar($value)) {
-                continue;
-            }
-
-            $extraData[(string)$key] = (string)$value;
-        }
-
-        return $extraData;
+        return $data;
     }
 
     /**
@@ -160,6 +194,25 @@ class FormDefinition
         }
 
         return array_map('strval', explode(',', (string)$value));
+    }
+
+    private function unsetByPath(array $data, array $segments): array
+    {
+        $segment = (string)array_shift($segments);
+        if (false === array_key_exists($segment, $data)) {
+            return $data;
+        }
+
+        if (empty($segments)) {
+            unset($data[$segment]);
+            return $data;
+        }
+
+        if (is_array($data[$segment])) {
+            $data[$segment] = $this->unsetByPath($data[$segment], $segments);
+        }
+
+        return $data;
     }
 
     private function getByPath(array $data, string $path): mixed

@@ -8,8 +8,13 @@ use Loki\AdminComponents\ProviderHandler\UiFormHandler;
 use Loki\AdminComponents\Test\Unit\Traits\CreateButtonFactory;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\UiFormButtonsResolver;
 use Loki\AdminComponents\UiComponent\FormDefinition;
+use Loki\AdminComponents\UiComponent\ParamResolver;
 use Loki\AdminComponents\UiComponent\UiFormProvider;
 use Loki\AdminComponents\UiComponent\UiUrlRewriter;
+use Loki\Components\Component\ComponentViewModelInterface;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\View\Element\Template;
 use PHPUnit\Framework\TestCase;
 
 class UiFormButtonsResolverTest extends TestCase
@@ -100,15 +105,44 @@ class UiFormButtonsResolverTest extends TestCase
         ];
     }
 
+    public function testButtonsOfTheBlockArgumentUiButtonsAreAddedAsLinks(): void
+    {
+        $buttons = $this->getResolver()->resolve($this->getRepository(
+            ['back' => $this->button('back', 'Back', onClick: "location.href = 'https://shop/admin/catalog/product/';")],
+            ['ui_buttons' => [
+                'core_editor' => ['label' => 'Open in Core Editor', 'url' => 'catalog/product/edit', 'params' => ['id' => 'request:id']],
+                'invalid' => ['label' => 'Without URL'],
+            ]]
+        ));
+
+        $this->assertSame(['back', 'core_editor'], array_keys($buttons));
+        $this->assertSame('redirectAction', $buttons['core_editor']->getMethod());
+        $this->assertSame('url:catalog/product/edit:{"id":"7"}', $buttons['core_editor']->getUrl());
+        $this->assertSame('Open in Core Editor', $buttons['core_editor']->getLabel());
+    }
+
     private function getResolver(): UiFormButtonsResolver
     {
         $rewriter = $this->createStub(UiUrlRewriter::class);
         $rewriter->method('rewriteUrl')->willReturnCallback(fn (string $url) => 'rewritten:'.$url);
 
-        return new UiFormButtonsResolver($this->createButtonFactory(), $rewriter);
+        $request = $this->createStub(RequestInterface::class);
+        $request->method('getParam')->willReturnCallback(fn (string $name) => $name === 'id' ? '7' : null);
+
+        $urlBuilder = $this->createStub(UrlInterface::class);
+        $urlBuilder->method('getUrl')->willReturnCallback(
+            fn (string $route, array $params = []) => 'url:'.$route.':'.json_encode($params)
+        );
+
+        return new UiFormButtonsResolver(
+            $this->createButtonFactory(),
+            $rewriter,
+            new ParamResolver($request),
+            $urlBuilder
+        );
     }
 
-    private function getRepository(array $buttons): FormRepository
+    private function getRepository(array $buttons, array $blockData = []): FormRepository
     {
         $definition = new FormDefinition('cms_page_form', 'page_id', 'page_id', '', buttons: $buttons);
         $handler = $this->createStub(UiFormHandler::class);
@@ -118,6 +152,12 @@ class UiFormButtonsResolverTest extends TestCase
         $repository->method('isUiForm')->willReturn(true);
         $repository->method('getProviderHandler')->willReturn($handler);
         $repository->method('getProvider')->willReturn(new UiFormProvider('cms_page_form'));
+
+        $block = $this->createStub(Template::class);
+        $block->method('getData')->willReturnCallback(fn (string $key = '') => $blockData[$key] ?? null);
+        $viewModel = $this->createStub(ComponentViewModelInterface::class);
+        $viewModel->method('getBlock')->willReturn($block);
+        $repository->method('getViewModel')->willReturn($viewModel);
 
         return $repository;
     }

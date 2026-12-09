@@ -10,7 +10,25 @@ class UiFormProvider
     public function __construct(
         private readonly string $namespace,
         private readonly string $routeBase = '',
+        private readonly array $excludedFieldsets = [],
+        private readonly array $excludedFields = [],
     ) {
+    }
+
+    /**
+     * @return string[] Codes of fieldsets that are not shown (like fieldsets with unsupported components)
+     */
+    public function getExcludedFieldsets(): array
+    {
+        return array_values(array_map('strval', $this->excludedFieldsets));
+    }
+
+    /**
+     * @return string[] Codes of fields that are not shown, while their values are still posted
+     */
+    public function getExcludedFields(): array
+    {
+        return array_values(array_map('strval', $this->excludedFields));
     }
 
     /**

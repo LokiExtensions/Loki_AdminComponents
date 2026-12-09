@@ -56,6 +56,50 @@ class FormDefinitionTest extends TestCase
         ], $this->getDefinition()->getPostNames());
     }
 
+    public function testExtraDataIsAllProviderDataWithoutTheFieldPaths(): void
+    {
+        $extraData = $this->getDefinition()->extractExtraData([
+            'title' => 'Title',
+            'page_id' => '5',
+            'customer' => ['firstname' => 'John', 'group_id' => '1', 'addresses' => [['city' => 'Utrecht']]],
+            'links' => ['related' => []],
+            'store_id' => ['1'],
+        ]);
+
+        $this->assertSame([
+            'page_id' => '5',
+            'customer' => ['group_id' => '1', 'addresses' => [['city' => 'Utrecht']]],
+            'links' => ['related' => []],
+        ], $extraData);
+    }
+
+    public function testWithoutRemovesFieldsetsWithTheirChildFieldsetsAndFields(): void
+    {
+        $definition = new FormDefinition('product_form', 'entity_id', 'id', 'https://shop/save', fieldsets: [
+            'general' => ['code' => 'general', 'parent' => 'base'],
+            'downloadable' => ['code' => 'downloadable', 'parent' => 'base'],
+            'container_links' => ['code' => 'container_links', 'parent' => 'downloadable'],
+            'container_link_title' => ['code' => 'container_link_title', 'parent' => 'container_links'],
+        ], fields: [
+            'name' => ['path' => 'product.name', 'post_name' => 'product[name]', 'fieldset' => 'general'],
+            'category_ids' => ['path' => 'product.category_ids', 'post_name' => 'product[category_ids]', 'fieldset' => 'general'],
+            'is_downloadable' => ['path' => 'is_downloadable', 'post_name' => 'is_downloadable', 'fieldset' => 'downloadable'],
+            'links_title' => ['path' => 'product.links_title', 'post_name' => 'product[links_title]', 'fieldset' => 'container_link_title'],
+        ], buttons: ['save' => ['label' => 'Save']]);
+
+        $without = $definition->without(['downloadable'], ['category_ids']);
+
+        $this->assertSame(['general'], array_keys($without->getFieldsets()));
+        $this->assertSame(['name'], array_keys($without->getFields()));
+        $this->assertSame(['save' => ['label' => 'Save']], $without->getButtons());
+        $this->assertSame('https://shop/save', $without->getSubmitUrl());
+        $this->assertSame(
+            ['product' => ['category_ids' => ['3']]],
+            $without->extractExtraData(['product' => ['name' => 'Shirt', 'category_ids' => ['3']]])
+        );
+        $this->assertSame($definition, $definition->without([]));
+    }
+
     private function getDefinition(): FormDefinition
     {
         return new FormDefinition('cms_page_form', 'page_id', 'page_id', 'https://shop/save', fields: [

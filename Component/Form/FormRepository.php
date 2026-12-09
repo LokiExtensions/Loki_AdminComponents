@@ -250,6 +250,8 @@ class FormRepository extends ComponentRepository
             $provider = $this->objectManager->create(UiFormProvider::class, [
                 'namespace' => $uiComponent,
                 'routeBase' => (string)$this->getBlock()->getData('ui_component_route'),
+                'excludedFieldsets' => (array)$this->getBlock()->getData('ui_excluded_fieldsets'),
+                'excludedFields' => (array)$this->getBlock()->getData('ui_excluded_fields'),
             ]);
             $this->getBlock()->setProvider($provider);
             return $provider;

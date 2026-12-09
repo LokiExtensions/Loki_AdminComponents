@@ -83,7 +83,10 @@ use Magento\Framework\View\Element\Template;
                 }
 
                 if (Array.isArray(value)) {
-                    value.forEach(subValue => this.addUiFormFields(fields, name + '[]', subValue));
+                    value.forEach((subValue, index) => {
+                        const isObject = subValue !== null && typeof subValue === 'object';
+                        this.addUiFormFields(fields, name + (isObject ? '[' + index + ']' : '[]'), subValue);
+                    });
                     return;
                 }
 

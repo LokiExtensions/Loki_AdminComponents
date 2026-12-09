@@ -33,37 +33,18 @@ class UiFormHandler implements ProviderHandlerInterface
     public function getDefinition(object $provider): FormDefinition
     {
         $provider = $this->getProvider($provider);
-        return $this->formDefinitionProvider->get($provider->getNamespace(), $provider->getRouteBase());
+        return $this->formDefinitionProvider->get($provider->getNamespace(), $provider->getRouteBase())
+            ->without($provider->getExcludedFieldsets(), $provider->getExcludedFields());
     }
 
     public function getItem(object $provider, int|string $identifier): DataObject
     {
-        $provider = $this->getProvider($provider);
-        $values = $this->formDefinitionProvider->getValues(
-            $provider->getNamespace(),
-            $identifier,
-            $provider->getRouteBase()
-        );
-        $values[self::EXTRA_DATA_KEY] = $this->formDefinitionProvider->getExtraData(
-            $provider->getNamespace(),
-            $identifier,
-            $provider->getRouteBase()
-        );
-
-        return $this->dataObjectFactory->create(['data' => $values]);
+        return $this->createItemFromData($provider, $identifier);
     }
 
     public function createItem(object $provider, object|null $factory): DataObject
     {
-        $provider = $this->getProvider($provider);
-        $values = $this->formDefinitionProvider->getValues($provider->getNamespace(), null, $provider->getRouteBase());
-        $values[self::EXTRA_DATA_KEY] = $this->formDefinitionProvider->getExtraData(
-            $provider->getNamespace(),
-            null,
-            $provider->getRouteBase()
-        );
-
-        return $this->dataObjectFactory->create(['data' => $values]);
+        return $this->createItemFromData($provider, null);
     }
 
     public function getItems(object $provider, GridState $gridState): array
@@ -104,6 +85,22 @@ class UiFormHandler implements ProviderHandlerInterface
     public function getPrimaryKey(object $provider): string
     {
         return $this->getDefinition($provider)->getPrimaryFieldName();
+    }
+
+    private function createItemFromData(object $provider, int|string|null $identifier): DataObject
+    {
+        $definition = $this->getDefinition($provider);
+        $provider = $this->getProvider($provider);
+        $data = $this->formDefinitionProvider->getData(
+            $provider->getNamespace(),
+            $identifier,
+            $provider->getRouteBase()
+        );
+
+        $values = $definition->extractValues($data);
+        $values[self::EXTRA_DATA_KEY] = $definition->extractExtraData($data);
+
+        return $this->dataObjectFactory->create(['data' => $values]);
     }
 
     private function getProvider(object $provider): UiFormProvider
