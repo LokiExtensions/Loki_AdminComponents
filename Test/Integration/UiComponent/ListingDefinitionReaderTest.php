@@ -87,6 +87,20 @@ class ListingDefinitionReaderTest extends AbstractBackendController
         $this->assertArrayNotHasKey('cell_template', $definition->getColumns()['title']);
     }
 
+    public function testListingsWithoutSelectionsOrKeywordSearchAreDetected(): void
+    {
+        $provider = Bootstrap::getObjectManager()->create(ListingDefinitionProvider::class);
+
+        $customerGroups = $provider->get('customer_group_listing', 'customer/group');
+        $this->assertFalse($customerGroups->isSelectable());
+        $this->assertFalse($customerGroups->isSearchable());
+        $this->assertSame([], $customerGroups->getMassActions());
+
+        $cmsPages = $provider->get('cms_page_listing', 'cms/page');
+        $this->assertTrue($cmsPages->isSelectable());
+        $this->assertTrue($cmsPages->isSearchable());
+    }
+
     public function testSalesOrderGridHasExportOptions(): void
     {
         $definition = Bootstrap::getObjectManager()->create(ListingDefinitionProvider::class)->get('sales_order_grid');

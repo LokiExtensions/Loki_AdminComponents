@@ -44,6 +44,7 @@ class ListingDefinitionReader
         $editorConfig = [];
         $searchable = false;
         $defaultSorting = null;
+        $selectable = false;
         $filterComponents = [];
 
         $this->walk($listing, function (UiComponentInterface $component) use (
@@ -53,7 +54,8 @@ class ListingDefinitionReader
             &$exportOptions,
             &$editorConfig,
             &$searchable,
-            &$defaultSorting
+            &$defaultSorting,
+            &$selectable
         ) {
             $config = (array)$component->getData('config');
 
@@ -63,6 +65,7 @@ class ListingDefinitionReader
             }
 
             if ($component instanceof SelectionsColumn) {
+                $selectable = true;
                 return;
             }
 
@@ -137,6 +140,7 @@ class ListingDefinitionReader
             editorConfig: $editorConfig,
             searchable: $searchable,
             defaultSorting: $defaultSorting,
+            selectable: $selectable,
         );
     }
 

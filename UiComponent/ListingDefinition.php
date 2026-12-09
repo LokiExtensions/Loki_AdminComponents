@@ -28,7 +28,16 @@ class ListingDefinition
         private readonly array $editorConfig = [],
         private readonly bool $searchable = false,
         private readonly ?array $defaultSorting = null,
+        private readonly bool $selectable = true,
     ) {
+    }
+
+    /**
+     * Whether the listing has a selections column (row checkboxes)
+     */
+    public function isSelectable(): bool
+    {
+        return $this->selectable;
     }
 
     public function getNamespace(): string

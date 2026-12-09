@@ -116,6 +116,11 @@ class GridViewModel extends ComponentViewModel
             return $searchableFields;
         }
 
+        $uiDefinition = $this->getUiDefinition();
+        if ($uiDefinition instanceof ListingDefinition) {
+            return $uiDefinition->isSearchable() ? ['fulltext'] : [];
+        }
+
         $searchableFields = $this->getSearchableFieldsFromResourceModel();
         if (empty($searchableFields)) {
             $searchableFields = array_map(
@@ -680,6 +685,20 @@ class GridViewModel extends ComponentViewModel
         }
 
         return false === $this->skipEditAction() || !empty((array)$this->getBlock()->getRowActions());
+    }
+
+    public function showSelectColumn(): bool
+    {
+        if ($this->getBlock()->hasData('show_select_column')) {
+            return (bool)$this->getBlock()->getData('show_select_column');
+        }
+
+        $uiDefinition = $this->getUiDefinition();
+        if ($uiDefinition instanceof ListingDefinition) {
+            return $uiDefinition->isSelectable();
+        }
+
+        return true;
     }
 
     public function getUiDefinition(): ?ListingDefinition

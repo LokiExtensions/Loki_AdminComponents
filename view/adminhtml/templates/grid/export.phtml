@@ -16,11 +16,11 @@ if (empty($exportOptions)) {
     return;
 }
 ?>
-<div class="<?= $escaper->escapeHtml($css('admin__data-grid-action-export admin__action-dropdown-wrap', '@todo')) ?>">
+<div class="<?= $escaper->escapeHtml($css('admin__data-grid-action-export admin__action-dropdown-wrap', '@todo')) ?>" :class="exportClass">
     <button class="<?= $escaper->escapeHtml($css('admin__action-dropdown', '@todo')) ?>" type="button" @click="toggleExportOptions" data-role="export-toggle">
         <span class="<?= $escaper->escapeHtml($css('admin__action-dropdown-text', '@todo')) ?>"><?= $escaper->escapeHtml(__('Export')) ?></span>
     </button>
-    <ul class="<?= $escaper->escapeHtml($css('admin__action-dropdown-menu', '@todo')) ?>" x-cloak x-show="showExportOptions" style="display:block;z-index:1">
+    <ul class="<?= $escaper->escapeHtml($css('admin__action-dropdown-menu', '@todo')) ?>" x-cloak x-show="showExportOptions">
         <?php foreach ($exportOptions as $exportOption): ?>
         <li>
             <a href="#"
@@ -56,3 +56,10 @@ if (empty($exportOptions)) {
         <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
     </form>
 </div>
+
+<style>
+    .loki-grid .admin__data-grid-action-export._active .admin__action-dropdown-menu {
+        display: block;
+        z-index: 1;
+    }
+</style>

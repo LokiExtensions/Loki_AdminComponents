@@ -22,6 +22,7 @@ $state = $viewModel->getState();
     <table class="<?= $escaper->escapeHtml($css('data-grid', '@todo')) ?>" data-role="grid">
         <thead>
         <tr x-sort.ghost="repositionColumns">
+            <?php if ($viewModel->showSelectColumn()): ?>
             <th class="<?= $escaper->escapeHtml($css('data-grid-multicheck-cell', '@todo')) ?>">
                 <div class="<?= $escaper->escapeHtml($css('action-multicheck-wrap', '@todo')) ?>">
                     <input
@@ -60,6 +61,7 @@ $state = $viewModel->getState();
                     </ul>
                 </div>
             </th>
+            <?php endif; ?>
             <?php
             $i = 1;
             foreach ($viewModel->getVisibleColumns() as $column): ?>
@@ -97,6 +99,7 @@ $state = $viewModel->getState();
             <?php $cellActions = $viewModel->getCellActions($item); ?>
             <?php $trClass = ($i % 2 === 1) ? '_odd-row' : '_even-row'; ?>
             <tr class="data-row <?= $escaper->escapeHtml($trClass) ?>" data-item-id="<?= $escaper->escapeHtmlAttr((string)$item->getId()) ?>">
+                <?php if ($viewModel->showSelectColumn()): ?>
                 <td class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell', '@todo')) ?>">
                     <label class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell-inner', '@todo')) ?>">
                         <input
@@ -110,6 +113,7 @@ $state = $viewModel->getState();
                         <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"></label>
                     </label>
                 </td>
+                <?php endif; ?>
                 <?php foreach ($viewModel->getColumns() as $column): ?>
                     <?php if ($column->getVisible() === false || $column->getCode() === 'ids') {
                         continue;
