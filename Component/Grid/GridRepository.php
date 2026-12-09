@@ -18,6 +18,7 @@ use Loki\AdminComponents\ProviderHandler\ArrayHandler;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerInterface;
 use Loki\AdminComponents\ProviderHandler\RepositoryHandler;
 use Loki\AdminComponents\ProviderHandler\UiComponentHandler;
+use Loki\AdminComponents\UiComponent\ParamResolver;
 use Loki\AdminComponents\UiComponent\UiComponentProvider;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerListing;
 use Loki\Components\Component\ComponentRepository;
@@ -140,6 +141,9 @@ class GridRepository extends ComponentRepository
             $provider = $this->objectManager->create(UiComponentProvider::class, [
                 'namespace' => $uiComponent,
                 'routeBase' => (string)$this->getBlock()->getData('ui_component_route'),
+                'params' => $this->objectManager->get(ParamResolver::class)->resolve(
+                    (array)$this->getBlock()->getData('ui_component_params')
+                ),
             ]);
             $this->getBlock()->setProvider($provider);
             return $provider;

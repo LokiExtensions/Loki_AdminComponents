@@ -10,7 +10,16 @@ class UiComponentProvider
     public function __construct(
         private readonly string $namespace,
         private readonly string $routeBase = '',
+        private readonly array $params = [],
     ) {
+    }
+
+    /**
+     * @return array<string, string> Request parameters for the listing (like parent_id of an embedded listing)
+     */
+    public function getParams(): array
+    {
+        return $this->params;
     }
 
     /**

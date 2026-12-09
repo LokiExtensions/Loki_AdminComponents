@@ -93,7 +93,27 @@ use Magento\Framework\View\Element\Template;
                 return;
             }
 
+            if (this.$el.getAttribute('data-ajax') === '1') {
+                this.uiAjaxRowAction(url);
+                return;
+            }
+
             window.location.href = url;
+        },
+        uiAjaxRowAction(url) {
+            const formData = new FormData();
+            formData.append('form_key', window.FORM_KEY || '');
+            formData.append('isAjax', 'true');
+            fetch(url, {method: 'POST', body: formData, headers: {'X-Requested-With': 'XMLHttpRequest'}})
+                .then(response => response.json())
+                .then(result => {
+                    const messages = [].concat(result.messages || result.message || []);
+                    if (result.error) {
+                        window.alert(messages.join('\n') || 'Something went wrong');
+                    }
+                    this.submit({});
+                })
+                .catch(error => window.alert(String(error)));
         },
         newUrl: '',
         newAction() {

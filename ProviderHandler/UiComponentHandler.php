@@ -58,10 +58,11 @@ class UiComponentHandler implements ProviderHandlerInterface
         }
 
         $routeBase = $this->getProvider($provider)->getRouteBase();
+        $requestParams = $this->getProvider($provider)->getParams();
         $listing = $this->listingLoader->load($definition->getNamespace(), [
             'paging' => ['pageSize' => 1, 'current' => 1],
             'loki_item' => (string)$identifier,
-        ], $routeBase);
+        ], $routeBase, $requestParams);
 
         $listing->getContext()->getDataProvider()->addFilter(
             $this->filterBuilder
@@ -71,7 +72,7 @@ class UiComponentHandler implements ProviderHandlerInterface
                 ->create()
         );
 
-        $items = $this->listingLoader->getDataSourceData($listing, $routeBase)['items'] ?? [];
+        $items = $this->listingLoader->getDataSourceData($listing, $routeBase, $requestParams)['items'] ?? [];
         $item = is_array($items) ? reset($items) : false;
 
         return $this->createDataObject(is_array($item) ? $item : [], $definition);
@@ -91,9 +92,10 @@ class UiComponentHandler implements ProviderHandlerInterface
 
         try {
             $routeBase = $this->getProvider($provider)->getRouteBase();
+            $requestParams = $this->getProvider($provider)->getParams();
             $params = $this->muiParamsBuilder->build($gridState, $definition);
-            $listing = $this->listingLoader->load($definition->getNamespace(), $params, $routeBase);
-            $data = $this->listingLoader->getDataSourceData($listing, $routeBase);
+            $listing = $this->listingLoader->load($definition->getNamespace(), $params, $routeBase, $requestParams);
+            $data = $this->listingLoader->getDataSourceData($listing, $routeBase, $requestParams);
         } catch (Throwable $exception) {
             $this->logger->error($exception);
             $gridState->reset();

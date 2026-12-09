@@ -35,8 +35,17 @@ class ListingLoader
     /**
      * @param string $routeBase Route and controller (like "cms/page") to resolve "*" in URLs of the component with
      */
-    public function load(string $namespace, array $params = [], string $routeBase = ''): UiComponentInterface
-    {
+    /**
+     * @param array<string, string> $requestParams Parameters that are also set on the current request while loading,
+     * because some core data providers read them from there (like parent_id of customer_address_listing)
+     */
+    public function load(
+        string $namespace,
+        array $params = [],
+        string $routeBase = '',
+        array $requestParams = []
+    ): UiComponentInterface {
+        $params = array_merge($params, $requestParams);
         $params['namespace'] = $namespace;
         $cacheKey = $namespace.'|'.$routeBase.'|'.json_encode($params);
         if (isset($this->components[$cacheKey])) {
@@ -45,30 +54,49 @@ class ListingLoader
 
         $this->components[$cacheKey] = $this->runInRoute(
             $routeBase,
-            fn () => $this->createComponent($namespace, $params)
+            fn () => $this->createComponent($namespace, $params),
+            $requestParams
         );
 
         return $this->components[$cacheKey];
     }
 
-    public function getDataSourceData(UiComponentInterface $component, string $routeBase = ''): array
-    {
+    public function getDataSourceData(
+        UiComponentInterface $component,
+        string $routeBase = '',
+        array $requestParams = []
+    ): array {
         return $this->runInRoute($routeBase, function () use ($component) {
             $dataSourceData = $component->getContext()->getDataSourceData($component);
             $dataSource = (array)reset($dataSourceData);
 
             return (array)($dataSource['config']['data'] ?? []);
-        });
+        }, $requestParams);
     }
 
     /**
      * Runs a callback as if the current request is handled by a core controller (like cms/page/index), so that URLs
      * like "*\/*\/delete" in buttons and actions of a UI component point to the core routes
      */
-    public function runInRoute(string $routeBase, callable $callback): mixed
+    public function runInRoute(string $routeBase, callable $callback, array $requestParams = []): mixed
     {
         $segments = array_values(array_filter(explode('/', trim($routeBase, '/'))));
-        if (count($segments) < 2 || false === $this->request instanceof HttpRequest) {
+        if (false === $this->request instanceof HttpRequest) {
+            return $callback();
+        }
+
+        if (!empty($requestParams)) {
+            $originalParams = $this->request->getParams();
+            $this->request->setParams($requestParams);
+            try {
+                return $this->runInRoute($routeBase, $callback);
+            } finally {
+                $this->request->clearParams();
+                $this->request->setParams($originalParams);
+            }
+        }
+
+        if (count($segments) < 2) {
             return $callback();
         }
 

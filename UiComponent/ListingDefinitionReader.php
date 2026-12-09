@@ -296,8 +296,13 @@ class ListingDefinitionReader
             return null;
         }
 
+        $subActionDefinitions = $action['actions'] ?? [];
+        if ($subActionDefinitions instanceof \JsonSerializable) {
+            $subActionDefinitions = $subActionDefinitions->jsonSerialize();
+        }
+
         $subActions = [];
-        foreach ((array)($action['actions'] ?? []) as $subAction) {
+        foreach ((array)$subActionDefinitions as $subAction) {
             $subAction = $this->readMassAction((array)$subAction);
             if ($subAction !== null) {
                 $subActions[] = $subAction;

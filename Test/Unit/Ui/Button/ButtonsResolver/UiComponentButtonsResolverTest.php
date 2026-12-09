@@ -14,6 +14,8 @@ class UiComponentButtonsResolverTest extends TestCase
 {
     use CreateButtonFactory;
 
+    private array $uiButtons = [];
+
     public function testListingButtonsBecomeLinkButtonsWithRewrittenUrls(): void
     {
         $definition = new ListingDefinition('cms_page_listing', 'page_id', buttons: [
@@ -31,6 +33,21 @@ class UiComponentButtonsResolverTest extends TestCase
         $this->assertSame('rewritten:https://shop/new', $buttons['add']->getUrl());
         $this->assertSame('redirectAction', $buttons['add']->getMethod());
         $this->assertStringContainsString('primary', $buttons['add']->getCssClass());
+    }
+
+    public function testButtonsFromTheBlockArgumentAreAdded(): void
+    {
+        $this->uiButtons = [
+            'add_address' => ['label' => 'Add New Address', 'url' => 'loki_customer/address/form', 'params' => ['parent_id' => 'request:id'], 'class' => 'primary'],
+            'invalid' => ['label' => 'No URL'],
+        ];
+
+        $buttons = (new UiComponentButtonsResolver($this->createButtonFactory()))->resolve(
+            $this->getRepository(new ListingDefinition('customer_address_listing', 'entity_id'))
+        );
+
+        $this->assertSame(['add_address'], array_keys($buttons));
+        $this->assertSame('rewritten:url:loki_customer/address/form|{"parent_id":"request:id"}', $buttons['add_address']->getUrl());
     }
 
     public function testExistingButtonsAreKept(): void
@@ -54,6 +71,10 @@ class UiComponentButtonsResolverTest extends TestCase
         $viewModel = $this->createStub(GridViewModel::class);
         $viewModel->method('getUiDefinition')->willReturn($definition);
         $viewModel->method('rewriteUiUrl')->willReturnCallback(fn (string $url) => 'rewritten:'.$url);
+        $viewModel->method('getUiButtonUrl')->willReturnCallback(fn (string $route, array $params) => 'url:'.$route.'|'.json_encode($params));
+        $block = (new \ReflectionClass(\Magento\Framework\View\Element\Template::class))->newInstanceWithoutConstructor();
+        $block->setData('ui_buttons', $this->uiButtons);
+        $viewModel->method('getBlock')->willReturn($block);
 
         $repository = $this->createStub(GridRepository::class);
         $repository->method('getViewModel')->willReturn($viewModel);

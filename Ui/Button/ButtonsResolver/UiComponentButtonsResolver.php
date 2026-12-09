@@ -34,7 +34,21 @@ class UiComponentButtonsResolver implements ButtonsResolverInterface
             return $buttons;
         }
 
+
         $uiButtons = $definition->getButtons();
+        foreach ((array)$viewModel->getBlock()->getData('ui_buttons') as $name => $uiButton) {
+            if (false === is_array($uiButton) || empty($uiButton['label']) || empty($uiButton['url'])) {
+                continue;
+            }
+
+            $uiButtons[(string)$name] = [
+                'label' => (string)__($uiButton['label']),
+                'url' => $viewModel->getUiButtonUrl((string)$uiButton['url'], (array)($uiButton['params'] ?? [])),
+                'class' => (string)($uiButton['class'] ?? ''),
+                'sort_order' => (int)($uiButton['sort_order'] ?? 0),
+            ];
+        }
+
         uasort($uiButtons, fn (array $a, array $b) => $a['sort_order'] <=> $b['sort_order']);
         foreach ($uiButtons as $name => $uiButton) {
             if ($uiButton['url'] === '') {

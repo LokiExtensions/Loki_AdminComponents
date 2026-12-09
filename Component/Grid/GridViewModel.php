@@ -755,6 +755,43 @@ class GridViewModel extends ComponentViewModel
         return $this->getUiComponentGridHelper()->getInlineEditData($uiDefinition, $item);
     }
 
+    /**
+     * Row actions of a UI component actions column, with overrides from the block argument "ui_row_actions" (for
+     * actions that open a modal in the core grid, like editing a customer address)
+     *
+     * @return array<string, array>
+     */
+    public function getUiRowActions(DataObject $item, string $columnName): array
+    {
+        $actions = $item->getData($columnName);
+        $actions = is_array($actions) ? $actions : [];
+        foreach ((array)$this->getBlock()->getData('ui_row_actions') as $actionName => $override) {
+            if (false === is_array($override) || empty($override['url'])) {
+                continue;
+            }
+
+            $params = $this->getUiComponentGridHelper()->resolveParams((array)($override['params'] ?? []), $item);
+            $action = is_array($actions[$actionName] ?? null) ? $actions[$actionName] : [];
+            unset($action['callback']);
+            $action['href'] = $this->urlFactory->create()->getUrl((string)$override['url'], $params);
+            if (!empty($override['label'])) {
+                $action['label'] = (string)__($override['label']);
+            }
+
+            $actions[(string)$actionName] = $action;
+        }
+
+        return $actions;
+    }
+
+    public function getUiButtonUrl(string $route, array $params = []): string
+    {
+        return $this->urlFactory->create()->getUrl(
+            $route,
+            $this->getUiComponentGridHelper()->resolveParams($params)
+        );
+    }
+
     public function rewriteUiUrl(string $url): string
     {
         return $this->getUiComponentGridHelper()->rewriteUrl($url, $this->getBlock());

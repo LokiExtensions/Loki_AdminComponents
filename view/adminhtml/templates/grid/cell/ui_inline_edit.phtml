@@ -31,12 +31,14 @@ $displayTemplate = match (true) {
     $column->getData('data_type') === 'date' => 'Loki_AdminComponents::grid/cell/ui_date.phtml',
     default => 'Loki_AdminComponents::grid/cell/default.phtml',
 };
-$inputValue = is_scalar($value) ? (string)$value : '';
+$scalarValue = $viewModel->getUiComponentGridHelper()->toScalar($value);
+$inputValue = $scalarValue === null ? '' : (string)$scalarValue;
 if ($editorType === 'date' && $inputValue !== '') {
     $inputValue = substr($inputValue, 0, 10);
 }
 ?>
 <div x-data="LokiAdminInlineEditComponent"
+     class="<?= $escaper->escapeHtml($css('loki-inline-edit', '@todo')) ?>"
      @dblclick="toggleInlineEdit"
      data-column="<?= $escaper->escapeHtmlAttr($columnName) ?>"
      data-row-data="<?= $escaper->escapeHtmlAttr((string)json_encode($viewModel->getInlineEditData($item))) ?>">
@@ -82,3 +84,10 @@ if ($editorType === 'date' && $inputValue !== '') {
         </button>
     </span>
 </div>
+
+<style>
+    .loki-grid .loki-inline-edit {
+        min-height: 1.8rem;
+        min-width: 4rem;
+    }
+</style>

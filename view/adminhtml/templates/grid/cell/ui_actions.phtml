@@ -9,12 +9,13 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var Template $block */
 
-$actions = $block->getValue();
+$viewModel = $block->getViewModel() ?: $block->getAncestorViewModel();
+$actions = $viewModel instanceof GridViewModel && $block->getItem() instanceof \Magento\Framework\DataObject
+    ? $viewModel->getUiRowActions($block->getItem(), (string)$block->getColumnName())
+    : $block->getValue();
 if (!is_array($actions) || empty($actions)) {
     return;
 }
-
-$viewModel = $block->getViewModel() ?: $block->getAncestorViewModel();
 ?>
 <ul class="<?= $escaper->escapeHtml($css('loki-ui-actions', '@todo')) ?>">
     <?php foreach ($actions as $actionName => $action): ?>
@@ -28,13 +29,14 @@ $viewModel = $block->getViewModel() ?: $block->getAncestorViewModel();
         <?php $confirm = $action['confirm'] ?? ''; ?>
         <?php $confirmMessage = is_array($confirm) ? (string)($confirm['message'] ?? '') : (string)$confirm; ?>
         <li data-action="<?= $escaper->escapeHtmlAttr((string)$actionName) ?>">
-            <?php if ($href !== '' && (!empty($action['post']) || $confirmMessage !== '')): ?>
+            <?php if ($href !== '' && $href !== '#' && (!empty($action['post']) || !empty($action['isAjax']) || $confirmMessage !== '')): ?>
                 <a href="#"
                    data-url="<?= $escaper->escapeUrl($href) ?>"
                    data-confirm="<?= $escaper->escapeHtmlAttr(strip_tags($confirmMessage)) ?>"
                    data-post="<?= !empty($action['post']) ? '1' : '0' ?>"
+                   data-ajax="<?= !empty($action['isAjax']) ? '1' : '0' ?>"
                    @click.prevent="uiRowAction"><?= $escaper->escapeHtml((string)$action['label']) ?></a>
-            <?php elseif ($href !== ''): ?>
+            <?php elseif ($href !== '' && $href !== '#'): ?>
                 <a href="<?= $escaper->escapeUrl($href) ?>"
                    <?php if (!empty($action['target'])): ?>target="<?= $escaper->escapeHtmlAttr((string)$action['target']) ?>"<?php endif; ?>
                 ><?= $escaper->escapeHtml((string)$action['label']) ?></a>
