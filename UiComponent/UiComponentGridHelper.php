@@ -17,6 +17,7 @@ class UiComponentGridHelper
     public function __construct(
         private readonly MuiParamsBuilder $muiParamsBuilder,
         private readonly UiUrlResolver $uiUrlResolver,
+        private readonly UiUrlRewriter $uiUrlRewriter,
     ) {
     }
 
@@ -82,14 +83,14 @@ class UiComponentGridHelper
         return $this->uiUrlResolver->resolvePath(
             $url,
             (string)$block->getData('ui_component_route'),
-            $this->getUrlRewrites($block),
+            $this->uiUrlRewriter->getRewrites($this->getUrlRewrites($block)),
             $params
         );
     }
 
     public function rewriteUrl(string $url, AbstractBlock $block): string
     {
-        return $this->uiUrlResolver->rewriteUrl($url, $this->getUrlRewrites($block));
+        return $this->uiUrlRewriter->rewriteUrl($url, $this->getUrlRewrites($block));
     }
 
     /**

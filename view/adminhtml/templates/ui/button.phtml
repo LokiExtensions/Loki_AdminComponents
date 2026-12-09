@@ -22,6 +22,9 @@ $button = $block->getButton();
             <?php if ($button->getUrl()): ?>
                 data-url="<?= $escaper->escapeUrl($button->getUrl()) ?>"
             <?php endif; ?>
+            <?php foreach (($button instanceof \Loki\AdminComponents\Ui\Button\Button ? $button->getAttributes() : []) as $attributeName => $attributeValue): ?>
+                data-<?= $escaper->escapeHtmlAttr((string)$attributeName) ?>="<?= $escaper->escapeHtmlAttr((string)$attributeValue) ?>"
+            <?php endforeach; ?>
             class="action-default <?= $escaper->escapeHtml($button->getCssClass()) ?>"
         >
             <?= $escaper->escapeHtml(__($button->getLabel())) ?>
@@ -43,6 +46,9 @@ $button = $block->getButton();
                         <?php if ($subButton->getUrl()): ?>
                             data-url="<?= $escaper->escapeUrl($subButton->getUrl()) ?>"
                         <?php endif; ?>
+            <?php foreach (($subButton instanceof \Loki\AdminComponents\Ui\Button\Button ? $subButton->getAttributes() : []) as $attributeName => $attributeValue): ?>
+                data-<?= $escaper->escapeHtmlAttr((string)$attributeName) ?>="<?= $escaper->escapeHtmlAttr((string)$attributeValue) ?>"
+            <?php endforeach; ?>
                         title="<?= $escaper->escapeHtml(__($subButton->getLabel())) ?>"
                         class="<?= $escaper->escapeHtml($css('item', '@todo')) ?>"
                     >
@@ -59,6 +65,9 @@ $button = $block->getButton();
         <?php if ($button->getUrl()): ?>
             data-url="<?= $escaper->escapeUrl($button->getUrl()) ?>"
         <?php endif; ?>
+            <?php foreach (($button instanceof \Loki\AdminComponents\Ui\Button\Button ? $button->getAttributes() : []) as $attributeName => $attributeValue): ?>
+                data-<?= $escaper->escapeHtmlAttr((string)$attributeName) ?>="<?= $escaper->escapeHtmlAttr((string)$attributeValue) ?>"
+            <?php endforeach; ?>
         title="<?= $escaper->escapeHtml(__($button->getLabel())) ?>"
         type="button"
         class="scalable <?= $escaper->escapeHtml($button->getCssClass()) ?>"

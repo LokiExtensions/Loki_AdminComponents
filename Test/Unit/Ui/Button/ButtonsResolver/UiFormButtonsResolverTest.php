@@ -1,0 +1,106 @@
+<?php declare(strict_types=1);
+
+namespace Loki\AdminComponents\Test\Unit\Ui\Button\ButtonsResolver;
+
+use Loki\AdminComponents\Component\Form\FormRepository;
+use Loki\AdminComponents\Component\Grid\GridRepository;
+use Loki\AdminComponents\ProviderHandler\UiFormHandler;
+use Loki\AdminComponents\Test\Unit\Traits\CreateButtonFactory;
+use Loki\AdminComponents\Ui\Button\ButtonsResolver\UiFormButtonsResolver;
+use Loki\AdminComponents\UiComponent\FormDefinition;
+use Loki\AdminComponents\UiComponent\UiFormProvider;
+use Loki\AdminComponents\UiComponent\UiUrlRewriter;
+use PHPUnit\Framework\TestCase;
+
+class UiFormButtonsResolverTest extends TestCase
+{
+    use CreateButtonFactory;
+
+    public function testCoreFormButtonsBecomeLokiButtons(): void
+    {
+        $buttons = $this->getResolver()->resolve($this->getRepository([
+            'back' => $this->button('back', 'Back', onClick: "location.href = 'https://shop/admin/cms/page/';"),
+            'delete' => $this->button('delete', 'Delete Page', onClick: "deleteConfirm('Are you sure you want to do this?', 'https://shop/admin/cms/page/delete/page_id/2/', {\"data\": {}})"),
+            'save' => $this->button('save', 'Save', 'save primary', [['action' => 'save', 'redirect' => false, 'data' => []]], [
+                'save_and_duplicate' => $this->button('save_and_duplicate', 'Save & Duplicate', actions: [['action' => 'save', 'redirect' => true, 'data' => ['back' => 'duplicate']]]),
+                'save_and_close' => $this->button('save_and_close', 'Save & Close', actions: [['action' => 'save', 'redirect' => true, 'data' => []]]),
+            ]),
+            'reset' => $this->button('reset', 'Reset'),
+            'custom' => $this->button('custom', 'Without behaviour'),
+        ]));
+
+        $this->assertSame(['back', 'delete', 'save', 'reset'], array_keys($buttons));
+
+        $this->assertSame('redirectAction', $buttons['back']->getMethod());
+        $this->assertSame('rewritten:https://shop/admin/cms/page/', $buttons['back']->getUrl());
+
+        $this->assertSame('uiPostAction', $buttons['delete']->getMethod());
+        $this->assertSame('https://shop/admin/cms/page/delete/page_id/2/', $buttons['delete']->getUrl());
+        $this->assertSame(['confirm' => 'Are you sure you want to do this?'], $buttons['delete']->getAttributes());
+
+        $this->assertSame('uiSaveAction', $buttons['save']->getMethod());
+        $this->assertSame(['redirect' => '0', 'params' => '{}'], $buttons['save']->getAttributes());
+        $this->assertStringContainsString('primary', $buttons['save']->getCssClass());
+        $subButtons = $buttons['save']->getSubButtons();
+        $this->assertCount(2, $subButtons);
+        $this->assertSame(['redirect' => '1', 'params' => '{"back":"duplicate"}'], $subButtons[0]->getAttributes());
+        $this->assertSame('Save & Close', $subButtons[1]->getLabel());
+
+        $this->assertSame('uiResetAction', $buttons['reset']->getMethod());
+    }
+
+    public function testOtherRepositoriesAndExistingButtonsAreLeftAlone(): void
+    {
+        $existing = ['new' => $this->createButton('new')];
+        $resolver = $this->getResolver();
+
+        $this->assertSame($existing, $resolver->resolve($this->getRepository([]), $existing));
+        $this->assertSame([], $resolver->resolve($this->createStub(GridRepository::class)));
+
+        $repository = $this->createStub(FormRepository::class);
+        $repository->method('isUiForm')->willReturn(false);
+        $this->assertSame([], $resolver->resolve($repository));
+    }
+
+    private function button(
+        string $name,
+        string $label,
+        string $class = '',
+        array $actions = [],
+        array $options = [],
+        string $onClick = ''
+    ): array {
+        return [
+            'name' => $name,
+            'label' => $label,
+            'class' => $class,
+            'sort_order' => 0,
+            'on_click' => $onClick,
+            'url' => '',
+            'actions' => $actions,
+            'options' => $options,
+        ];
+    }
+
+    private function getResolver(): UiFormButtonsResolver
+    {
+        $rewriter = $this->createStub(UiUrlRewriter::class);
+        $rewriter->method('rewriteUrl')->willReturnCallback(fn (string $url) => 'rewritten:'.$url);
+
+        return new UiFormButtonsResolver($this->createButtonFactory(), $rewriter);
+    }
+
+    private function getRepository(array $buttons): FormRepository
+    {
+        $definition = new FormDefinition('cms_page_form', 'page_id', 'page_id', '', buttons: $buttons);
+        $handler = $this->createStub(UiFormHandler::class);
+        $handler->method('getDefinition')->willReturn($definition);
+
+        $repository = $this->createStub(FormRepository::class);
+        $repository->method('isUiForm')->willReturn(true);
+        $repository->method('getProviderHandler')->willReturn($handler);
+        $repository->method('getProvider')->willReturn(new UiFormProvider('cms_page_form'));
+
+        return $repository;
+    }
+}

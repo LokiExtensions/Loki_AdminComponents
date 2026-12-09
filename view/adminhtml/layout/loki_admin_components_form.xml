@@ -34,6 +34,9 @@
             <block
                 name="loki-admin.script.component.form-component" as="form"
                 template="Loki_AdminComponents::script/component/form-component.phtml"/>
+            <block
+                name="loki-admin.script.component.ui-form-component" as="ui-form"
+                template="Loki_AdminComponents::script/component/ui-form-component.phtml"/>
 
             <block
                 name="loki-admin.script.component.editor-component" as="editor"

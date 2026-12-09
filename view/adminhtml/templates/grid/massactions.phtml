@@ -80,6 +80,7 @@ $renderMassAction = function (MassActionInterface $massAction) use ($escaper, $c
         <?php foreach ($viewModel->getMuiSelectionFields() as $fieldName => $fieldValue): ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($fieldName) ?>" value="<?= $escaper->escapeHtmlAttr($fieldValue) ?>" />
         <?php endforeach; ?>
+        <input type="hidden" name="loki_ui" value="1" />
         <input type="hidden" name="loki_redirect_url" value="<?= $escaper->escapeUrl($viewModel->getCurrentUrl()) ?>" />
         <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
     </form>

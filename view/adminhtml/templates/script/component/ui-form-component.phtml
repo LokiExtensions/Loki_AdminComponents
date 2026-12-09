@@ -1,0 +1,114 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.2.1 */
+/** @var Template $block */
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiAdminUiFormComponent', () => ({
+            ...LokiAdminFormComponentType,
+            submitUrl: '',
+            uiPostNames: {},
+            uiValueMaps: {},
+            uiSaveAction() {
+                if (!this.validateRequired()) {
+                    return;
+                }
+
+                let url = this.submitUrl;
+                if (this.$el.getAttribute('data-redirect') !== '1') {
+                    url = url.replace(/\/?$/, '/') + 'back/edit';
+                }
+
+                let params = {};
+                try {
+                    params = JSON.parse(this.$el.getAttribute('data-params') || '{}');
+                } catch (error) {
+                    params = {};
+                }
+
+                const fields = [];
+                Object.entries(this.uiPostNames).forEach(([code, postName]) => {
+                    this.addUiFormFields(fields, postName, this.getUiPostValue(code));
+                });
+                Object.entries(params).forEach(([name, value]) => {
+                    this.addUiFormFields(fields, name, value);
+                });
+
+                this.submitUiForm(url, fields);
+            },
+            uiPostAction() {
+                const url = this.$el.getAttribute('data-url');
+                if (!url) {
+                    return;
+                }
+
+                const confirmMessage = this.$el.getAttribute('data-confirm');
+                if (confirmMessage && !window.confirm(confirmMessage)) {
+                    return;
+                }
+
+                this.submitUiForm(url, []);
+            },
+            uiResetAction() {
+                window.location.reload();
+            },
+            getUiPostValue(code) {
+                const value = this.item[code];
+                const valueMap = this.uiValueMaps[code];
+                if (valueMap) {
+                    const isTrue = value === true || value === 1 || value === '1' || value === valueMap.true;
+                    return isTrue ? valueMap.true : valueMap.false;
+                }
+
+                return value;
+            },
+            addUiFormFields(fields, name, value) {
+                if (value === null || value === undefined) {
+                    fields.push([name, '']);
+                    return;
+                }
+
+                if (Array.isArray(value)) {
+                    value.forEach(subValue => this.addUiFormFields(fields, name + '[]', subValue));
+                    return;
+                }
+
+                if (typeof value === 'object') {
+                    Object.entries(value).forEach(([key, subValue]) => {
+                        this.addUiFormFields(fields, name + '[' + key + ']', subValue);
+                    });
+                    return;
+                }
+
+                if (typeof value === 'boolean') {
+                    fields.push([name, value ? '1' : '0']);
+                    return;
+                }
+
+                fields.push([name, String(value)]);
+            },
+            submitUiForm(url, fields) {
+                const form = document.createElement('form');
+                form.method = 'post';
+                form.action = url;
+
+                fields.push(['form_key', window.FORM_KEY || '']);
+                fields.push(['loki_ui', '1']);
+                fields.forEach(([name, value]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = value;
+                    form.appendChild(input);
+                });
+
+                document.body.appendChild(form);
+                form.submit();
+            },
+        }));
+    });
+</script>

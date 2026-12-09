@@ -13,13 +13,16 @@ class ListingDefinitionProvider
     ) {
     }
 
-    public function get(string $namespace): ListingDefinition
+    public function get(string $namespace, string $routeBase = ''): ListingDefinition
     {
-        if (false === isset($this->definitions[$namespace])) {
-            $listing = $this->listingLoader->load($namespace);
-            $this->definitions[$namespace] = $this->listingDefinitionReader->read($listing);
+        $key = $namespace.'|'.$routeBase;
+        if (false === isset($this->definitions[$key])) {
+            $this->definitions[$key] = $this->listingLoader->runInRoute(
+                $routeBase,
+                fn () => $this->listingDefinitionReader->read($this->listingLoader->load($namespace, [], $routeBase))
+            );
         }
 
-        return $this->definitions[$namespace];
+        return $this->definitions[$key];
     }
 }

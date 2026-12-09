@@ -24,6 +24,11 @@ class ActionAuthorization
         'saveAndClose' => 'save',
         'saveAndDuplicate' => 'duplicate',
         'delete' => 'delete',
+        'save' => 'save',
+        'save_and_continue' => 'save',
+        'save_and_close' => 'save',
+        'save_and_duplicate' => 'duplicate',
+        'save_and_new' => 'save',
     ];
 
     public function __construct(

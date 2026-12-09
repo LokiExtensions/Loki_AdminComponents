@@ -137,7 +137,10 @@ class GridRepository extends ComponentRepository
 
         $uiComponent = (string)$this->getBlock()->getData('ui_component');
         if (empty($provider) && $uiComponent !== '') {
-            $provider = $this->objectManager->create(UiComponentProvider::class, ['namespace' => $uiComponent]);
+            $provider = $this->objectManager->create(UiComponentProvider::class, [
+                'namespace' => $uiComponent,
+                'routeBase' => (string)$this->getBlock()->getData('ui_component_route'),
+            ]);
             $this->getBlock()->setProvider($provider);
             return $provider;
         }

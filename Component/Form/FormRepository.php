@@ -22,6 +22,8 @@ use Throwable;
 use Loki\AdminComponents\Form\Action\ActionListing;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerInterface;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerListing;
+use Loki\AdminComponents\ProviderHandler\UiFormHandler;
+use Loki\AdminComponents\UiComponent\UiFormProvider;
 use Loki\Components\Component\ComponentRepository;
 
 /**
@@ -63,6 +65,10 @@ class FormRepository extends ComponentRepository
             }
         }
 
+        if ($this->isUiForm()) {
+            return $this->getProviderHandler()->createItem($this->getProvider(), null);
+        }
+
         try {
             $item = $this->getFactory()->create();
         } catch (NoProviderException|RuntimeException $e) {
@@ -87,6 +93,10 @@ class FormRepository extends ComponentRepository
     private function getRequestedId(): int
     {
         $idParam = (string)$this->getComponent()->getViewModel()->getBlock()->getIdParam();
+        if (empty($idParam) && $this->isUiForm()) {
+            $idParam = $this->getUiFormHandler()->getDefinition($this->getProvider())->getRequestFieldName();
+        }
+
         if (empty($idParam)) {
             $idParam = 'id';
         }
@@ -216,6 +226,10 @@ class FormRepository extends ComponentRepository
     // @todo: Can this be private?
     public function getPrimaryKey(): string
     {
+        if ($this->isUiForm()) {
+            return $this->getUiFormHandler()->getPrimaryKey($this->getProvider());
+        }
+
         $resourceModel = $this->getResourceModel();
         if ($resourceModel) {
             return $resourceModel->getIdFieldName();
@@ -228,6 +242,16 @@ class FormRepository extends ComponentRepository
     {
         $provider = $this->getBlock()->getProvider();
         if (is_object($provider)) {
+            return $provider;
+        }
+
+        $uiComponent = (string)$this->getBlock()->getData('ui_component');
+        if (empty($provider) && $uiComponent !== '') {
+            $provider = $this->objectManager->create(UiFormProvider::class, [
+                'namespace' => $uiComponent,
+                'routeBase' => (string)$this->getBlock()->getData('ui_component_route'),
+            ]);
+            $this->getBlock()->setProvider($provider);
             return $provider;
         }
 
@@ -265,6 +289,21 @@ class FormRepository extends ComponentRepository
         }
 
         return $factory;
+    }
+
+    public function isUiForm(): bool
+    {
+        return (string)$this->getBlock()->getData('ui_component') !== '';
+    }
+
+    public function getUiFormHandler(): UiFormHandler
+    {
+        $providerHandler = $this->getProviderHandler();
+        if (false === $providerHandler instanceof UiFormHandler) {
+            throw new RuntimeException('The form "'.$this->getBlock()->getNameInLayout().'" is not a UI component form');
+        }
+
+        return $providerHandler;
     }
 
     private function getBlock(): AbstractBlock

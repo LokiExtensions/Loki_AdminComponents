@@ -9,7 +9,16 @@ class UiComponentProvider
 {
     public function __construct(
         private readonly string $namespace,
+        private readonly string $routeBase = '',
     ) {
+    }
+
+    /**
+     * Route and controller of the core admin page of this UI component (like "cms/page")
+     */
+    public function getRouteBase(): string
+    {
+        return $this->routeBase;
     }
 
     public function getNamespace(): string

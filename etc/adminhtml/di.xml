@@ -4,6 +4,10 @@
         <plugin name="Loki_AdminComponents::redirectLokiUrls" type="Loki\AdminComponents\Plugin\RedirectLokiUrlsPlugin"/>
     </type>
 
+    <type name="Magento\Framework\Controller\Result\Redirect">
+        <plugin name="Loki_AdminComponents::rewriteUiRedirects" type="Loki\AdminComponents\Plugin\RewriteUiRedirectsPlugin"/>
+    </type>
+
     <type name="Magento\Framework\View\Element\Template">
         <plugin name="Loki_AdminComponents::addCspInlineScripts" type="Loki\AdminComponents\Plugin\AddCspInlineScripts"/>
     </type>
@@ -98,6 +102,7 @@
         <arguments>
             <argument name="fieldsetsResolvers" xsi:type="array">
                 <item name="provider" xsi:type="object">Loki\AdminComponents\Form\Fieldset\FieldsetsResolver\ProviderFieldsetsResolver</item>
+                <item name="ui_component" xsi:type="object">Loki\AdminComponents\Form\Fieldset\FieldsetsResolver\UiComponentFieldsetsResolver</item>
             </argument>
         </arguments>
     </type>
@@ -116,6 +121,7 @@
                 <item name="provider" xsi:type="object">Loki\AdminComponents\Ui\Button\ButtonsResolver\ProviderButtonsResolver</item>
                 <item name="block" xsi:type="object">Loki\AdminComponents\Ui\Button\ButtonsResolver\BlockButtonsResolver</item>
                 <item name="ui_component" xsi:type="object">Loki\AdminComponents\Ui\Button\ButtonsResolver\UiComponentButtonsResolver</item>
+                <item name="ui_form" xsi:type="object">Loki\AdminComponents\Ui\Button\ButtonsResolver\UiFormButtonsResolver</item>
                 <item name="default_grid" xsi:type="object">Loki\AdminComponents\Ui\Button\ButtonsResolver\DefaultGridButtonsResolver</item>
                 <item name="default_form" xsi:type="object">Loki\AdminComponents\Ui\Button\ButtonsResolver\DefaultFormButtonsResolver</item>
                 <item name="acl" xsi:type="object">Loki\AdminComponents\Ui\Button\ButtonsResolver\AclButtonsResolver</item>

@@ -46,7 +46,8 @@ class UiComponentHandler implements ProviderHandlerInterface
 
     public function getDefinition(object $provider): ListingDefinition
     {
-        return $this->listingDefinitionProvider->get($this->getProvider($provider)->getNamespace());
+        $provider = $this->getProvider($provider);
+        return $this->listingDefinitionProvider->get($provider->getNamespace(), $provider->getRouteBase());
     }
 
     public function getItem(object $provider, int|string $identifier): DataObject
@@ -56,10 +57,11 @@ class UiComponentHandler implements ProviderHandlerInterface
             return $this->dataObjectFactory->create();
         }
 
+        $routeBase = $this->getProvider($provider)->getRouteBase();
         $listing = $this->listingLoader->load($definition->getNamespace(), [
             'paging' => ['pageSize' => 1, 'current' => 1],
             'loki_item' => (string)$identifier,
-        ]);
+        ], $routeBase);
 
         $listing->getContext()->getDataProvider()->addFilter(
             $this->filterBuilder
@@ -69,7 +71,7 @@ class UiComponentHandler implements ProviderHandlerInterface
                 ->create()
         );
 
-        $items = $this->listingLoader->getDataSourceData($listing)['items'] ?? [];
+        $items = $this->listingLoader->getDataSourceData($listing, $routeBase)['items'] ?? [];
         $item = is_array($items) ? reset($items) : false;
 
         return $this->createDataObject(is_array($item) ? $item : [], $definition);
@@ -88,9 +90,10 @@ class UiComponentHandler implements ProviderHandlerInterface
         }
 
         try {
+            $routeBase = $this->getProvider($provider)->getRouteBase();
             $params = $this->muiParamsBuilder->build($gridState, $definition);
-            $listing = $this->listingLoader->load($definition->getNamespace(), $params);
-            $data = $this->listingLoader->getDataSourceData($listing);
+            $listing = $this->listingLoader->load($definition->getNamespace(), $params, $routeBase);
+            $data = $this->listingLoader->getDataSourceData($listing, $routeBase);
         } catch (Throwable $exception) {
             $this->logger->error($exception);
             $gridState->reset();

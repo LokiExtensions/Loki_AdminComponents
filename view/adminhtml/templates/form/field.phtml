@@ -66,5 +66,10 @@ $fieldId = $field->getDomId();
             $field->getFieldType()->getTemplate(),
             ['field' => $field]
         ) ?>
+        <?php if ((string)$field->getData('notice') !== ''): ?>
+            <div class="<?= $escaper->escapeHtml($css('admin__field-note', '@todo')) ?>">
+                <span><?= $escaper->escapeHtml((string)$field->getData('notice')) ?></span>
+            </div>
+        <?php endif; ?>
     </div>
 </div>

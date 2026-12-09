@@ -9,6 +9,7 @@
                 <item name="array" xsi:type="object">Loki\AdminComponents\ProviderHandler\ArrayHandler</item>
                 <item name="form" xsi:type="object">Loki\AdminComponents\ProviderHandler\FormHandler</item>
                 <item name="ui_component" xsi:type="object">Loki\AdminComponents\ProviderHandler\UiComponentHandler</item>
+                <item name="ui_component_form" xsi:type="object">Loki\AdminComponents\ProviderHandler\UiFormHandler</item>
             </argument>
         </arguments>
     </type>

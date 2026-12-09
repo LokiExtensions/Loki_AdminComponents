@@ -19,6 +19,7 @@ class ButtonFactory
         string $url = '',
         array $subButtons = [],
         bool $primary = false,
+        array $attributes = [],
     ): Button {
         if (empty($id)) {
             $id = $method;
@@ -35,6 +36,7 @@ class ButtonFactory
             'method' => $method,
             'url' => $url,
             'subButtons' => $subButtons,
+            'attributes' => $attributes,
         ]);
     }
 

@@ -10,8 +10,22 @@ class Button implements ButtonInterface
         private string $label,
         private string $cssClass = '',
         private string $url = '',
-        private array $subButtons = []
+        private array $subButtons = [],
+        private array $attributes = [],
     ) {
+    }
+
+    /**
+     * @return array<string, string> Additional data attributes (without the "data-" prefix)
+     */
+    public function getAttributes(): array
+    {
+        return $this->attributes;
+    }
+
+    public function setAttributes(array $attributes): void
+    {
+        $this->attributes = $attributes;
     }
 
     public function getId(): string

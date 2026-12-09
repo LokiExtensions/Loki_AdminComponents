@@ -43,7 +43,41 @@ class FormViewModel extends ComponentViewModel
 
     public function getJsComponentName(): ?string
     {
+        if ($this->isUiForm()) {
+            return 'LokiAdminUiFormComponent';
+        }
+
         return 'LokiAdminFormComponent';
+    }
+
+    public function isUiForm(): bool
+    {
+        return (string)$this->getBlock()->getData('ui_component') !== '';
+    }
+
+    /**
+     * @return array Data for posting the form to the core controller of a UI component form
+     */
+    public function getUiFormJsData(): array
+    {
+        if (false === $this->isUiForm()) {
+            return [];
+        }
+
+        $repository = $this->getRepository();
+        $definition = $repository->getUiFormHandler()->getDefinition($repository->getProvider());
+        $valueMaps = [];
+        foreach ($definition->getFields() as $code => $field) {
+            if (isset($field['value_map'])) {
+                $valueMaps[$code] = $field['value_map'];
+            }
+        }
+
+        return [
+            'submitUrl' => $definition->getSubmitUrl(),
+            'uiPostNames' => $definition->getPostNames(),
+            'uiValueMaps' => (object)$valueMaps,
+        ];
     }
 
     public function getJsData(): array
@@ -53,6 +87,7 @@ class FormViewModel extends ComponentViewModel
             'aclResource' => $this->getAclResource(),
             ...$this->getItemData(),
             'indexUrl' => $this->getIndexUrl(),
+            ...$this->getUiFormJsData(),
         ];
     }
 
