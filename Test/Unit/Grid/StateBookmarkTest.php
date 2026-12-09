@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\Test\Unit\Grid;
 
 use Loki\AdminComponents\Grid\BookmarkLoader;
+use Loki\AdminComponents\Grid\Column\Column;
 use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\State\FilterState;
 use Loki\AdminComponents\Grid\State\FilterStateFactory;
@@ -119,6 +120,70 @@ class StateBookmarkTest extends TestCase
             ['filters' => null],
             ['filters' => ['applied' => ['placeholder' => true]]],
         ], $savedData);
+    }
+
+    public function testCompleteBookmarkAddsMissingVisibilitySortingAndPositions(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([
+            'columns' => ['title' => ['visible' => false, 'sorting' => 'asc']],
+            'positions' => ['title' => 3],
+        ]);
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')->with('ns', [
+            'columns' => [
+                'page_id' => ['visible' => true, 'sorting' => false],
+                'meta_title' => ['visible' => false, 'sorting' => false],
+            ],
+            'positions' => ['page_id' => 4, 'meta_title' => 5],
+        ]);
+
+        $this->getState($bookmarkLoader)->completeBookmark([
+            new Column(['code' => 'page_id', 'visible' => true]),
+            new Column(['code' => 'title', 'visible' => true]),
+            new Column(['code' => 'meta_title', 'visible' => false]),
+        ]);
+    }
+
+    public function testCompleteBookmarkReservesPositionsForLeadingColumns(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([]);
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')->with('ns', [
+            'columns' => ['title' => ['visible' => true, 'sorting' => false]],
+            'positions' => ['ids' => 0, 'title' => 1],
+        ]);
+
+        $this->getState($bookmarkLoader)->completeBookmark([new Column(['code' => 'title', 'visible' => true])], ['ids']);
+    }
+
+    public function testCompleteBookmarkKeepsTheDefaultSortingOfTheListing(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([]);
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')->with('ns', [
+            'columns' => [
+                'id' => ['visible' => true, 'sorting' => 'desc'],
+                'title' => ['visible' => true, 'sorting' => false],
+            ],
+            'positions' => ['id' => 0, 'title' => 1],
+        ]);
+
+        $this->getState($bookmarkLoader)->completeBookmark([
+            new Column(['code' => 'id', 'visible' => true]),
+            new Column(['code' => 'title', 'visible' => true]),
+        ], [], ['field' => 'id', 'direction' => 'desc']);
+    }
+
+    public function testCompleteBookmarkDoesNothingWhenTheStateIsComplete(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([
+            'columns' => ['title' => ['visible' => true, 'sorting' => false]],
+            'positions' => ['title' => 0],
+        ]);
+        $bookmarkLoader->expects($this->never())->method('saveBookmarkData');
+
+        $this->getState($bookmarkLoader)->completeBookmark([new Column(['code' => 'title', 'visible' => true])]);
     }
 
     private function getState(BookmarkLoader $bookmarkLoader): State

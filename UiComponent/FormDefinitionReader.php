@@ -2,6 +2,7 @@
 
 namespace Loki\AdminComponents\UiComponent;
 
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -22,6 +23,7 @@ class FormDefinitionReader
     public function __construct(
         private readonly ObjectManagerInterface $objectManager,
         private readonly OptionsNormalizer $optionsNormalizer,
+        private readonly AuthorizationInterface $authorization,
         private readonly array $fieldTypes = [
             'input' => 'input',
             'hidden' => 'input',
@@ -153,6 +155,11 @@ class FormDefinitionReader
             }
 
             if (!is_array($button) || empty($button['label'])) {
+                continue;
+            }
+
+            $aclResource = $button['aclResource'] ?? '';
+            if (is_string($aclResource) && $aclResource !== '' && !$this->authorization->isAllowed($aclResource)) {
                 continue;
             }
 

@@ -422,6 +422,77 @@ class State
         $this->setFilters($filters);
     }
 
+    /**
+     * Makes sure that the live state contains the visibility, sorting and position of every column, like the core UI
+     * grid stores it (core controllers like the sales export rely on this)
+     *
+     * @param Column[] $columns
+     * @param string[] $leadingColumns Columns that come before the data columns (like the core "ids" column)
+     * @param array{field: string, direction: string}|null $defaultSorting
+     */
+    public function completeBookmark(array $columns, array $leadingColumns = [], ?array $defaultSorting = null): void
+    {
+        try {
+            $bookmarkData = $this->getBookmarkData();
+        } catch (NoSuchEntityException) {
+            $bookmarkData = [];
+        }
+
+        $bookmarkColumns = is_array($bookmarkData['columns'] ?? null) ? $bookmarkData['columns'] : [];
+        $positions = is_array($bookmarkData['positions'] ?? null) ? $bookmarkData['positions'] : [];
+        $missingColumns = [];
+        $missingPositions = [];
+        $nextPosition = empty($positions) ? 0 : max(array_map('intval', $positions)) + 1;
+        foreach ($leadingColumns as $leadingColumn) {
+            if (false === array_key_exists($leadingColumn, $positions)) {
+                $missingPositions[$leadingColumn] = $nextPosition++;
+            }
+        }
+
+        foreach (array_values($columns) as $column) {
+            $code = $column->getCode();
+            $columnData = is_array($bookmarkColumns[$code] ?? null) ? $bookmarkColumns[$code] : [];
+            if (false === array_key_exists('visible', $columnData)) {
+                $missingColumns[$code]['visible'] = $column->isVisible();
+            }
+
+            if (false === array_key_exists('sorting', $columnData)) {
+                $missingColumns[$code]['sorting'] = $this->getSortingOfColumn($code, $defaultSorting);
+            }
+
+            if (false === array_key_exists($code, $positions)) {
+                $missingPositions[$code] = $nextPosition++;
+            }
+        }
+
+        $data = [];
+        if (!empty($missingColumns)) {
+            $data['columns'] = $missingColumns;
+        }
+
+        if (!empty($missingPositions)) {
+            $data['positions'] = $missingPositions;
+        }
+
+        if (!empty($data)) {
+            $this->saveBookmarkData($data);
+        }
+    }
+
+    private function getSortingOfColumn(string $code, ?array $defaultSorting): string|false
+    {
+        $sortBy = $this->getSortBy();
+        if ($sortBy !== '') {
+            return $code === $sortBy ? strtolower($this->getSortDirection()) : false;
+        }
+
+        if (is_array($defaultSorting) && ($defaultSorting['field'] ?? '') === $code) {
+            return strtolower((string)($defaultSorting['direction'] ?? 'asc'));
+        }
+
+        return false;
+    }
+
     public function clearFilters(): void
     {
         $this->setFilters([]);

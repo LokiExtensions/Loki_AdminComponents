@@ -239,15 +239,10 @@ class GridViewModel extends ComponentViewModel
     public function getJsData(): array
     {
         $columns = $this->getColumns();
+        $uiDefinition = $this->getUiDefinition();
+        $leadingColumns = $uiDefinition instanceof ListingDefinition && $uiDefinition->isSelectable() ? ['ids'] : [];
+        $this->getState()->completeBookmark($columns, $leadingColumns, $uiDefinition?->getDefaultSorting());
         $stateData = $this->getState()->toArray();
-        if (empty($stateData['activeColumns'])) {
-            $columnsData = [];
-            foreach ($columns as $column) {
-                $columnsData[$column->getCode()] = ['visible' => (int)$column->isVisible()];
-            }
-
-            $this->getState()->saveBookmarkData(['columns' => $columnsData]);
-        }
 
         $stateData['activeColumns'] = $this->getActiveColumns();
 

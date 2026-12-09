@@ -2,6 +2,7 @@
 
 namespace Loki\AdminComponents\UiComponent;
 
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -32,6 +33,7 @@ class ListingDefinitionReader
     public function __construct(
         private readonly ObjectManagerInterface $objectManager,
         private readonly OptionsNormalizer $optionsNormalizer,
+        private readonly AuthorizationInterface $authorization,
     ) {
     }
 
@@ -109,6 +111,8 @@ class ListingDefinitionReader
             }
         });
 
+        $columns = $this->rankColumns($columns);
+
         foreach ($filterComponents as $filterComponent) {
             $filters = array_merge($filters, $this->readFilters($filterComponent, array_keys($columns)));
         }
@@ -144,6 +148,27 @@ class ListingDefinitionReader
         );
     }
 
+    /**
+     * Positions columns like the core grid: first the columns with a sort order (by sort order), then the other
+     * columns in the order of the listing
+     */
+    private function rankColumns(array $columns): array
+    {
+        $ranked = array_values($columns);
+        usort($ranked, function (array $a, array $b) {
+            $aOrder = $a['sort_order'] ?? PHP_INT_MAX;
+            $bOrder = $b['sort_order'] ?? PHP_INT_MAX;
+            return [$aOrder, $a['position']] <=> [$bOrder, $b['position']];
+        });
+
+        foreach ($ranked as $rank => $column) {
+            $columns[$column['code']]['position'] = $rank;
+            unset($columns[$column['code']]['sort_order']);
+        }
+
+        return $columns;
+    }
+
     private function readColumn(UiComponentInterface $column, int $index): array
     {
         $config = (array)$column->getData('config');
@@ -167,8 +192,9 @@ class ListingDefinitionReader
             'code' => $column->getName(),
             'label' => (string)($config['label'] ?? $column->getName()),
             'visible' => !isset($config['visible']) || (bool)$config['visible'],
-            'position' => isset($config['sortOrder']) && is_numeric($config['sortOrder'])
-                ? (int)$config['sortOrder'] : $index,
+            'position' => $index,
+            'sort_order' => isset($config['sortOrder']) && is_numeric($config['sortOrder'])
+                ? (int)$config['sortOrder'] : null,
             'sortable' => !isset($config['sortable']) || (bool)$config['sortable'],
             'data_type' => $dataType,
             'js_component' => $jsComponent,
@@ -304,6 +330,11 @@ class ListingDefinitionReader
             }
 
             if (!is_array($button) || empty($button['label'])) {
+                continue;
+            }
+
+            $aclResource = $button['aclResource'] ?? '';
+            if (is_string($aclResource) && $aclResource !== '' && !$this->authorization->isAllowed($aclResource)) {
                 continue;
             }
 
