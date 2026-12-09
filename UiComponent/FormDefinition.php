@@ -8,7 +8,7 @@ namespace Loki\AdminComponents\UiComponent;
 class FormDefinition
 {
     /**
-     * @param array<string, array{code: string, label: string, sort_order: int, visible: bool}> $fieldsets
+     * @param array<string, array{code: string, label: string, sort_order: int, visible: bool, collapsible: bool, opened: bool}> $fieldsets
      * @param array<string, array> $fields Field data (code, path, post_name, label, field_type, ...) by field code
      * @param array<string, array> $buttons Buttons (label, class, sort_order, on_click, actions, options) by name
      */

@@ -12,12 +12,19 @@ class FieldsetFactory
     ) {
     }
 
-    public function create(string $code, string $label = '', array $fields = []): Fieldset
-    {
+    public function create(
+        string $code,
+        string $label = '',
+        array $fields = [],
+        bool $collapsible = false,
+        bool $opened = true,
+    ): Fieldset {
         return $this->objectManager->create(Fieldset::class, [
             'code' => $code,
             'label' => $label,
             'fields' => $fields,
+            'collapsible' => $collapsible,
+            'opened' => $opened,
         ]);
     }
 }

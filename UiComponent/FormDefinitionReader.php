@@ -79,6 +79,7 @@ class FormDefinitionReader
                     'sort_order' => (int)($config['sortOrder'] ?? count($fieldsets) * 10),
                     'visible' => !isset($config['visible']) || (bool)$config['visible'],
                     'collapsible' => !empty($config['collapsible']),
+                    'opened' => empty($config['collapsible']) || !empty($config['opened']),
                 ];
                 $this->walk($child, $childScope, $code, $fieldsets, $fields);
                 continue;
@@ -137,10 +138,6 @@ class FormDefinitionReader
         if (in_array($formElement, ['select', 'multiselect'], true)) {
             $data['options'] = $this->optionsNormalizer->normalize($config['options'] ?? []);
             $data['empty_option'] = !empty($config['caption']) ? (string)$config['caption'] : '';
-        }
-
-        if ($formElement === 'wysiwyg' && !empty($config['wysiwygConfigData']['is_pagebuilder_enabled'])) {
-            $data['field_type'] = 'pagebuilder';
         }
 
         return $data;

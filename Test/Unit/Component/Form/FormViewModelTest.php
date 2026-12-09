@@ -76,6 +76,32 @@ class FormViewModelTest extends TestCase
 
         $this->assertSame([], $data['item']);
         $this->assertSame([], $data['dependentFieldVisibility']);
+        $this->assertEquals((object)[], $data['openFieldsets']);
+    }
+
+    public function testOpenFieldsetsFollowTheCollapsibleState(): void
+    {
+        $viewModel = $this->createPartialMock(FormViewModel::class, ['getFieldsets', 'getIndexUrl']);
+        $repository = $this->createStub(FormRepository::class);
+        $repository->method('getPrimaryKey')->willReturn('entity_id');
+        $component = $this->createStub(ComponentInterface::class);
+        $component->method('getRepository')->willReturn($repository);
+        $block = (new \ReflectionClass(Template::class))->newInstanceWithoutConstructor();
+        $viewModel->setComponent($component);
+        $viewModel->setBlock($block);
+        $viewModel->expects($this->once())->method('getFieldsets')->willReturn([
+            'base' => new Fieldset('base', 'Base', [new Field(null, ['code' => 'name'])]),
+            'closed' => new Fieldset('closed', 'Closed', [], true, false),
+            'opened' => new Fieldset('opened', 'Opened', [], true, true),
+        ]);
+        $resolver = $this->createStub(ItemResolver::class);
+        $resolver->method('resolve')->willReturn(new DataObject(['name' => 'Foo']));
+        (new \ReflectionProperty(FormViewModel::class, 'itemResolver'))->setValue($viewModel, $resolver);
+
+        $this->assertEquals(
+            (object)['base' => true, 'closed' => false, 'opened' => true],
+            $viewModel->getJsData()['openFieldsets']
+        );
     }
 
     public function testSwitchFieldValuesAreConvertedToBooleans(): void

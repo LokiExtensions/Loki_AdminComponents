@@ -49,7 +49,12 @@ class UiComponentFieldsetsResolver implements FieldsetsResolverInterface
                 continue;
             }
 
-            $fieldsetObjects[$code] = $this->fieldsetFactory->create($code, $uiFieldset['label']);
+            $fieldsetObjects[$code] = $this->fieldsetFactory->create(
+                $code,
+                $uiFieldset['label'],
+                collapsible: $uiFieldset['collapsible'] && $uiFieldset['label'] !== '',
+                opened: $uiFieldset['opened'],
+            );
         }
 
         $uiFields = $definition->getFields();

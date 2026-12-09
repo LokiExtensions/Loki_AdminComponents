@@ -13,6 +13,34 @@ use Magento\Framework\View\Element\Template;
         aclResource: '',
         showOtherActions: false,
         indexUrl: '',
+        openFieldsets: {},
+        getFieldsetCode() {
+            const fieldset = this.$el.closest('[data-fieldset]');
+            return fieldset ? fieldset.getAttribute('data-fieldset') : '';
+        },
+        isFieldsetOpen() {
+            const code = this.getFieldsetCode();
+            return this.openFieldsets[code] !== false;
+        },
+        toggleFieldset() {
+            const code = this.getFieldsetCode();
+            this.openFieldsets[code] = this.openFieldsets[code] === false;
+        },
+        fieldsetClass() {
+            return this.isFieldsetOpen() ? '_show' : '';
+        },
+        openInvalidFieldsets() {
+            this.$root.querySelectorAll('[data-fieldset] input, [data-fieldset] select, [data-fieldset] textarea').forEach(field => {
+                if (field.checkValidity()) {
+                    return;
+                }
+
+                const fieldset = field.closest('[data-fieldset]');
+                if (fieldset) {
+                    this.openFieldsets[fieldset.getAttribute('data-fieldset')] = true;
+                }
+            });
+        },
         submit(data) {
             this.post({...data, aclResource: this.aclResource});
         },
@@ -26,9 +54,10 @@ use Magento\Framework\View\Element\Template;
             window.location.href = this.$el.getAttribute('data-url');
         },
         validateRequired() {
+            this.openInvalidFieldsets();
+            const isInCollapsedFieldset = field => field.closest('[x-show="isFieldsetOpen"]') !== null;
             const fields = Array.from(this.$root.querySelectorAll('input[required], select[required], textarea[required]'))
-                .filter(field => field.getClientRects().length > 0);
-
+                .filter(field => field.getClientRects().length > 0 || isInCollapsedFieldset(field));
             fields.forEach(field => {
                 const propertyName = field.getAttribute('data-name');
                 const propertyValue = this.item[propertyName];
@@ -37,13 +66,11 @@ use Magento\Framework\View\Element\Template;
                     this.setValue({target: field});
                 }
             });
-
             const invalidField = fields.find(field => !field.checkValidity());
             if (invalidField) {
-                invalidField.reportValidity();
+                this.$nextTick(() => invalidField.reportValidity());
                 return false;
             }
-
             return true;
         },
         saveAndContinueAction() {

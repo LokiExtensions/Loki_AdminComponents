@@ -13,6 +13,8 @@ use Loki\AdminComponents\Ui\Button\ButtonsResolver\DefaultFormButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\DefaultGridButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\ProviderButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\UiComponentButtonsResolver;
+use Loki\AdminComponents\Ui\Button\ButtonsResolver\UiFormButtonsResolver;
+use Loki\AdminComponents\Form\Fieldset\FieldsetsResolver\UiComponentFieldsetsResolver;
 use Magento\Framework\App\ObjectManager;
 use Magento\TestFramework\Fixture\AppArea;
 use PHPUnit\Framework\TestCase;
@@ -26,10 +28,11 @@ class DiConfigurationTest extends TestCase
         $buttonsResolver = ObjectManager::getInstance()->create(ButtonsResolver::class);
         $resolvers = $this->getPrivateProperty($buttonsResolver, 'buttonsResolvers');
 
-        $this->assertSame(['provider', 'block', 'ui_component', 'default_grid', 'default_form', 'acl'], array_keys($resolvers));
+        $this->assertSame(['provider', 'block', 'ui_component', 'ui_form', 'default_grid', 'default_form', 'acl'], array_keys($resolvers));
         $this->assertInstanceOf(ProviderButtonsResolver::class, $resolvers['provider']);
         $this->assertInstanceOf(BlockButtonsResolver::class, $resolvers['block']);
         $this->assertInstanceOf(UiComponentButtonsResolver::class, $resolvers['ui_component']);
+        $this->assertInstanceOf(UiFormButtonsResolver::class, $resolvers['ui_form']);
         $this->assertInstanceOf(DefaultGridButtonsResolver::class, $resolvers['default_grid']);
         $this->assertInstanceOf(DefaultFormButtonsResolver::class, $resolvers['default_form']);
         $this->assertInstanceOf(AclButtonsResolver::class, $resolvers['acl']);
@@ -40,8 +43,9 @@ class DiConfigurationTest extends TestCase
         $fieldsetsResolver = ObjectManager::getInstance()->create(FieldsetsResolver::class);
         $resolvers = $this->getPrivateProperty($fieldsetsResolver, 'fieldsetsResolvers');
 
-        $this->assertSame(['provider'], array_keys($resolvers));
+        $this->assertSame(['provider', 'ui_component'], array_keys($resolvers));
         $this->assertInstanceOf(ProviderFieldsetsResolver::class, $resolvers['provider']);
+        $this->assertInstanceOf(UiComponentFieldsetsResolver::class, $resolvers['ui_component']);
 
         $resolverClasses = array_map(fn (object $resolver) => get_class($resolver), $resolvers);
         $this->assertSame(array_unique($resolverClasses), $resolverClasses);

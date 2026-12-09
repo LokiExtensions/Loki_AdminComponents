@@ -10,8 +10,20 @@ class Fieldset
     public function __construct(
         private string $code,
         private string $label = '',
-        private array $fields = []
+        private array $fields = [],
+        private bool $collapsible = false,
+        private bool $opened = true,
     ) {
+    }
+
+    public function isCollapsible(): bool
+    {
+        return $this->collapsible;
+    }
+
+    public function isOpened(): bool
+    {
+        return false === $this->collapsible || $this->opened;
     }
 
     public function getCode(): string

@@ -27,6 +27,10 @@ class FormDefinitionReaderTest extends AbstractBackendController
         $fieldsets = $definition->getFieldsets();
         $this->assertSame('Content', $fieldsets['content']['label']);
         $this->assertSame('Search Engine Optimization', $fieldsets['search_engine_optimisation']['label']);
+        $this->assertTrue($fieldsets['content']['collapsible']);
+        $this->assertFalse($fieldsets['content']['opened']);
+        $this->assertFalse($fieldsets['general']['collapsible']);
+        $this->assertTrue($fieldsets['general']['opened']);
 
         $fields = $definition->getFields();
         $this->assertFalse($fields['page_id']['visible']);
@@ -42,6 +46,7 @@ class FormDefinitionReaderTest extends AbstractBackendController
         $this->assertSame('select', $fields['page_layout']['field_type']);
         $this->assertNotEmpty($fields['page_layout']['options']);
         $this->assertSame('textarea', $fields['meta_keywords']['field_type']);
+        $this->assertSame('editor', $fields['content']['field_type']);
         $this->assertSame('date', $fields['custom_theme_from']['field_type']);
         $this->assertSame('layout_update_selected', $fields['layout_update_selected']['path']);
 

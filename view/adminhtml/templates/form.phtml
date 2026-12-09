@@ -39,16 +39,28 @@ if (!isset($viewModel)) {
                     <h1><?= $escaper->escapeHtml($block->getLabel()) ?></h1>
 
                     <?php foreach ($viewModel->getFieldsets() as $fieldset): ?>
-                    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', '@todo')) ?>">
+                    <?php $collapsible = $fieldset->isCollapsible(); ?>
+                    <div class="<?= $escaper->escapeHtml($css($collapsible ? 'admin__collapsible-block-wrapper' : '', '@todo')) ?>"
+                         data-fieldset="<?= $escaper->escapeHtmlAttr($fieldset->getCode()) ?>"
+                         <?php if ($collapsible): ?>:class="fieldsetClass"<?php endif; ?>>
                         <?php if ($fieldset->hasLabel()): ?>
-                        <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', '@todo')) ?>">
+                        <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', '@todo')) ?>"
+                            <?php if ($collapsible): ?>
+                             tabindex="0"
+                             role="button"
+                             :aria-expanded="isFieldsetOpen"
+                             @click="toggleFieldset"
+                             @keydown.enter.prevent="toggleFieldset"
+                            <?php endif; ?>>
                             <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', '@todo')) ?>">
-                                <?= $escaper->escapeHtml($fieldset->getLabel()) ?>
+                                <span><?= $escaper->escapeHtml($fieldset->getLabel()) ?></span>
                             </strong>
                         </div>
                         <?php endif; ?>
 
                         <?php if ($fieldset->hasFields()): ?>
+                        <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', '@todo')) ?>"
+                             <?php if ($collapsible): ?>x-show="isFieldsetOpen"<?php endif; ?>>
                         <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', '@todo')) ?>">
                             <?php foreach ($fieldset->getFields() as $field) : ?>
                                 <?php if (false === $field->isVisible()) continue; ?>
@@ -59,6 +71,7 @@ if (!isset($viewModel)) {
                                 ); ?>
                             <?php endforeach; ?>
                         </fieldset>
+                        </div>
                         <?php endif; ?>
                     </div>
                     <?php endforeach; ?>

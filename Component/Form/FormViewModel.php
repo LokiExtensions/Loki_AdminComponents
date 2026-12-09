@@ -50,6 +50,20 @@ class FormViewModel extends ComponentViewModel
         return 'LokiAdminFormComponent';
     }
 
+    /**
+     * @param Fieldset[] $fieldsets
+     * @return object Open state by fieldset code
+     */
+    private function getOpenFieldsets(array $fieldsets): object
+    {
+        $openFieldsets = [];
+        foreach ($fieldsets as $code => $fieldset) {
+            $openFieldsets[(string)$code] = $fieldset->isOpened();
+        }
+
+        return (object)$openFieldsets;
+    }
+
     public function isUiForm(): bool
     {
         return (string)$this->getBlock()->getData('ui_component') !== '';
@@ -99,10 +113,11 @@ class FormViewModel extends ComponentViewModel
         );
 
         if (false === $item instanceof DataObject) {
-            return ['item' => [], 'dependentFieldVisibility' => []];
+            return ['item' => [], 'dependentFieldVisibility' => [], 'openFieldsets' => (object)[]];
         }
 
-        $fields = $this->getFields();
+        $fieldsets = $this->getFieldsets();
+        $fields = $this->getFieldsFromFieldsets($fieldsets);
         $itemData = array_intersect_key($item->getData(), array_flip($this->getItemDataKeys($fields)));
         $dependentFieldVisibility = [];
         foreach ($fields as $code => $field) {
@@ -116,7 +131,11 @@ class FormViewModel extends ComponentViewModel
             }
         }
 
-        return ['item' => $itemData, 'dependentFieldVisibility' => $dependentFieldVisibility];
+        return [
+            'item' => $itemData,
+            'dependentFieldVisibility' => $dependentFieldVisibility,
+            'openFieldsets' => $this->getOpenFieldsets($fieldsets),
+        ];
     }
 
     /**
@@ -183,8 +202,17 @@ class FormViewModel extends ComponentViewModel
      */
     public function getFields(): array
     {
+        return $this->getFieldsFromFieldsets($this->getFieldsets());
+    }
+
+    /**
+     * @param Fieldset[] $fieldsets
+     * @return Field[]
+     */
+    private function getFieldsFromFieldsets(array $fieldsets): array
+    {
         $fields = [];
-        foreach ($this->getFieldsets() as $fieldset) {
+        foreach ($fieldsets as $fieldset) {
             foreach ($fieldset->getFields() as $field) {
                 $fields[$field->getCode()] = $field;
             }
