@@ -27,6 +27,7 @@
     "require-dev": {
         "giorgiosironi/eris": "^1.0",
         "loki/magento2-functional-tests": "@dev",
+        "magento/module-user": "^101.0",
         "phpunit/phpunit": "^10.5",
         "yireo/magento2-integration-test-helper": "~0.0"
     },
