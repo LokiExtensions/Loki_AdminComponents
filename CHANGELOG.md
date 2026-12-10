@@ -6,6 +6,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 10 December 2026
+### Added
+- Grids can render a core UI component listing (e.g. cms_page_listing) via the block argument `ui_component`: items, columns, filters, mass actions, export and inline editing are read from the listing, and the grid state (search, filters, sorting, paging, columns, saved views) is shared with the core grid through its bookmarks.
+- UI component grids show the listing's toolbar buttons, follow its selections column, keyword search and export options, and support embedded listings (`ui_component_params`), AJAX row actions, row-action overrides (`ui_row_actions`), extra buttons (`ui_buttons`), grouped mass actions and inline editing of select columns.
+- Forms can render a core UI component form (e.g. cms_page_form) via the block argument `ui_component`, with fieldsets, fields, options, defaults, required fields, notices and data provider values; save and delete buttons behave like the core buttons, and core routes and redirects can be mapped to Loki routes via `UiUrlRewriter`.
+- UI component forms support collapsible fieldsets, wysiwyg fields, tabs layouts, multiline fields, selects that depend on another field (new `dependent_select` field type), AJAX saving with messages, switches with value maps and core button adapter actions (as needed by the customer and customer address forms).
+- UI component forms support the product form: modal fieldsets, data-provider submit URLs, hiding unsupported parts (`ui_excluded_fieldsets`, `ui_excluded_fields`) and keeping provider data without fields (categories, tier prices, images) when saving.
+- Documentation for grids and forms driven by core UI components.
+
+### Fixed
+- Row checkboxes were invisible in the admin theme; they now render like the core multiselect column and the header checkbox toggles select all.
+- Searching a grid now works with the Enter key and the search button.
+- The input to save a grid view is shown again.
+- Loading the same UI component listing twice in one request no longer fails.
+- Core controllers (like the sales export) now get a complete grid state with all column visibilities and positions; buttons with an ACL resource are only shown to admins with that permission.
+- Listings with their own mass action class (like product_listing) are supported, prepared cells no longer render a formatted price as 0, and list values are no longer shown as "array".
+- PHP 8.6 compatibility for `trim()` calls.
+- The Extension Checker no longer misreads a named `namespace` argument as a namespace declaration.
+
 ## [1.2.1] - 03 December 2026
 ### Fixed
 - Required fields hidden by a form condition no longer block saving; they are still required when visible.
