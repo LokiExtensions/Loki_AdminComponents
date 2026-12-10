@@ -5,7 +5,7 @@ namespace Loki\AdminComponents\Test\Integration\UiComponent;
 use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\ProviderHandler\UiComponentHandler;
 use Loki\AdminComponents\UiComponent\UiComponentProvider;
-use Magento\Cms\Test\Fixture\Page as PageFixture;
+use Loki\AdminComponents\Test\Fixture\CmsPage as PageFixture;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;

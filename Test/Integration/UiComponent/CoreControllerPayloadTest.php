@@ -6,7 +6,7 @@ use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\UiComponent\ListingDefinitionProvider;
 use Loki\AdminComponents\UiComponent\MuiParamsBuilder;
 use Magento\Cms\Api\PageRepositoryInterface;
-use Magento\Cms\Test\Fixture\Page as PageFixture;
+use Loki\AdminComponents\Test\Fixture\CmsPage as PageFixture;
 use Magento\Customer\Test\Fixture\Customer as CustomerFixture;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Request\Http as HttpRequest;

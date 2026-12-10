@@ -6,7 +6,7 @@ use Loki\AdminComponents\UiComponent\FormDefinitionProvider;
 use Loki\AdminComponents\UiComponent\ListingLoader;
 use Magento\Catalog\Controller\Adminhtml\Product\Builder as ProductBuilder;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
-use Magento\Cms\Test\Fixture\Page as PageFixture;
+use Loki\AdminComponents\Test\Fixture\CmsPage as PageFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Fixture\DbIsolation;

@@ -4,7 +4,7 @@ namespace Loki\AdminComponents\Test\Integration\UiComponent;
 
 use Loki\AdminComponents\UiComponent\UiUrlRewriter;
 use Magento\Cms\Api\PageRepositoryInterface;
-use Magento\Cms\Test\Fixture\Page as PageFixture;
+use Loki\AdminComponents\Test\Fixture\CmsPage as PageFixture;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
