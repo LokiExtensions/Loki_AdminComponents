@@ -22,7 +22,7 @@ class DateFormatter implements ArgumentInterface
 
     public function format(string $value, string $pattern = ''): string
     {
-        $value = trim($value);
+        $value = trim($value, " \n\r\t\v\x00");
         if ($value === '' || str_starts_with($value, '0000-00-00')) {
             return '';
         }

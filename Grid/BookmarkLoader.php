@@ -162,7 +162,7 @@ class BookmarkLoader
      */
     public function saveView(string $namespace, string $label, ?string $identifier = null): string
     {
-        $label = trim($label);
+        $label = trim($label, " \n\r\t\v\x00");
         if ($label === '') {
             throw new \InvalidArgumentException('A view requires a label');
         }

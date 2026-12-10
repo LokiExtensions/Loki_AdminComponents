@@ -196,7 +196,7 @@ class FormDefinitionReader
             $options = $this->optionsNormalizer->normalize($config['options'] ?? []);
             $emptyOption = !empty($config['caption']) ? (string)$config['caption'] : '';
             if ($formElement === 'select' && isset($options[0]) && $options[0]['value'] === '') {
-                $emptyOption = trim($options[0]['label']) !== '' ? $options[0]['label'] : ' ';
+                $emptyOption = trim($options[0]['label'], " \n\r\t\v\x00") !== '' ? $options[0]['label'] : ' ';
                 array_shift($options);
             }
 
