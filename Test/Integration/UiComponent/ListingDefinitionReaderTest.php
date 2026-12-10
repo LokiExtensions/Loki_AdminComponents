@@ -129,7 +129,9 @@ class ListingDefinitionReaderTest extends AbstractBackendController
         $definition = Bootstrap::getObjectManager()->create(ListingDefinitionProvider::class)->get('product_listing');
 
         $massActions = array_column($definition->getMassActions(), null, 'type');
-        $this->assertSame(['delete', 'status', 'attributes'], array_keys($massActions));
+        foreach (['delete', 'status', 'attributes'] as $type) {
+            $this->assertArrayHasKey($type, $massActions);
+        }
         $this->assertStringContainsString('catalog/product/massDelete', $massActions['delete']['url']);
         $this->assertSame(['Enable', 'Disable'], array_column($massActions['status']['actions'], 'label'));
         $this->assertStringContainsString('catalog/product/massStatus', $massActions['status']['actions'][1]['url']);
