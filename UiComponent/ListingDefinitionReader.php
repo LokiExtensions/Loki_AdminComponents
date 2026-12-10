@@ -133,7 +133,7 @@ class ListingDefinitionReader
         $dataProviderConfig = (array)$dataProvider->getConfigData();
 
         return new ListingDefinition(
-            namespace: (string)$listing->getName(),
+            (string)$listing->getName(),
             primaryFieldName: (string)$dataProvider->getPrimaryFieldName(),
             aclResource: (string)($dataProviderConfig['aclResource'] ?? ''),
             columns: $columns,

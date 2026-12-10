@@ -52,7 +52,7 @@ class FormDefinitionReader
         $dataProviderConfig = (array)$dataProvider->getConfigData();
 
         return new FormDefinition(
-            namespace: (string)$form->getName(),
+            (string)$form->getName(),
             primaryFieldName: (string)$dataProvider->getPrimaryFieldName(),
             requestFieldName: (string)$dataProvider->getRequestFieldName(),
             submitUrl: $this->getSubmitUrl($dataProviderConfig, $dataProvider),
