@@ -14,17 +14,10 @@ class RemoveFilterAction implements ActionInterface
 
     public function execute(GridRepository $gridRepository, array $value): void
     {
-        if (!isset($value['removeFilter'])) {
+        if (!isset($value['removeFilter']) || !is_string($value['removeFilter'])) {
             return;
         }
 
-        $state = $this->stateManager->get($gridRepository->getNamespace());
-        $currentFilters = $state->getFilters();
-
-        if (isset($currentFilters[$value['removeFilter']])) {
-            unset($currentFilters[$value['removeFilter']]);
-        }
-
-        $state->setFilters($currentFilters);
+        $this->stateManager->get($gridRepository->getNamespace())->removeFilter($value['removeFilter']);
     }
 }
