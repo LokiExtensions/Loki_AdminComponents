@@ -53,9 +53,9 @@ class ActionAuthorizationTest extends TestCase
         $this->assertTrue($authorization->isAllowed($block, 'save'));
     }
 
-    public function testWriteActionsFallBackToBlockAclResource(): void
+    public function testViewingPermissionAloneDoesNotAuthorizeWrites(): void
     {
-        $authorization = $this->getAuthorization(['Vendor_Module::view' => false]);
+        $authorization = $this->getAuthorization(['Vendor_Module::view' => true]);
         $block = $this->getBlock(['acl_resource' => 'Vendor_Module::view']);
 
         foreach (['save', 'duplicate', 'inline_edit', 'delete'] as $action) {
@@ -65,16 +65,18 @@ class ActionAuthorizationTest extends TestCase
         $this->assertTrue($authorization->isAllowed($block, 'search'));
     }
 
-    public function testActionSpecificAclResourceWinsOverBlockAclResource(): void
+    public function testDeletePermissionAloneDoesNotAuthorizeSaveActions(): void
     {
-        $authorization = $this->getAuthorization(['Vendor_Module::view' => true, 'Vendor_Module::delete' => false]);
+        $authorization = $this->getAuthorization(['Vendor_Module::view' => true, 'Vendor_Module::delete' => true]);
         $block = $this->getBlock([
             'acl_resource' => 'Vendor_Module::view',
             'delete_acl_resource' => 'Vendor_Module::delete',
         ]);
 
-        $this->assertFalse($authorization->isAllowed($block, 'delete'));
-        $this->assertTrue($authorization->isAllowed($block, 'save'));
+        $this->assertTrue($authorization->isAllowed($block, 'delete'));
+        foreach (['save', 'duplicate', 'inline_edit'] as $action) {
+            $this->assertFalse($authorization->isAllowed($block, $action), $action);
+        }
     }
 
     public function testButtonsFollowTheirAction(): void
