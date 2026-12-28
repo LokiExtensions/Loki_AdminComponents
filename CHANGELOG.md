@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 28 December 2026
+### Changed
+- Built-in save, duplicate and inline edit now require `save_acl_resource`; delete requires `delete_acl_resource`. Integrations that set only `acl_resource` must configure the relevant write permissions.
+
+### Fixed
+- Removing a grid filter now also removes it from the saved bookmark, so it no longer returns when the grid reloads.
+- Admin forms backed by Magento UI components now enforce the data provider’s declared read permission in addition to the block permission.
+- Opening a grid no longer writes bookmark defaults or paging preferences, and provider errors no longer clear saved search. The first export still gets a complete bookmark.
+
 ## [1.3.0] - 10 December 2026
 ### Added
 - Grids can render a core UI component listing (e.g. cms_page_listing) via the block argument `ui_component`: items, columns, filters, mass actions, export and inline editing are read from the listing, and the grid state (search, filters, sorting, paging, columns, saved views) is shared with the core grid through its bookmarks.
