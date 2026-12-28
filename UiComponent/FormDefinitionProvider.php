@@ -63,7 +63,8 @@ class FormDefinitionProvider
     {
         $data = (array)$this->componentLoader->runInRoute(
             $routeBase,
-            fn () => $this->getForm($namespace, $routeBase)->getContext()->getDataProvider()->getData()
+            fn () => $this->formDefinitionReader->getAuthorizedDataProvider($this->getForm($namespace, $routeBase))
+                ->getData()
         );
 
         if ($identifier !== null && $identifier !== '' && isset($data[$identifier]) && is_array($data[$identifier])) {

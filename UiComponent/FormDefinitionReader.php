@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\UiComponent;
 
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderInterface;
 use Magento\Framework\View\Element\UiComponent\DataProvider\DataProviderInterface;
@@ -41,15 +42,15 @@ class FormDefinitionReader
 
     public function read(UiComponentInterface $form): FormDefinition
     {
+        $dataProvider = $this->getAuthorizedDataProvider($form);
+        $dataProviderConfig = (array)$dataProvider->getConfigData();
+
         $fieldsets = [];
         $fields = [];
         $layout = $form->getData('layout');
         $isTabsLayout = is_array($layout) && ($layout['type'] ?? '') === 'tabs';
         $this->walk($form, '', 'base', $fieldsets, $fields, $isTabsLayout);
         $fields = $this->prepareDependentFields($fields);
-
-        $dataProvider = $form->getContext()->getDataProvider();
-        $dataProviderConfig = (array)$dataProvider->getConfigData();
 
         return new FormDefinition(
             (string)$form->getName(),
@@ -63,6 +64,17 @@ class FormDefinitionReader
             ajaxSave: !empty(((array)$form->getData('config'))['ajaxSave']),
             deleteConfirmationMessage: (string)(((array)$form->getData('config'))['deleteConfirmationMessage'] ?? ''),
         );
+    }
+
+    public function getAuthorizedDataProvider(UiComponentInterface $form): DataProviderInterface
+    {
+        $dataProvider = $form->getContext()->getDataProvider();
+        $aclResource = (string)($dataProvider->getConfigData()['aclResource'] ?? '');
+        if ($aclResource !== '' && !$this->authorization->isAllowed($aclResource)) {
+            throw new AuthorizationException(__('You are not authorized to access this form.'));
+        }
+
+        return $dataProvider;
     }
 
     private function walk(
