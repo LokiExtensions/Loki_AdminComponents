@@ -4,7 +4,9 @@ namespace Loki\AdminComponents\Test\Unit\ProviderHandler;
 
 use Loki\AdminComponents\Grid\Column\Column;
 use Loki\AdminComponents\Grid\Column\ColumnFactory;
+use Loki\AdminComponents\Grid\BookmarkLoader;
 use Loki\AdminComponents\Grid\State as GridState;
+use Loki\AdminComponents\Test\Unit\Stub\ReadOnlyGridState;
 use Loki\AdminComponents\ProviderHandler\UiComponentHandler;
 use Loki\AdminComponents\UiComponent\ListingDefinition;
 use Loki\AdminComponents\UiComponent\ListingDefinitionProvider;
@@ -23,6 +25,8 @@ use Psr\Log\LoggerInterface;
 
 class UiComponentHandlerTest extends TestCase
 {
+    use ReadOnlyGridState;
+
     public function testMatchesOnlyUiComponentProviders(): void
     {
         $handler = $this->getHandler();
@@ -76,8 +80,9 @@ class UiComponentHandlerTest extends TestCase
         $listingLoader = $this->createStub(ListingLoader::class);
         $listingLoader->method('load')->willThrowException(new \RuntimeException('Broken filter'));
 
-        $gridState = $this->createMock(GridState::class);
-        $gridState->expects($this->once())->method('reset');
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->expects($this->never())->method('saveBookmarkData');
+        $gridState = $this->createReadOnlyGridState($bookmarkLoader, ['ns.search' => 'example']);
 
         $messageManager = $this->createMock(ManagerInterface::class);
         $messageManager->expects($this->once())->method('addErrorMessage');
@@ -88,6 +93,7 @@ class UiComponentHandlerTest extends TestCase
         );
 
         $this->assertSame([], $items);
+        $this->assertSame('', $gridState->getSearch());
     }
 
     public function testColumnsAndPrimaryKeyComeFromTheListingDefinition(): void

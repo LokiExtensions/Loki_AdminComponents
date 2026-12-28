@@ -56,7 +56,7 @@ class RepositoryHandler implements ProviderHandlerInterface
             $searchResults = $provider->getList($this->buildSearchCriteria($provider, $gridState));
             $gridState->setTotalItems($searchResults->getTotalCount());
         } catch (Exception $e) {
-            $gridState->reset();
+            $gridState->resetTransientState();
             $this->messageManager->addErrorMessage($e->getMessage());
             return [];
         }

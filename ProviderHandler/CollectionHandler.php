@@ -111,7 +111,7 @@ class CollectionHandler implements ProviderHandlerInterface
             return $provider->getItems();
         } catch (Throwable $exception) {
             $this->logger->error($exception);
-            $gridState->reset();
+            $gridState->resetTransientState();
             $this->messageManager->addErrorMessage(
                 __('The items could not be loaded, so the search and filters have been reset.')
             );

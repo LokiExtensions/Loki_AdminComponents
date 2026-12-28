@@ -2,8 +2,10 @@
 
 namespace Loki\AdminComponents\Test\Unit\ProviderHandler;
 
+use Loki\AdminComponents\Grid\BookmarkLoader;
 use Loki\AdminComponents\Grid\State as GridState;
 use Loki\AdminComponents\ProviderHandler\RepositoryHandler;
+use Loki\AdminComponents\Test\Unit\Stub\ReadOnlyGridState;
 use Magento\Framework\Api\FilterBuilder;
 use Magento\Framework\Api\FilterFactory;
 use Magento\Framework\Api\Search\FilterGroupBuilder;
@@ -21,6 +23,8 @@ use PHPUnit\Framework\TestCase;
 
 class RepositoryHandlerSortTest extends TestCase
 {
+    use ReadOnlyGridState;
+
     private ?array $sortOrders = null;
 
     public function testExplicitSortIsUsed(): void
@@ -63,6 +67,37 @@ class RepositoryHandlerSortTest extends TestCase
         $this->getItems(new \RuntimeException('Cannot instantiate interface'), '', SortOrder::SORT_DESC);
 
         $this->assertNull($this->sortOrders);
+    }
+
+    public function testFailingRepositoryResetsTransientStateWithoutSavingBookmarks(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->expects($this->never())->method('saveBookmarkData');
+        $gridState = $this->createReadOnlyGridState($bookmarkLoader);
+
+        $builder = $this->createStub(SearchCriteriaBuilder::class);
+        $builder->method('create')->willReturn(new SearchCriteria());
+        $messageManager = $this->createMock(MessageManager::class);
+        $messageManager->expects($this->once())->method('addErrorMessage')->with('Repository unavailable');
+        $handler = new RepositoryHandler(
+            $this->createStub(FilterFactory::class),
+            $this->createStub(FilterBuilder::class),
+            $this->createStub(FilterGroupBuilder::class),
+            $builder,
+            $this->createStub(SortOrderFactory::class),
+            $this->createStub(ObjectManagerInterface::class),
+            $messageManager,
+            $this->createStub(DbHelper::class),
+        );
+        $provider = new class {
+            public function getList(SearchCriteria $criteria): never
+            {
+                throw new \RuntimeException('Repository unavailable');
+            }
+        };
+
+        $this->assertSame([], $handler->getItems($provider, $gridState));
+        $this->assertSame('[]', $gridState->get('filters'));
     }
 
     private function assertSortOrder(string $field, string $direction): void

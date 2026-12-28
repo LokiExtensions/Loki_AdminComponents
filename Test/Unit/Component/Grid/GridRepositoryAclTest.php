@@ -5,14 +5,20 @@ namespace Loki\AdminComponents\Test\Unit\Component\Grid;
 use Loki\AdminComponents\Acl\ActionAuthorization;
 use Loki\AdminComponents\Acl\ReadAuthorization;
 use Loki\AdminComponents\Component\Grid\GridRepository;
+use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Loki\AdminComponents\Grid\Action\ActionInterface;
 use Loki\AdminComponents\Grid\Action\ActionListing;
+use Loki\AdminComponents\Grid\BookmarkLoader;
+use Loki\AdminComponents\Grid\Column\Column;
 use Loki\AdminComponents\Grid\Filter\StaticFilterMatcher;
+use Loki\AdminComponents\Grid\State;
+use Loki\AdminComponents\Grid\State\FilterStateFactory;
 use Loki\AdminComponents\Grid\StateManager;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerInterface;
 use Loki\AdminComponents\ProviderHandler\ProviderHandlerListing;
 use Loki\Components\Component\ComponentInterface;
 use Loki\Components\Component\ComponentViewModelInterface;
+use Magento\Backend\Model\Session;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
@@ -128,13 +134,44 @@ class GridRepositoryAclTest extends TestCase
             ->saveValue(['inline_edit' => ['identifier' => 1, 'property' => 'name', 'value' => 'x']]);
     }
 
+    public function testFirstExportPersistsServerCalculatedDefaults(): void
+    {
+        $readAuthorization = $this->createStub(ReadAuthorization::class);
+        $readAuthorization->method('isAllowed')->willReturn(true);
+        $block = $this->createStub(Template::class);
+        $repository = $this->getRepository([], true, readAuthorization: $readAuthorization, block: $block);
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([]);
+        $bookmarkLoader->expects($this->once())->method('saveBookmarkData')->with('example', [
+            'columns' => ['name' => ['visible' => true, 'sorting' => false]],
+            'positions' => ['name' => 0],
+        ]);
+        $state = new State(
+            $this->createStub(Session::class),
+            $this->createStub(FilterStateFactory::class),
+            $bookmarkLoader,
+            'example'
+        );
+        $viewModel = $this->createPartialMock(GridViewModel::class, ['getBlock', 'getColumns', 'getState', 'getUiDefinition']);
+        $viewModel->method('getBlock')->willReturn($block);
+        $viewModel->expects($this->once())->method('getColumns')
+            ->willReturn([new Column(['code' => 'name', 'visible' => true])]);
+        $viewModel->method('getState')->willReturn($state);
+        $component = $this->createStub(ComponentInterface::class);
+        $component->method('getViewModel')->willReturn($viewModel);
+        $repository->setComponent($component);
+
+        $repository->saveValue(['prepareExport' => true]);
+    }
+
     private function getRepository(
         array $actions,
         bool $isAllowed,
         ?MessageManagerInterface $messageManager = null,
         ?ProviderHandlerListing $providerHandlerListing = null,
         ?ReadAuthorization $readAuthorization = null,
-        ?ObjectManagerInterface $objectManager = null
+        ?ObjectManagerInterface $objectManager = null,
+        ?Template $block = null
     ): GridRepository
     {
         $authorization = $this->createStub(AuthorizationInterface::class);
@@ -151,8 +188,10 @@ class GridRepositoryAclTest extends TestCase
             new StaticFilterMatcher()
         );
 
-        $block = $this->createPartialMock(Template::class, []);
-        $block->setData('save_acl_resource', 'Vendor_Module::save');
+        if ($block === null) {
+            $block = $this->createPartialMock(Template::class, []);
+            $block->setData('save_acl_resource', 'Vendor_Module::save');
+        }
 
         $viewModel = $this->createStub(ComponentViewModelInterface::class);
         $viewModel->method('getBlock')->willReturn($block);

@@ -2,9 +2,12 @@
 
 namespace Loki\AdminComponents\Test\Unit\ProviderHandler;
 
+use Loki\AdminComponents\Grid\BookmarkLoader;
 use Loki\AdminComponents\Grid\State as GridState;
 use Loki\AdminComponents\ProviderHandler\CollectionHandler;
+use Loki\AdminComponents\Test\Unit\Stub\ReadOnlyGridState;
 use Loki\AdminComponents\Util\AbstractEntityColumnLoader;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\DB\Helper as DbHelper;
 use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
@@ -14,6 +17,8 @@ use Psr\Log\LoggerInterface;
 
 class CollectionHandlerSearchTest extends TestCase
 {
+    use ReadOnlyGridState;
+
     public function testSearchWildcardsAreEscaped(): void
     {
         $gridState = $this->createStub(GridState::class);
@@ -35,13 +40,12 @@ class CollectionHandlerSearchTest extends TestCase
 
     public function testFailingQueryResetsSearchAndFilters(): void
     {
-        $gridState = $this->createMock(GridState::class);
-        $gridState->method('getLimit')->willReturn(20);
-        $gridState->method('getPage')->willReturn(1);
-        $gridState->method('getSearch')->willReturn('foo');
-        $gridState->method('getSearchableFields')->willReturn(['unknown_column']);
-        $gridState->method('getFilters')->willReturn([]);
-        $gridState->expects($this->once())->method('reset');
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->expects($this->never())->method('saveBookmarkData');
+        $gridState = $this->createReadOnlyGridState($bookmarkLoader, [
+            'ns.search' => 'foo',
+            'ns.searchable_fields' => 'unknown_column',
+        ]);
 
         $collection = $this->createStub(AbstractDb::class);
         $collection->method('getSize')->willThrowException(new \RuntimeException('Unknown column'));
@@ -53,6 +57,7 @@ class CollectionHandlerSearchTest extends TestCase
         $logger->expects($this->once())->method('error');
 
         $this->assertSame([], $this->getHandler($messageManager, $logger)->getItems($collection, $gridState));
+        $this->assertSame('', $gridState->getSearch());
     }
 
     private function getHandler(
@@ -62,7 +67,7 @@ class CollectionHandlerSearchTest extends TestCase
         return new CollectionHandler(
             $this->createStub(ObjectManagerInterface::class),
             $this->createStub(AbstractEntityColumnLoader::class),
-            $this->createPartialMock(DbHelper::class, []),
+            new DbHelper($this->createStub(ResourceConnection::class), ''),
             $messageManager ?? $this->createStub(MessageManagerInterface::class),
             $logger ?? $this->createStub(LoggerInterface::class)
         );

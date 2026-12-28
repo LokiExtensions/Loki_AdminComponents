@@ -2,13 +2,17 @@
 
 namespace Loki\AdminComponents\Test\Unit\Grid;
 
+use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Loki\AdminComponents\Grid\BookmarkLoader;
 use Loki\AdminComponents\Grid\Column\Column;
 use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\State\FilterState;
 use Loki\AdminComponents\Grid\State\FilterStateFactory;
+use Loki\Components\Component\ComponentInterface;
+use Loki\Components\Util\JsPropertyResolver;
 use Magento\Backend\Model\Session;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\View\Element\Template;
 use PHPUnit\Framework\TestCase;
 
 class StateBookmarkTest extends TestCase
@@ -120,6 +124,31 @@ class StateBookmarkTest extends TestCase
             ['filters' => null],
             ['filters' => ['applied' => ['placeholder' => true]]],
         ], $savedData);
+    }
+
+    public function testGridJsDataRendersDefaultColumnsWithoutSavingBookmarks(): void
+    {
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn([]);
+        $bookmarkLoader->expects($this->never())->method('saveBookmarkData');
+
+        $resolver = $this->createStub(JsPropertyResolver::class);
+        $resolver->method('getJsPropertiesWithValue')->willReturn(['properties' => [], 'value' => null]);
+        $component = $this->createStub(ComponentInterface::class);
+        $component->method('getJsPropertyResolver')->willReturn($resolver);
+        $viewModel = $this->createPartialMock(GridViewModel::class, [
+            'getState', 'getColumns', 'getUiDefinition', 'getMessages', 'getMessageArea',
+            'getGridFilterStateValues', 'getNewUrl', 'getIndexUrl', 'getCurrentUrl',
+        ]);
+        $viewModel->setComponent($component);
+        $block = $this->createStub(Template::class);
+        $block->method('getNameInLayout')->willReturn('ns');
+        $viewModel->setBlock($block);
+        $viewModel->method('getState')->willReturn($this->getState($bookmarkLoader));
+        $viewModel->expects($this->atLeastOnce())->method('getColumns')
+            ->willReturn([new Column(['code' => 'title', 'visible' => true])]);
+
+        self::assertSame(['title'], $viewModel->getJsData()['activeColumns']);
     }
 
     public function testCompleteBookmarkAddsMissingVisibilitySortingAndPositions(): void

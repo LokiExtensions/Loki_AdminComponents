@@ -47,15 +47,48 @@ use Magento\Framework\View\Element\Template;
             this.$refs.massActionForm.action = url;
             this.$refs.massActionForm.submit();
         },
-        exportGrid() {
+        preparingExport: false,
+        async exportGrid() {
             const url = this.$el.getAttribute('data-url');
-            if (!url || !this.$refs.exportForm) {
+            const form = this.$refs.exportForm;
+            if (!url || !form || this.preparingExport) {
                 return;
             }
 
             this.showExportOptions = false;
-            this.$refs.exportForm.action = url;
-            this.$refs.exportForm.submit();
+            if (form.dataset.bookmarkReady !== '1') {
+                this.preparingExport = true;
+                try {
+                    const response = await fetch(LokiAjaxQueue.getPostUrl(), {
+                        method: 'POST',
+                        mode: 'same-origin',
+                        headers: LokiAjaxQueue.getPostHeaders(LokiAjaxQueue.getFormKey()),
+                        body: LokiAjaxQueue.buildRequestBody([{
+                            component: {blockId: this.blockId, targets: [this.elementId]},
+                            update: {prepareExport: true, aclResource: this.aclResource}
+                        }])
+                    });
+                    if (!response.ok) {
+                        throw new Error();
+                    }
+
+                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    if (!page.getElementById(this.elementId)?.querySelector('form[data-bookmark-ready="1"]')) {
+                        throw new Error();
+                    }
+                    form.dataset.bookmarkReady = '1';
+                } catch {
+                    Alpine.store('Message').addErrorMessage(form.dataset.bookmarkError);
+                    return;
+                } finally {
+                    this.preparingExport = false;
+                }
+            }
+
+            if (form.isConnected) {
+                form.action = url;
+                form.submit();
+            }
         },
         postAction() {
             const url = this.$el.getAttribute('data-url');

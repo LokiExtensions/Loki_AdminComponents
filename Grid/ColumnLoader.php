@@ -52,16 +52,7 @@ class ColumnLoader
 
         // @todo: This should not be part of the ColumnLoader at all!
         if (isset($currentBookmark['data']['paging'])) {
-            $paging = $currentBookmark['data']['paging'];
-            $gridState = $this->stateManager->get($namespace);
-
-            if (isset($paging['pageSize'])) {
-                $gridState->setLimit((int)$paging['pageSize']);
-            }
-
-            if (isset($paging['current'])) {
-                $gridState->setPage((int)$paging['current']);
-            }
+            $this->stateManager->get($namespace)->hydratePaging($currentBookmark['data']['paging']);
         }
 
         if (false === isset($currentBookmark['data']['columns'])) {

@@ -370,14 +370,7 @@ class State
         $search = $bookmarkData['search']['value'] ?? '';
         $this->save('search', is_scalar($search) ? (string)$search : '');
 
-        $paging = $bookmarkData['paging'] ?? [];
-        if (isset($paging['pageSize']) && is_numeric($paging['pageSize'])) {
-            $this->save('limit', min(max((int)$paging['pageSize'], 1), $this->maximumLimit));
-        }
-
-        if (isset($paging['current']) && is_numeric($paging['current'])) {
-            $this->save('page', max((int)$paging['current'], 1));
-        }
+        $this->hydratePaging($bookmarkData['paging'] ?? []);
 
         $this->save('sort_by', '');
         foreach ((array)($bookmarkData['columns'] ?? []) as $columnName => $columnData) {
@@ -422,16 +415,33 @@ class State
         $this->setFilters($filters);
     }
 
+    public function hydratePaging(mixed $paging): void
+    {
+        if (!is_array($paging)) {
+            return;
+        }
+
+        if (isset($paging['pageSize']) && is_numeric($paging['pageSize'])) {
+            $this->save('limit', min(max((int)$paging['pageSize'], 1), $this->maximumLimit));
+        }
+
+        if (isset($paging['current']) && is_numeric($paging['current'])) {
+            $this->save('page', max((int)$paging['current'], 1));
+        }
+    }
+
     /**
-     * Makes sure that the live state contains the visibility, sorting and position of every column, like the core UI
-     * grid stores it (core controllers like the sales export rely on this)
+     * Computes missing visibility, sorting and positions without saving them.
      *
      * @param Column[] $columns
      * @param string[] $leadingColumns Columns that come before the data columns (like the core "ids" column)
      * @param array{field: string, direction: string}|null $defaultSorting
      */
-    public function completeBookmark(array $columns, array $leadingColumns = [], ?array $defaultSorting = null): void
-    {
+    public function getMissingBookmarkDefaults(
+        array $columns,
+        array $leadingColumns = [],
+        ?array $defaultSorting = null
+    ): array {
         try {
             $bookmarkData = $this->getBookmarkData();
         } catch (NoSuchEntityException) {
@@ -474,7 +484,18 @@ class State
             $data['positions'] = $missingPositions;
         }
 
-        if (!empty($data)) {
+        return $data;
+    }
+
+    /**
+     * @param Column[] $columns
+     * @param string[] $leadingColumns
+     * @param array{field: string, direction: string}|null $defaultSorting
+     */
+    public function completeBookmark(array $columns, array $leadingColumns = [], ?array $defaultSorting = null): void
+    {
+        $data = $this->getMissingBookmarkDefaults($columns, $leadingColumns, $defaultSorting);
+        if ($data !== []) {
             $this->saveBookmarkData($data);
         }
     }
@@ -504,6 +525,12 @@ class State
     {
         $this->setFilters([]);
         $this->setSearch('');
+    }
+
+    public function resetTransientState(): void
+    {
+        $this->setFilters([]);
+        $this->save('search', '');
     }
 
     private function getBookmarkData(): array

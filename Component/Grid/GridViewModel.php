@@ -239,9 +239,6 @@ class GridViewModel extends ComponentViewModel
     public function getJsData(): array
     {
         $columns = $this->getColumns();
-        $uiDefinition = $this->getUiDefinition();
-        $leadingColumns = $uiDefinition instanceof ListingDefinition && $uiDefinition->isSelectable() ? ['ids'] : [];
-        $this->getState()->completeBookmark($columns, $leadingColumns, $uiDefinition?->getDefaultSorting());
         $stateData = $this->getState()->toArray();
 
         $stateData['activeColumns'] = $this->getActiveColumns();
@@ -259,6 +256,19 @@ class GridViewModel extends ComponentViewModel
             'currentUrl' => $this->getCurrentUrl(),
             'inlineEditSaveUrl' => $this->getInlineEditSaveUrl(),
         ];
+    }
+
+    public function getMissingBookmarkDefaults(): array
+    {
+        $columns = $this->getColumns();
+        $uiDefinition = $this->getUiDefinition();
+        $leadingColumns = $uiDefinition instanceof ListingDefinition && $uiDefinition->isSelectable() ? ['ids'] : [];
+
+        return $this->getState()->getMissingBookmarkDefaults(
+            $columns,
+            $leadingColumns,
+            $uiDefinition?->getDefaultSorting()
+        );
     }
 
     /**

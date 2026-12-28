@@ -6,13 +6,15 @@ use Loki\AdminComponents\Grid\BookmarkLoader;
 use Loki\AdminComponents\Grid\Column\Column;
 use Loki\AdminComponents\Grid\Column\ColumnFactory;
 use Loki\AdminComponents\Grid\ColumnLoader;
-use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\StateManager;
+use Loki\AdminComponents\Test\Unit\Stub\ReadOnlyGridState;
 use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\TestCase;
 
 class ColumnLoaderTest extends TestCase
 {
+    use ReadOnlyGridState;
+
     public function testMissingBookmarkReturnsNoColumns(): void
     {
         $bookmarkLoader = $this->createStub(BookmarkLoader::class);
@@ -93,21 +95,21 @@ class ColumnLoaderTest extends TestCase
         );
     }
 
-    public function testPagingIsAppliedToGridState(): void
+    public function testPagingIsAppliedToGridStateWithoutSavingBookmarks(): void
     {
-        $state = $this->createMock(State::class);
-        $state->expects($this->once())->method('setLimit')->with(50);
-        $state->expects($this->once())->method('setPage')->with(2);
+        $bookmarkLoader = $this->createMock(BookmarkLoader::class);
+        $bookmarkLoader->method('getBookmarkData')->willReturn(['paging' => ['pageSize' => '50', 'current' => '2']]);
+        $bookmarkLoader->expects($this->never())->method('saveBookmarkData');
+        $state = $this->createReadOnlyGridState($bookmarkLoader, ['ns.total_items' => 100]);
 
         $stateManager = $this->createStub(StateManager::class);
         $stateManager->method('get')->willReturn($state);
 
-        $columnLoader = $this->getColumnLoader(
-            ['paging' => ['pageSize' => '50', 'current' => '2']],
-            $stateManager
-        );
+        $columnLoader = new ColumnLoader($this->getColumnFactory(), $bookmarkLoader, $stateManager);
 
         $this->assertSame([], $columnLoader->getColumnsFromNamespace('ns'));
+        $this->assertSame(50, $state->getLimit());
+        $this->assertSame(2, $state->getPage());
     }
 
     public function testUnpositionedColumnsSortAfterPositionedColumns(): void

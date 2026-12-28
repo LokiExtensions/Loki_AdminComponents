@@ -32,7 +32,9 @@ if (empty($exportOptions)) {
         <?php endforeach; ?>
     </ul>
 
-    <form method="post" x-ref="exportForm">
+    <form method="post" x-ref="exportForm"
+          data-bookmark-ready="<?= (int)($viewModel->getMissingBookmarkDefaults() === []) ?>"
+          data-bookmark-error="<?= $escaper->escapeHtmlAttr(__('Export could not be prepared. Please try again.')) ?>">
         <template x-if="!isAllSelected()">
             <div>
                 <template x-for="id in getSelectedIds" :key="id">

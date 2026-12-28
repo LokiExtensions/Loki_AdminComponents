@@ -168,6 +168,16 @@ class GridRepository extends ComponentRepository
             return;
         }
 
+        if (($value['prepareExport'] ?? false) === true) {
+            $this->persistBookmarkDefaults();
+            return;
+        }
+
+        $needsExistingDefaults = isset($value['reposition']) || ($value['view']['action'] ?? null) === 'save';
+        if ($needsExistingDefaults) {
+            $this->persistBookmarkDefaults();
+        }
+
         foreach ($this->actionListing->getActions() as $actionName => $action) {
             if (false === $this->actionAuthorization->isAllowed($this->getBlock(), (string)$actionName)) {
                 if (array_key_exists($actionName, $value)) {
@@ -180,6 +190,23 @@ class GridRepository extends ComponentRepository
             }
 
             $action->execute($this, $value);
+        }
+
+        if (!$needsExistingDefaults) {
+            $this->persistBookmarkDefaults();
+        }
+    }
+
+    private function persistBookmarkDefaults(): void
+    {
+        $viewModel = $this->getViewModel();
+        if (!$viewModel instanceof GridViewModel || !$this->readAuthorization->isAllowed($viewModel->getBlock())) {
+            return;
+        }
+
+        $defaults = $viewModel->getMissingBookmarkDefaults();
+        if ($defaults !== []) {
+            $viewModel->getState()->saveBookmarkData($defaults);
         }
     }
 
