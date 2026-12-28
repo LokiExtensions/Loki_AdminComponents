@@ -9,6 +9,7 @@ use Loki\AdminComponents\Form\Field\FieldType\Switcher;
 use Loki\AdminComponents\Form\Fieldset\Fieldset;
 use Loki\AdminComponents\Form\Item\ItemResolver;
 use Loki\Components\Component\ComponentInterface;
+use Loki\Components\Util\JsPropertyResolver;
 use Magento\Framework\DataObject;
 use Magento\Framework\View\Element\Template;
 use PHPUnit\Framework\TestCase;
@@ -86,6 +87,7 @@ class FormViewModelTest extends TestCase
         $repository->method('getPrimaryKey')->willReturn('entity_id');
         $component = $this->createStub(ComponentInterface::class);
         $component->method('getRepository')->willReturn($repository);
+        $component->method('getJsPropertyResolver')->willReturn(new JsPropertyResolver());
         $block = (new \ReflectionClass(Template::class))->newInstanceWithoutConstructor();
         $viewModel->setComponent($component);
         $viewModel->setBlock($block);
@@ -147,6 +149,7 @@ class FormViewModelTest extends TestCase
         $repository->method('getPrimaryKey')->willReturn('entity_id');
         $component = $this->createStub(ComponentInterface::class);
         $component->method('getRepository')->willReturn($repository);
+        $component->method('getJsPropertyResolver')->willReturn(new JsPropertyResolver());
         $block = (new \ReflectionClass(Template::class))->newInstanceWithoutConstructor();
         $block->setData($blockData);
 
