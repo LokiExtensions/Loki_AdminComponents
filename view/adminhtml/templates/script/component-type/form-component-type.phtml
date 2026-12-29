@@ -84,6 +84,11 @@ use Magento\Framework\View\Element\Template;
             window.location.href = this.indexUrl;
         },
         redirectAction() {
+            const confirmMessage = this.$el.getAttribute('data-confirm');
+            if (confirmMessage && !window.confirm(confirmMessage)) {
+                return;
+            }
+
             window.location.href = this.$el.getAttribute('data-url');
         },
         validateRequired() {
