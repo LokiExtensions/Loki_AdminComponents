@@ -14,6 +14,7 @@ $json = json_encode($config, JSON_THROW_ON_ERROR);
 ?>
 <div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>"
      role="group"
+     tabindex="-1"
      aria-label="<?= $escaper->escapeHtmlAttr($field->getLabel()) ?>"
      x-data="LokiAdminFormEditorComponent"
      data-native-editor
@@ -24,6 +25,9 @@ $json = json_encode($config, JSON_THROW_ON_ERROR);
      data-editor-config="<?= $escaper->escapeHtmlAttr($json) ?>"
      @loki:editor:flush="flush">
     <div x-ref="editor" x-ignore></div>
+    <div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>-error" x-show="isInvalid" x-cloak>
+        <?= $escaper->escapeHtml(__('Please correct the field "%1" before saving.', $field->getLabel())) ?>
+    </div>
     <div role="status" x-show="isLoading"><?= $escaper->escapeHtml(__('Loading editor...')) ?></div>
     <template x-if="hasFailed">
         <div>

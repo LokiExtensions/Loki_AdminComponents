@@ -64,7 +64,10 @@ use Magento\Framework\View\Element\Template;
             }
 
             this.uiMessages = [invalid.getAttribute('data-error-message')];
-            this.$nextTick(() => invalid.scrollIntoView({block: 'center'}));
+            this.$nextTick(() => {
+                invalid.scrollIntoView({block: 'center'});
+                (invalid.querySelector('textarea, iframe') || invalid).focus();
+            });
             return false;
         },
         async submit(data) {

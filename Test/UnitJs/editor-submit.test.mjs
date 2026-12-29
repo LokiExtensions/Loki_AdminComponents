@@ -26,6 +26,8 @@ function createForm(flush) {
         closest: () => null,
         getAttribute: () => 'Please correct the field',
         scrollIntoView() {},
+        querySelector: () => null,
+        focus() {},
         dispatchEvent(event) { event.detail.push(flush()); }
     };
     const calls = [];

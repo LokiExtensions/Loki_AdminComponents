@@ -9,6 +9,8 @@ declare(strict_types=1);
             disposed: false,
             isLoading: true,
             hasFailed: false,
+            isInvalid: false,
+            observer: null,
             getValue() {
                 return this.item[this.$root.dataset.name] ?? '';
             },
@@ -24,7 +26,7 @@ declare(strict_types=1);
                 this.ready = new Promise((resolve, reject) => {
                     setTimeout(() => reject(new Error('Editor load timed out.')), 30000);
                     require(['Loki_AdminComponents/js/form/native-editor'], mount => {
-                        if (this.disposed) {
+                        if (this.disposed || this.hasFailed) {
                             resolve(null);
                             return;
                         }
@@ -35,8 +37,9 @@ declare(strict_types=1);
                             value: item[field] ?? '',
                             onChange: value => { item[field] = value; }
                         }).then(adapter => {
-                            if (this.disposed) {
+                            if (this.disposed || this.hasFailed) {
                                 adapter.destroy();
+                                target.replaceChildren();
                             } else {
                                 this.adapter = adapter;
                             }
@@ -44,7 +47,9 @@ declare(strict_types=1);
                         }, reject);
                     }, reject);
                 });
-                this.ready.then(adapter => {
+                this.observer = new MutationObserver(() => this.labelControls(target, element));
+                this.observer.observe(target, {childList: true, subtree: true});
+                this.ready.then(() => {
                     this.isLoading = false;
                     this.labelControls(target, element);
                 }, () => {
@@ -57,17 +62,37 @@ declare(strict_types=1);
                     textarea.setAttribute('aria-label', element.dataset.label);
                     textarea.setAttribute('aria-required', element.dataset.required === '1' ? 'true' : 'false');
                 });
+                target.querySelectorAll('iframe').forEach(frame => frame.setAttribute('title', element.dataset.label));
+            },
+            markInvalid(element, invalid) {
+                this.isInvalid = invalid;
+                element.querySelectorAll('textarea, iframe').forEach(control => {
+                    if (invalid) {
+                        control.setAttribute('aria-invalid', 'true');
+                        control.setAttribute('aria-describedby', element.id + '-error');
+                    } else {
+                        control.removeAttribute('aria-invalid');
+                        control.removeAttribute('aria-describedby');
+                    }
+                });
             },
             flush(event) {
                 const element = this.$root;
-                event.detail.push(this.ready.then(adapter => adapter && adapter.flush(), () => {
+                const flushed = this.ready.then(adapter => adapter && adapter.flush(), () => {
                     if (element.dataset.required === '1' && !this.item[element.dataset.name]) {
                         throw new Error('Native editor validation failed.');
                     }
+                });
+                event.detail.push(flushed.then(() => this.markInvalid(element, false), error => {
+                    this.markInvalid(element, true);
+                    throw error;
                 }));
             },
             destroy() {
                 this.disposed = true;
+                if (this.observer) {
+                    this.observer.disconnect();
+                }
                 if (this.adapter) {
                     this.adapter.destroy();
                 }
