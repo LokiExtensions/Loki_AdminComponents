@@ -7,6 +7,14 @@ declare(strict_types=1);
             adapter: null,
             ready: null,
             disposed: false,
+            isLoading: true,
+            hasFailed: false,
+            getValue() {
+                return this.item[this.$root.dataset.name] ?? '';
+            },
+            updateValue(event) {
+                this.item[this.$root.dataset.name] = event.target.value;
+            },
             init() {
                 const element = this.$el;
                 const target = this.$refs.editor;
@@ -14,6 +22,7 @@ declare(strict_types=1);
                 const item = this.item;
                 const config = JSON.parse(element.dataset.editorConfig);
                 this.ready = new Promise((resolve, reject) => {
+                    setTimeout(() => reject(new Error('Editor load timed out.')), 30000);
                     require(['Loki_AdminComponents/js/form/native-editor'], mount => {
                         if (this.disposed) {
                             resolve(null);
@@ -35,9 +44,27 @@ declare(strict_types=1);
                         }, reject);
                     }, reject);
                 });
+                this.ready.then(adapter => {
+                    this.isLoading = false;
+                    this.labelControls(target, element);
+                }, () => {
+                    this.isLoading = false;
+                    this.hasFailed = true;
+                });
+            },
+            labelControls(target, element) {
+                target.querySelectorAll('textarea').forEach(textarea => {
+                    textarea.setAttribute('aria-label', element.dataset.label);
+                    textarea.setAttribute('aria-required', element.dataset.required === '1' ? 'true' : 'false');
+                });
             },
             flush(event) {
-                event.detail.push(this.ready.then(adapter => adapter && adapter.flush()));
+                const element = this.$root;
+                event.detail.push(this.ready.then(adapter => adapter && adapter.flush(), () => {
+                    if (element.dataset.required === '1' && !this.item[element.dataset.name]) {
+                        throw new Error('Native editor validation failed.');
+                    }
+                }));
             },
             destroy() {
                 this.disposed = true;

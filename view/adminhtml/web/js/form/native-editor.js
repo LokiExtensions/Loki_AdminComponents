@@ -16,8 +16,7 @@ define(['uiLayout', 'uiRegistry', 'ko'], function (layout, registry, ko) {
                     ns: options.name,
                     provider: providerName,
                     dataScope: 'content',
-                    value: options.value,
-                    initialValue: options.value
+                    value: options.value
                 })]);
                 registry.get(options.name, function (component) {
                     const subscription = component.value.subscribe(options.onChange);
@@ -28,7 +27,7 @@ define(['uiLayout', 'uiRegistry', 'ko'], function (layout, registry, ko) {
                             const instances = provider.get('pageBuilderInstances') || [];
                             return Promise.all(instances.map(function (instance) {
                                 const locks = instance.stage.renderingLocks;
-                                return locks[locks.length - 1];
+                                return locks && locks[locks.length - 1];
                             })).then(function () {
                                 options.onChange(component.value());
                                 if (!component.validate().valid) {

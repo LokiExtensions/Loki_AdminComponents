@@ -3,26 +3,79 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 
-test('form submission waits for editor flush before serializing the item', async () => {
-    const source = readFileSync(new URL('../../view/adminhtml/templates/script/component-type/form-component-type.phtml', import.meta.url), 'utf8');
-    const start = source.indexOf('submit(data) {') + 'submit(data) {'.length;
-    const end = source.indexOf('\n        },', start);
-    let release;
-    const pending = new Promise(resolve => { release = resolve; });
-    const submitted = [];
+function script(path) {
+    return readFileSync(new URL('../../view/adminhtml/templates/script/' + path, import.meta.url), 'utf8')
+        .split('<script>')[1].split('</script>')[0].replace(/<\?=.*?\?>/g, '');
+}
+
+function createForm(flush) {
+    let component;
     const context = {
-        Promise, CustomEvent: class { constructor(type, options) { this.detail = options.detail; } },
-        data: {item: {content: 'old'}},
-        form: {
-            aclResource: 'allowed',
-            $root: {querySelectorAll() { return [{dispatchEvent(event) { event.detail.push(pending); }}]; }},
-            post: value => submitted.push(value)
-        }
+        LokiComponentType: {},
+        LokiAdminFieldVisibilityComponentPartial: {},
+        CustomEvent: class { constructor(type, options) { this.detail = options.detail; } },
+        document: {addEventListener: (name, callback) => callback()},
+        Alpine: {data: (name, factory) => { component = factory(); }},
+        window: {}
     };
-    const completion = vm.runInNewContext('(async function () {' + source.slice(start, end) + '}).call(form)', context);
-    assert.equal(submitted.length, 0);
-    context.data.item.content = 'new';
-    release();
-    await completion;
-    assert.equal(submitted[0].item.content, 'new');
+    vm.runInNewContext(
+        script('component-type/form-component-type.phtml') + ';' + script('component/ui-form-component.phtml'),
+        context
+    );
+    const editor = {
+        closest: () => null,
+        getAttribute: () => 'Please correct the field',
+        scrollIntoView() {},
+        dispatchEvent(event) { event.detail.push(flush()); }
+    };
+    const calls = [];
+    return Object.assign(component, {
+        calls,
+        item: {content: 'old'},
+        openFieldsets: {},
+        $root: {querySelectorAll: () => [editor]},
+        $el: {getAttribute: name => name === 'data-params' ? '{}' : null},
+        $nextTick: callback => callback(),
+        validateRequired: () => true,
+        post: value => calls.push(['post', value.item.content]),
+        submitUrl: 'save',
+        uiPostNames: {content: 'content'},
+        submitUiForm: (url, fields) => calls.push(['ui', fields[0][1]])
+    });
+}
+
+function deferred() {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    return {promise, resolve};
+}
+
+for (const [name, run, expected] of [
+    ['form', form => form.submit({actions: ['save'], item: form.item}), 'post'],
+    ['UI form', form => form.uiSaveAction(), 'ui']
+]) {
+    test(name + ' save waits for the editor flush before serializing the item', async () => {
+        const pending = deferred();
+        const form = createForm(() => pending.promise);
+        const saving = run(form);
+        await Promise.resolve();
+        assert.equal(form.calls.length, 0);
+        form.item.content = 'new';
+        pending.resolve();
+        await saving;
+        assert.deepEqual(form.calls, [[expected, 'new']]);
+    });
+
+    test(name + ' save is blocked with a message when an editor is invalid', async () => {
+        const form = createForm(() => Promise.reject(new Error('invalid')));
+        await run(form);
+        assert.equal(form.calls.length, 0);
+        assert.equal(form.uiMessages[0], 'Please correct the field');
+    });
+}
+
+test('delete does not wait for editors', async () => {
+    const form = createForm(() => Promise.reject(new Error('invalid')));
+    await form.submit({actions: ['delete'], item: form.item});
+    assert.deepEqual(form.calls, [['post', 'old']]);
 });

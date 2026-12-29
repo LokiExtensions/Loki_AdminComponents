@@ -13,6 +13,8 @@ use Magento\Ui\Component\Form\Element\Wysiwyg;
 
 class NativeEditor implements ArgumentInterface
 {
+    private const FIELD_CONFIG_KEYS = ['wysiwyg' => true, 'wysiwygConfigData' => true];
+
     public function __construct(
         private readonly UiComponentFactory $uiComponentFactory,
         private readonly ContextFactory $contextFactory,
@@ -20,12 +22,14 @@ class NativeEditor implements ArgumentInterface
     ) {
     }
 
-    public function getConfig(string $name): array
+    public function getConfig(string $name, array $fieldConfig = []): array
     {
         $isWysiwyg = $this->moduleManager->isEnabled('Magento_Cms')
             && $this->moduleManager->isEnabled('Magento_Widget')
             && $this->moduleManager->isEnabled('Magento_Variable');
-        $editorConfig = $isWysiwyg ? ['wysiwyg' => true] : [];
+        $editorConfig = $isWysiwyg
+            ? array_replace(['wysiwyg' => true], array_intersect_key($fieldConfig, self::FIELD_CONFIG_KEYS))
+            : [];
         $component = $this->uiComponentFactory->create(
             $name,
             $isWysiwyg ? Wysiwyg::NAME : Textarea::NAME,

@@ -99,3 +99,11 @@ test('native validation prevents submitting an invalid editor', async () => {
     fixture.instances.get('editor_one').validate = () => ({valid: false});
     await assert.rejects(editor.flush(), /validation/);
 });
+
+test('stored template syntax is only passed to properties that are never evaluated', async () => {
+    const value = '<p>${ window.alert(1) }</p>';
+    const fixture = harness(value);
+    await fixture.mount();
+    const evaluated = Object.keys(fixture.nodes[1]).filter(key => key !== 'value' && fixture.nodes[1][key] === value);
+    assert.deepEqual(evaluated, []);
+});

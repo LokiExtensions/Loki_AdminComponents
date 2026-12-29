@@ -57,6 +57,30 @@ class NativeEditorTest extends TestCase
         self::assertArrayNotHasKey('extends', $result);
     }
 
+    public function testFieldEditorSettingsReachTheNativeComponent(): void
+    {
+        $contextFactory = $this->createMock(ContextFactory::class);
+        $contextFactory->method('create')->willReturn($this->createMock(ContextInterface::class));
+        $component = $this->createMock(Wysiwyg::class);
+        $component->method('getJsConfig')->willReturn([]);
+        $component->method('getConfiguration')->willReturn([]);
+        $expected = ['wysiwyg' => true, 'wysiwygConfigData' => ['is_pagebuilder_enabled' => false]];
+        $factory = $this->createMock(UiComponentFactory::class);
+        $factory->expects(self::once())->method('create')->with(
+            'content',
+            Wysiwyg::NAME,
+            self::callback(static fn (array $arguments): bool => $arguments['config'] === $expected
+                && $arguments['data']['config'] === $expected)
+        )->willReturn($component);
+        $moduleManager = $this->createMock(Manager::class);
+        $moduleManager->method('isEnabled')->willReturn(true);
+
+        (new NativeEditor($factory, $contextFactory, $moduleManager))->getConfig('content', [
+            'wysiwygConfigData' => ['is_pagebuilder_enabled' => false],
+            'label' => 'Ignored',
+        ]);
+    }
+
     public function testEachDisabledEditorDependencyUsesTheNativeTextareaDefinition(): void
     {
         foreach (['Magento_Cms', 'Magento_Widget', 'Magento_Variable'] as $disabledModule) {

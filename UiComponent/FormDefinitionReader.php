@@ -193,6 +193,10 @@ class FormDefinitionReader
             'supported' => $fieldType !== self::FIELD_TYPE_UNSUPPORTED,
         ];
 
+        if ($formElement === 'wysiwyg') {
+            $data['editor_config'] = array_intersect_key($config, ['wysiwyg' => true, 'wysiwygConfigData' => true]);
+        }
+
         if (array_key_exists('default', $config)) {
             $data['default'] = $config['default'];
         } elseif (array_key_exists('value', $config) && is_scalar($config['value'])) {

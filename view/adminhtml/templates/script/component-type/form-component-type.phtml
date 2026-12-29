@@ -14,6 +14,7 @@ use Magento\Framework\View\Element\Template;
         showOtherActions: false,
         indexUrl: '',
         openFieldsets: {},
+        uiMessages: [],
         getFieldsetCode() {
             const fieldset = this.$el.closest('[data-fieldset]');
             return fieldset ? fieldset.getAttribute('data-fieldset') : '';
@@ -41,12 +42,36 @@ use Magento\Framework\View\Element\Template;
                 }
             });
         },
-        async submit(data) {
-            const pending = [];
-            this.$root.querySelectorAll('[data-native-editor]').forEach(element => {
-                element.dispatchEvent(new CustomEvent('loki:editor:flush', {detail: pending}));
+        async flushEditors() {
+            const editors = Array.from(this.$root.querySelectorAll('[data-native-editor]')).filter(editor => {
+                const dependent = editor.closest('[data-dependent-field]');
+                return !dependent || dependent.style.display !== 'none';
             });
-            await Promise.all(pending);
+            const results = await Promise.allSettled(editors.map(editor => {
+                const pending = [];
+                editor.dispatchEvent(new CustomEvent('loki:editor:flush', {detail: pending}));
+                return Promise.all(pending);
+            }));
+            const invalid = editors.find((editor, index) => results[index].status === 'rejected');
+            if (!invalid) {
+                this.uiMessages = [];
+                return true;
+            }
+
+            const fieldset = invalid.closest('[data-fieldset]');
+            if (fieldset) {
+                this.openFieldsets[fieldset.getAttribute('data-fieldset')] = true;
+            }
+
+            this.uiMessages = [invalid.getAttribute('data-error-message')];
+            this.$nextTick(() => invalid.scrollIntoView({block: 'center'}));
+            return false;
+        },
+        async submit(data) {
+            if (!data.actions.includes('delete') && !await this.flushEditors()) {
+                return;
+            }
+
             this.post({...data, aclResource: this.aclResource});
         },
         toggleOtherActions() {

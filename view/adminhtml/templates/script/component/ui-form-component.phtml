@@ -15,8 +15,7 @@ use Magento\Framework\View\Element\Template;
             uiValueMaps: {},
             uiExtraData: {},
             uiAjaxSave: false,
-            uiMessages: [],
-            uiSaveAction() {
+            async uiSaveAction() {
                 if (!this.validateRequired()) {
                     return;
                 }
@@ -31,6 +30,10 @@ use Magento\Framework\View\Element\Template;
                     params = JSON.parse(this.$el.getAttribute('data-params') || '{}');
                 } catch (error) {
                     params = {};
+                }
+
+                if (!await this.flushEditors()) {
+                    return;
                 }
 
                 const fields = [];

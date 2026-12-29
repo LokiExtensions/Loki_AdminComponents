@@ -54,6 +54,16 @@ class NativeEditorTest extends AbstractBackendController
     }
 
     #[Config('cms/pagebuilder/enabled', '1')]
+    public function testFieldWithPageBuilderDisabledKeepsThePlainNativeEditor(): void
+    {
+        $config = Bootstrap::getObjectManager()->create(NativeEditor::class)->getConfig('loki_content', [
+            'wysiwygConfigData' => ['is_pagebuilder_enabled' => false],
+        ]);
+
+        self::assertSame('Magento_Ui/js/form/element/wysiwyg', $config['component']);
+    }
+
+    #[Config('cms/pagebuilder/enabled', '1')]
     public function testEnabledPageBuilderSuppliesItsNativeComponentAndStageConfiguration(): void
     {
         $objectManager = Bootstrap::getObjectManager();

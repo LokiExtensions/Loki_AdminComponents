@@ -6,18 +6,33 @@ use Loki\AdminComponents\ViewModel\Form\Field\NativeEditor;
 $field = $block->getField();
 $editor = $viewModelFactory->create(NativeEditor::class);
 $name = 'loki_editor_' . hash('sha256', $block->getNameInLayout() . '_' . $field->getCode());
-$config = $editor->getConfig($name);
-$config['name'] = $name;
-$config['label'] = $field->getLabel();
-$config['required'] = $field->isRequired();
+$config = $editor->getConfig($name, (array)$field->getData('editor_config'));
+$config['label'] = '';
 $config['validation']['required-entry'] = $field->isRequired();
 $config['disabled'] = array_key_exists('disabled', $field->getFieldAttributes());
 $json = json_encode($config, JSON_THROW_ON_ERROR);
 ?>
-<div x-data="LokiAdminFormEditorComponent"
+<div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>"
+     role="group"
+     aria-label="<?= $escaper->escapeHtmlAttr($field->getLabel()) ?>"
+     x-data="LokiAdminFormEditorComponent"
      data-native-editor
      data-name="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+     data-label="<?= $escaper->escapeHtmlAttr($field->getLabel()) ?>"
+     data-required="<?= $field->isRequired() ? '1' : '0' ?>"
+     data-error-message="<?= $escaper->escapeHtmlAttr(__('Please correct the field "%1" before saving.', $field->getLabel())) ?>"
      data-editor-config="<?= $escaper->escapeHtmlAttr($json) ?>"
      @loki:editor:flush="flush">
     <div x-ref="editor" x-ignore></div>
+    <div role="status" x-show="isLoading"><?= $escaper->escapeHtml(__('Loading editor...')) ?></div>
+    <template x-if="hasFailed">
+        <div>
+            <div role="alert"><?= $escaper->escapeHtml(__('The editor could not be loaded. Edit the source below.')) ?></div>
+            <textarea class="admin__control-textarea"
+                      rows="15"
+                      aria-label="<?= $escaper->escapeHtmlAttr($field->getLabel()) ?>"
+                      :value="getValue"
+                      @input="updateValue"></textarea>
+        </div>
+    </template>
 </div>

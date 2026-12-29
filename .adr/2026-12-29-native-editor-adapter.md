@@ -41,6 +41,11 @@ dialogs, their URLs, authorization, and directive formatting.
 - `Form/Field/FieldType/Pagebuilder` now extends `Editor`, so the existing field
   HTML policy preserves its content too.
 
+- Every save path waits for the editors before serializing and is blocked with a message when an editor is invalid. Delete does not wait.
+- Field level `wysiwyg` and `wysiwygConfigData` settings of UI component forms are passed to the native component, so fields with Page Builder disabled keep a plain editor.
+- A plain source textarea is shown when the native editor can not be loaded.
+- Removed `Loki\AdminComponents\ViewModel\Form\Field\Editor`, its DI arguments and the `pagebuilder-component.phtml` template.
+
 ## Upgrade notes
 
 Template overrides of either editor field or its script must adopt the native
