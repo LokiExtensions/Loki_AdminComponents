@@ -195,6 +195,8 @@ class FormDefinitionReader
 
         if (array_key_exists('default', $config)) {
             $data['default'] = $config['default'];
+        } elseif (array_key_exists('value', $config) && is_scalar($config['value'])) {
+            $data['default'] = $config['value'];
         }
 
         if (isset($config['valueMap']) && is_array($config['valueMap'])) {
