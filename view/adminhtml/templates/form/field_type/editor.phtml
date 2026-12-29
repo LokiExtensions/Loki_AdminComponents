@@ -24,7 +24,7 @@ $json = json_encode($config, JSON_THROW_ON_ERROR);
      data-error-message="<?= $escaper->escapeHtmlAttr(__('Please correct the field "%1" before saving.', $field->getLabel())) ?>"
      data-editor-config="<?= $escaper->escapeHtmlAttr($json) ?>"
      @loki:editor:flush="flush">
-    <div x-ref="editor" x-ignore></div>
+    <div data-editor-target x-ignore></div>
     <div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>-error" x-show="isInvalid" x-cloak>
         <?= $escaper->escapeHtml(__('Please correct the field "%1" before saving.', $field->getLabel())) ?>
     </div>

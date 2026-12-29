@@ -19,7 +19,7 @@ declare(strict_types=1);
             },
             init() {
                 const element = this.$el;
-                const target = this.$refs.editor;
+                const target = this.$root.querySelector('[data-editor-target]');
                 const field = element.dataset.name;
                 const item = this.item;
                 const config = JSON.parse(element.dataset.editorConfig);

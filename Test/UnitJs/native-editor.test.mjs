@@ -12,8 +12,7 @@ function harness(value) {
     const subscriptions = [];
     const ko = {
         applyBindings: () => {},
-        cleanNode: () => {},
-        renderTemplate: () => {}
+        cleanNode: () => {}
     };
     const registry = {
         get: (name, callback) => callback ? callback(instances.get(name)) : instances.get(name),

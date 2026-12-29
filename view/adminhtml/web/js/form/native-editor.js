@@ -1,4 +1,4 @@
-define(['uiLayout', 'uiRegistry', 'ko'], function (layout, registry, ko) {
+define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'], function (layout, registry, ko) {
     'use strict';
 
     return function (options) {
@@ -20,8 +20,9 @@ define(['uiLayout', 'uiRegistry', 'ko'], function (layout, registry, ko) {
                 })]);
                 registry.get(options.name, function (component) {
                     const subscription = component.value.subscribe(options.onChange);
-                    ko.applyBindings(component, options.element);
-                    ko.renderTemplate(component.template, component, {}, options.element);
+                    options.element.innerHTML = '<div data-bind="scope: \'' + options.name + '\'">' +
+                        '<!-- ko template: getTemplate() --><!-- /ko --></div>';
+                    ko.applyBindings({}, options.element.firstChild);
                     resolve({
                         flush: function () {
                             const instances = provider.get('pageBuilderInstances') || [];
