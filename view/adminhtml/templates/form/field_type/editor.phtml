@@ -1,34 +1,23 @@
 <?php
 declare(strict_types=1);
 
-use Magento\Framework\Escaper;
-use Magento\Framework\View\Element\Template;
-use Loki\AdminComponents\Form\Field\Field;
-use Loki\AdminComponents\Form\Field\FieldType\Textarea;
-use Loki\Components\Util\Block\TemplateRenderer;
-
-/** @version 1.4.0 */
-/** @var Escaper $escaper */
-/** @var Template $block */
-/** @var Field $field */
-/** @var Textarea $fieldType */
-/** @var TemplateRenderer $templateRenderer */
+use Loki\AdminComponents\ViewModel\Form\Field\NativeEditor;
 
 $field = $block->getField();
-$fieldAttributes = $field->getFieldAttributes();
-$fieldType = $field->getFieldType();
-$identifier = $field->getScope() . '.' . $field->getCode();
+$editor = $viewModelFactory->create(NativeEditor::class);
+$name = 'loki_editor_' . hash('sha256', $block->getNameInLayout() . '_' . $field->getCode());
+$config = $editor->getConfig($name);
+$config['name'] = $name;
+$config['label'] = $field->getLabel();
+$config['required'] = $field->isRequired();
+$config['validation']['required-entry'] = $field->isRequired();
+$config['disabled'] = array_key_exists('disabled', $field->getFieldAttributes());
+$json = json_encode($config, JSON_THROW_ON_ERROR);
 ?>
-<div x-data="LokiAdminFormEditorComponent">
-    <textarea
-        x-ref="editor"
-        class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
-        name="<?= $escaper->escapeHtml($field->getCode()) ?>"
-        data-name="<?= $escaper->escapeHtml($field->getCode()) ?>"
-        <?php foreach ($fieldAttributes as $attributeName => $attributeValue) : ?>
-            <?= /* @noEscape */ $attributeName ?>="<?= $escaper->escapeHtmlAttr((string)$attributeValue) ?>"
-        <?php endforeach; ?>
-        :value="<?= $escaper->escapeHtml($identifier) ?>"
-        @change="<?= $escaper->escapeHtml($field->getAlpineSetter()) ?>"
-    ></textarea>
+<div x-data="LokiAdminFormEditorComponent"
+     data-native-editor
+     data-name="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+     data-editor-config="<?= $escaper->escapeHtmlAttr($json) ?>"
+     @loki:editor:flush="flush">
+    <div x-ref="editor" x-ignore></div>
 </div>

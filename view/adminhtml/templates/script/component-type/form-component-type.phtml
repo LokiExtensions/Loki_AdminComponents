@@ -41,7 +41,12 @@ use Magento\Framework\View\Element\Template;
                 }
             });
         },
-        submit(data) {
+        async submit(data) {
+            const pending = [];
+            this.$root.querySelectorAll('[data-native-editor]').forEach(element => {
+                element.dispatchEvent(new CustomEvent('loki:editor:flush', {detail: pending}));
+            });
+            await Promise.all(pending);
             this.post({...data, aclResource: this.aclResource});
         },
         toggleOtherActions() {

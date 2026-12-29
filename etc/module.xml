@@ -6,12 +6,15 @@
             <module name="Loki_CssUtils"/>
             <module name="Magento_Backend"/>
             <module name="Magento_Catalog"/>
+            <module name="Magento_Cms"/>
             <module name="Magento_Customer"/>
             <module name="Magento_Directory"/>
             <module name="Magento_Eav"/>
             <module name="Magento_Sales"/>
             <module name="Magento_Store"/>
             <module name="Magento_Ui"/>
+            <module name="Magento_Variable"/>
+            <module name="Magento_Widget"/>
             <module name="Yireo_CspUtilities"/>
         </sequence>
     </module>

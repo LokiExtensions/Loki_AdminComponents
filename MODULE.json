@@ -4,12 +4,15 @@
         "Loki_CssUtils",
         "Magento_Backend",
         "Magento_Catalog",
+        "Magento_Cms",
         "Magento_Customer",
         "Magento_Directory",
         "Magento_Eav",
         "Magento_Sales",
         "Magento_Store",
         "Magento_Ui",
+        "Magento_Variable",
+        "Magento_Widget",
         "Yireo_CspUtilities"
     ],
     "modules": [
@@ -36,6 +39,7 @@
         "Magento_Theme",
         "Magento_Ui",
         "Magento_Variable",
+        "Magento_Widget",
         "Yireo_CspUtilities"
     ],
     "components": [
