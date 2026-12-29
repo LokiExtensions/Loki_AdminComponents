@@ -7,13 +7,22 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 ?>
 <script>
+    const LokiAdminSelectionState = new Map();
     const LokiAdminSelectedComponentPartial = {
         selectedIds: null,
         excludedIds: null,
         allSelected: false,
         initSelectedIds() {
-            this.selectedIds = new Set([]);
-            this.excludedIds = new Set([]);
+            const state = LokiAdminSelectionState.get(this.elementId)
+                || {selectedIds: new Set([]), excludedIds: new Set([]), allSelected: false};
+            LokiAdminSelectionState.set(this.elementId, state);
+            this.selectedIds = state.selectedIds;
+            this.excludedIds = state.excludedIds;
+            this.allSelected = state.allSelected;
+        },
+        setAllSelected(allSelected) {
+            this.allSelected = allSelected;
+            LokiAdminSelectionState.get(this.elementId).allSelected = allSelected;
         },
         getSelectedIds() {
             return Array.from(this.selectedIds).filter(id => id !== 'ALL');
@@ -88,7 +97,7 @@ use Magento\Framework\View\Element\Template;
         selectAll() {
             this.selectedIds.clear();
             this.excludedIds.clear();
-            this.allSelected = true;
+            this.setAllSelected(true);
             this.showSelectedMenu = false;
         },
         deselectAllOnPage() {
@@ -113,7 +122,7 @@ use Magento\Framework\View\Element\Template;
         deselectAll() {
             this.selectedIds.clear();
             this.excludedIds.clear();
-            this.allSelected = false;
+            this.setAllSelected(false);
             this.showSelectedMenu = false;
         },
     }

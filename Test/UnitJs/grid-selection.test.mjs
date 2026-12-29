@@ -151,3 +151,19 @@ test('explicit selection is preserved across pages and can submit native mass ac
     assert.deepEqual(calls[1], {submitted: true});
     assert.equal(component.$refs.massActionForm.action, '/catalog/product/massStatus/status/2');
 });
+
+test('selection and exclusions survive the component being initialized again after an AJAX refresh', () => {
+    const {component} = grid(12);
+    component.elementId = 'grid';
+    component.initSelectedIds();
+    component.selectAll();
+    component.excludedIds.add('2');
+    const refreshed = {...component, allSelected: false, selectedIds: null, excludedIds: null};
+    refreshed.initSelectedIds();
+    assert.equal(refreshed.isAllSelected(), true);
+    assert.deepEqual([...refreshed.getExcludedIds()], ['2']);
+    refreshed.deselectAll();
+    const again = {...refreshed};
+    again.initSelectedIds();
+    assert.equal(again.hasSelection(), false);
+});
