@@ -81,3 +81,18 @@ test('delete does not wait for editors', async () => {
     await form.submit({actions: ['delete'], item: form.item});
     assert.deepEqual(form.calls, [['post', 'old']]);
 });
+
+for (const [format, value, expected] of [
+    ['M/d/y', '2030-01-02', '1/2/2030'],
+    ['dd-MM-yy', '2030-11-09', '09-11-30'],
+    ["d.MM.y 'x'", '2030-01-02', '2.01.2030 x'],
+    ['M/d/y', '', ''],
+    [undefined, '2030-01-02', '2030-01-02']
+]) {
+    test(`date ${value} is posted in the locale format ${format}`, () => {
+        const form = createForm(() => Promise.resolve());
+        form.item.from = value;
+        form.uiDateFormats = format ? {from: format} : {};
+        assert.equal(form.getUiPostValue('from'), expected);
+    });
+}

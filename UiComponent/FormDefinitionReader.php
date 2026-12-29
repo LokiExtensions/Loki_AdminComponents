@@ -193,6 +193,11 @@ class FormDefinitionReader
             'supported' => $fieldType !== self::FIELD_TYPE_UNSUPPORTED,
         ];
 
+        $dateFormat = (string)($config['options']['dateFormat'] ?? '');
+        if ($formElement === 'date' && $dateFormat !== '' && empty($config['options']['showsTime'])) {
+            $data['date_format'] = $dateFormat;
+        }
+
         if ($formElement === 'wysiwyg') {
             $data['editor_config'] = array_intersect_key($config, ['wysiwyg' => true, 'wysiwygConfigData' => true]);
         }

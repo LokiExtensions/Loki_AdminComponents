@@ -92,9 +92,14 @@ class FormViewModel extends ComponentViewModel
         $repository = $this->getRepository();
         $definition = $repository->getUiFormHandler()->getDefinition($repository->getProvider());
         $valueMaps = [];
+        $dateFormats = [];
         foreach ($definition->getFields() as $code => $field) {
             if (isset($field['value_map'])) {
                 $valueMaps[$code] = $field['value_map'];
+            }
+
+            if (isset($field['date_format'])) {
+                $dateFormats[$code] = $field['date_format'];
             }
         }
 
@@ -111,6 +116,7 @@ class FormViewModel extends ComponentViewModel
             'submitUrl' => $definition->getSubmitUrl(),
             'uiPostNames' => $definition->getPostNames(),
             'uiValueMaps' => (object)$valueMaps,
+            'uiDateFormats' => (object)$dateFormats,
         ];
     }
 

@@ -2,6 +2,8 @@
 
 namespace Loki\AdminComponents\UiComponent;
 
+use IntlDateFormatter;
+
 /**
  * Everything that a Loki form needs to know about a UI component form (like cms_page_form)
  */
@@ -149,6 +151,10 @@ class FormDefinition
                 $value = $this->toList($value);
             }
 
+            if (isset($field['date_format']) && is_string($value)) {
+                $value = $this->toIsoDate($value, (string)$field['date_format']);
+            }
+
             if ($this->selectsFirstOption($field, $value)) {
                 $value = (string)$field['options'][0]['value'];
             }
@@ -181,6 +187,19 @@ class FormDefinition
             && ($value === null || $value === '')
             && (string)($field['empty_option'] ?? '') === ''
             && isset($field['options'][0]['value']);
+    }
+
+    private function toIsoDate(string $value, string $format): string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}/', $value, $matches) === 1) {
+            return $matches[0];
+        }
+
+        $formatter = new IntlDateFormatter('en_US', IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $format);
+        $formatter->setLenient(false);
+        $timestamp = $value === '' ? false : $formatter->parse($value);
+
+        return $timestamp === false ? $value : gmdate('Y-m-d', (int)$timestamp);
     }
 
     private function toList(mixed $value): array
