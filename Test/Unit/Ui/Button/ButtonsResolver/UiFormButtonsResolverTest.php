@@ -54,7 +54,7 @@ class UiFormButtonsResolverTest extends TestCase
         $this->assertSame('uiResetAction', $buttons['reset']->getMethod());
     }
 
-    public function testDeleteButtonsWithOtherQuotesOrADataUrlPostAfterConfirmation(): void
+    public function testDeleteConfirmWithoutPostDataNavigatesAfterConfirmationLikeTheCore(): void
     {
         $buttons = $this->getResolver()->resolve($this->getRepository([
             'invalidateToken' => $this->button('invalidateToken', 'Force Sign-In', onClick: 'deleteConfirm("Sure?", "https://shop/admin/customer/customer/invalidateToken/customer_id/1/")'),
@@ -62,7 +62,7 @@ class UiFormButtonsResolverTest extends TestCase
             'delete' => array_merge($this->button('delete', 'Delete Customer', 'delete'), ['url' => 'https://shop/admin/customer/index/delete/id/1/']),
         ]));
 
-        $this->assertSame('uiPostAction', $buttons['invalidateToken']->getMethod());
+        $this->assertSame('redirectAction', $buttons['invalidateToken']->getMethod());
         $this->assertSame('https://shop/admin/customer/customer/invalidateToken/customer_id/1/', $buttons['invalidateToken']->getUrl());
         $this->assertSame(['confirm' => 'Sure?'], $buttons['invalidateToken']->getAttributes());
         $this->assertSame('https://shop/admin/escaped/', $buttons['escaped']->getUrl());
@@ -70,6 +70,15 @@ class UiFormButtonsResolverTest extends TestCase
         $this->assertSame('uiPostAction', $buttons['delete']->getMethod());
         $this->assertSame('https://shop/admin/customer/index/delete/id/1/', $buttons['delete']->getUrl());
         $this->assertSame(['confirm' => 'Are you sure you want to do this?'], $buttons['delete']->getAttributes());
+    }
+
+    public function testJavaScriptEscapedConfirmationMessagesAreDecoded(): void
+    {
+        $buttons = $this->getResolver()->resolve($this->getRepository([
+            'invalidateToken' => $this->button('invalidateToken', 'Force Sign-In', onClick: 'deleteConfirm("Revoke\u0020the\u0020customer\u0026\u0023039\u003Bs\u0020tokens\u003F\u0020\uD83D\uDE00", "https://shop/admin/revoke/")'),
+        ]));
+
+        $this->assertSame(['confirm' => "Revoke the customer's tokens? \u{1F600}"], $buttons['invalidateToken']->getAttributes());
     }
 
     public function testOtherRepositoriesAndExistingButtonsAreLeftAlone(): void
