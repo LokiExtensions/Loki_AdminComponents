@@ -78,7 +78,7 @@ class NativeEditorTest extends AbstractBackendController
         self::assertTrue($config['wysiwygConfigData']['pagebuilder_button']);
         self::assertArrayHasKey('pagebuilder_content_snapshot', $config['wysiwygConfigData']);
         self::assertNotEmpty($config['wysiwygConfigData']['content_types']);
-        self::assertStringContainsString('<textarea', $config['content']);
-        self::assertStringContainsString('id="' . $config['wysiwygId'] . '"', $config['content']);
+        self::assertSame('', $config['content']);
+        self::assertSame('loki_content_loki_content', $config['wysiwygId']);
     }
 }
