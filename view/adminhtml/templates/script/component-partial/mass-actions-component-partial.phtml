@@ -17,7 +17,35 @@ use Magento\Framework\View\Element\Template;
             return this.showExportOptions ? '_active' : '';
         },
         toggleMassActions() {
+            if (this.showMassActions) {
+                this.collapseMassSubActions();
+            }
+
             this.showMassActions = !this.showMassActions;
+        },
+        collapseMassSubActions() {
+            this.$root.querySelectorAll('[data-role="mass-actions"] li._active').forEach(item => {
+                item.classList.remove('_active');
+                item.querySelector(':scope > button')?.setAttribute('aria-expanded', 'false');
+            });
+        },
+        closeMassActions(event) {
+            if (!this.showMassActions) {
+                return;
+            }
+
+            const openItem = event?.target?.closest?.('li._active');
+            if (openItem) {
+                openItem.classList.remove('_active');
+                const trigger = openItem.querySelector(':scope > button');
+                trigger?.setAttribute('aria-expanded', 'false');
+                trigger?.focus();
+                return;
+            }
+
+            this.collapseMassSubActions();
+            this.showMassActions = false;
+            this.focusControl?.('mass-toggle');
         },
         toggleMassSubActions() {
             const parent = this.$el.closest('li');

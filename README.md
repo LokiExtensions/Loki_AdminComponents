@@ -129,6 +129,9 @@ Items of `mass_actions` and `row_actions` can have an `acl_resource` too, so tha
 </argument>
 ```
 
+## Accessibility
+Grids and forms are meant to be operated with a keyboard and a screen reader: sorting, the selection menu, mass actions and row actions are native buttons, disclosure buttons expose `aria-expanded` and `aria-controls`, Escape closes the menus and returns focus to their toggle, and selection checkboxes have a translated label. A form only renders a heading (`<h2>`) when its block has a `label`. If you override `grid/table.phtml`, `grid/massactions.phtml`, `form.phtml` or the mass-actions component partial in a theme, copy these attributes and handlers as well.
+
 ## Using core UI components (listings and forms)
 A grid or form can also be driven by an existing UI component of Magento (like `cms_page_listing` or `customer_form`). The columns, filters, mass actions, row actions, fields and buttons then come from the UI component XML (including the modifiers of its data provider), and the grid or form uses the same data as `mui/index/render`. Saving, deleting, mass actions, inline editing and exports are posted (with MUI-compatible payloads) to the original core controllers, and grids share their bookmarks (including saved views) with the core grid.
 

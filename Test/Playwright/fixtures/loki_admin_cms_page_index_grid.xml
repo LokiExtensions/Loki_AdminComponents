@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:module:View/Layout:etc/page_configuration.xsd">
+    <update handle="loki_admin_components_grid"/>
+    <head>
+        <title>Keyboard Grid Fixture</title>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block name="loki_admin_cms_page.grid" template="Loki_AdminComponents::grid.phtml">
+                <arguments>
+                    <argument name="namespace" xsi:type="string">loki_keyboard_fixture</argument>
+                    <argument name="provider" xsi:type="string">Magento\Cms\Api\PageRepositoryInterface</argument>
+                    <argument name="provider_handler" xsi:type="string">repository</argument>
+                    <argument name="acl_resource" xsi:type="string">Magento_Cms::page</argument>
+                    <argument name="save_acl_resource" xsi:type="string">Magento_Cms::save</argument>
+                    <argument name="delete_acl_resource" xsi:type="string">Magento_Cms::page_delete</argument>
+                    <argument name="mass_actions" xsi:type="array">
+                        <item name="status" xsi:type="array">
+                            <item name="label" xsi:type="string">Change status</item>
+                            <item name="url" xsi:type="string"></item>
+                            <item name="acl_resource" xsi:type="string">Magento_Cms::save</item>
+                            <item name="actions" xsi:type="array">
+                                <item name="enable" xsi:type="array">
+                                    <item name="label" xsi:type="string">Enable</item>
+                                    <item name="url" xsi:type="string">loki_admin_cms_page/fixture/massEnable</item>
+                                </item>
+                                <item name="disable" xsi:type="array">
+                                    <item name="label" xsi:type="string">Disable</item>
+                                    <item name="url" xsi:type="string">loki_admin_cms_page/fixture/massDisable</item>
+                                </item>
+                            </item>
+                        </item>
+                        <item name="delete" xsi:type="array">
+                            <item name="label" xsi:type="string">Delete</item>
+                            <item name="url" xsi:type="string">loki_admin_cms_page/fixture/massDelete</item>
+                            <item name="confirm" xsi:type="string">Delete the selected pages?</item>
+                            <item name="acl_resource" xsi:type="string">Magento_Cms::page_delete</item>
+                        </item>
+                    </argument>
+                    <argument name="columns" xsi:type="array">
+                        <item name="page_id" xsi:type="array">
+                            <item name="label" xsi:type="string">ID</item>
+                        </item>
+                        <item name="title" xsi:type="array">
+                            <item name="label" xsi:type="string">Title</item>
+                        </item>
+                        <item name="identifier" xsi:type="array">
+                            <item name="label" xsi:type="string">URL Key</item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

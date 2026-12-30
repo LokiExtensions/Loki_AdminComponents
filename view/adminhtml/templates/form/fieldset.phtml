@@ -10,7 +10,9 @@ use Magento\Framework\View\Element\Template;
 ?>
 <div class="<?= $escaper->escapeHtml($css('entry-edit form-inline', '@todo')) ?>">
     <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper', '@todo')) ?>">
-        <h1><?= $escaper->escapeHtml($block->getLabel()) ?></h1>
+        <?php if (trim((string)$block->getLabel()) !== ''): ?>
+            <h2><?= $escaper->escapeHtml($block->getLabel()) ?></h2>
+        <?php endif; ?>
 
         <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', '@todo')) ?>">
             <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', '@todo')) ?>">

@@ -22,18 +22,21 @@ if (empty($massActions)) {
     return;
 }
 
-$renderMassAction = function (MassActionInterface $massAction) use ($escaper, $css, &$renderMassAction): string {
+$menuId = $viewModel->getJsComponentId().'-mass-actions-menu';
+$subMenuCount = 0;
+$renderMassAction = function (MassActionInterface $massAction) use ($escaper, $css, $menuId, &$subMenuCount, &$renderMassAction): string {
     $subActions = $massAction instanceof MassAction ? $massAction->getSubActions() : [];
     $confirm = $massAction instanceof MassAction ? $massAction->getConfirm() : '';
+    $subMenuId = empty($subActions) ? '' : $menuId.'-sub-'.(++$subMenuCount);
     ob_start();
     ?>
     <li class="<?= $escaper->escapeHtml($css(empty($subActions) ? '' : '_parent', '@todo')) ?>">
-        <button type="button" <?php if (empty($subActions)): ?>@click.prevent.stop="massAction"<?php else: ?>@click.prevent.stop="toggleMassSubActions" aria-expanded="false"<?php endif; ?>
+        <button type="button" <?php if (empty($subActions)): ?>@click.prevent.stop="massAction"<?php else: ?>@click.prevent.stop="toggleMassSubActions" aria-expanded="false" aria-controls="<?= $escaper->escapeHtmlAttr($subMenuId) ?>"<?php endif; ?>
         data-url="<?= $escaper->escapeUrl($massAction->getUrl()) ?>"
         data-confirm="<?= $escaper->escapeHtmlAttr($confirm) ?>"
         class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__($massAction->getLabel())) ?></button>
         <?php if (!empty($subActions)): ?>
-        <ul class="<?= $escaper->escapeHtml($css('action-submenu', '@todo')) ?>">
+        <ul id="<?= $escaper->escapeHtmlAttr($subMenuId) ?>" class="<?= $escaper->escapeHtml($css('action-submenu', '@todo')) ?>">
             <?php foreach ($subActions as $subAction): ?>
                 <?= /* @noEscape */ $renderMassAction($subAction) ?>
             <?php endforeach; ?>
@@ -45,12 +48,12 @@ $renderMassAction = function (MassActionInterface $massAction) use ($escaper, $c
 };
 ?>
 <div class="<?= $escaper->escapeHtml($css('col-xs-2', '@todo')) ?>">
-    <div class="<?= $escaper->escapeHtml($css('action-select-wrap', '@todo')) ?>">
-        <button type="button" :aria-expanded="showMassActions" data-focus-key="mass-toggle" class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="<?= $escaper->escapeHtmlAttr(__('Select Items')) ?>" @click.prevent="toggleMassActions">
+    <div class="<?= $escaper->escapeHtml($css('action-select-wrap', '@todo')) ?>" @keydown.escape="closeMassActions">
+        <button type="button" :aria-expanded="showMassActions" aria-controls="<?= $escaper->escapeHtmlAttr($menuId) ?>" data-focus-key="mass-toggle" class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="<?= $escaper->escapeHtmlAttr(__('Select Items')) ?>" @click.prevent="toggleMassActions">
             <span><?= $escaper->escapeHtml(__('Actions')) ?></span>
         </button>
 
-        <div class="<?= $escaper->escapeHtml($css('action-menu-items', '@todo')) ?>" x-cloak x-show="showMassActions" style="z-index:300">
+        <div id="<?= $escaper->escapeHtmlAttr($menuId) ?>" class="<?= $escaper->escapeHtml($css('action-menu-items', '@todo')) ?>" x-cloak x-show="showMassActions" style="z-index:300">
             <ul class="<?= $escaper->escapeHtml($css('action-menu', '@todo')) ?>" data-role="mass-actions">
                 <?php foreach ($massActions as $massAction): ?>
                     <?= /* @noEscape */ $renderMassAction($massAction) ?>

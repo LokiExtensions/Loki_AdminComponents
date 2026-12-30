@@ -24,21 +24,21 @@ $state = $viewModel->getState();
         <tr x-sort.ghost="repositionColumns">
             <?php if ($viewModel->showSelectColumn()): ?>
             <th class="<?= $escaper->escapeHtml($css('data-grid-multicheck-cell', '@todo')) ?>">
-                <div class="<?= $escaper->escapeHtml($css('action-multicheck-wrap', '@todo')) ?>">
+                <div class="<?= $escaper->escapeHtml($css('action-multicheck-wrap', '@todo')) ?>" @keydown.escape="closeSelectedMenu">
                     <input
                         id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-multicheck"
                         class="<?= $escaper->escapeHtml($css('admin__control-checkbox', '@todo')) ?>"
                         type="checkbox"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Select all records')) ?>"
                         data-role="select-all"
                         :checked="isAllSelected"
                         @change="toggleSelectAll"
                     />
-                    <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-multicheck"></label>
+                    <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-multicheck"><span class="<?= $escaper->escapeHtml($css('loki-visually-hidden', '@todo')) ?>"><?= $escaper->escapeHtml(__('Select all records')) ?></span></label>
 
                     <button
                         type="button"
                         :aria-expanded="showSelectedMenu"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-select-menu"
                         data-focus-key="select-toggle"
                         class="<?= $escaper->escapeHtml($css('action-multicheck-toggle', '@todo')) ?>"
                         @click.prevent="toggleSelectedMenu"
@@ -46,7 +46,7 @@ $state = $viewModel->getState();
                         <span><?= $escaper->escapeHtml(__('Options')) ?></span>
                     </button>
 
-                    <ul class="<?= $escaper->escapeHtml($css('action-menu', '@todo')) ?>" x-cloak x-show="showSelectedMenu">
+                    <ul id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-select-menu" class="<?= $escaper->escapeHtml($css('action-menu', '@todo')) ?>" x-cloak x-show="showSelectedMenu">
                         <li>
                             <button type="button" @click.prevent="selectAll" class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__('Select All')) ?></button>
                         </li>
@@ -119,12 +119,11 @@ $state = $viewModel->getState();
                             id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"
                             class="<?= $escaper->escapeHtml($css('admin__control-checkbox', '@todo')) ?>"
                             type="checkbox"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Select record %1', $item->getId())) ?>"
                             data-action="select-row"
                             :checked="isSelected"
                             @change="toggleSelectedId"
                             data-row-id="<?= $escaper->escapeHtml($item->getId()) ?>">
-                        <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"></label>
+                        <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"><span class="<?= $escaper->escapeHtml($css('loki-visually-hidden', '@todo')) ?>"><?= $escaper->escapeHtml(__('Select record %1', $item->getId())) ?></span></label>
                     </div>
                 </td>
                 <?php endif; ?>
