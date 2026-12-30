@@ -51,6 +51,51 @@ final class FormDefinitionReaderTest extends TestCase
         self::assertArrayNotHasKey('default', $definition->getFields()['name']);
     }
 
+    public function testAFieldWithAServiceTemplateOffersTheDefaultValueOfTheParentScope(): void
+    {
+        $definition = $this->read([
+            'meta_title' => [
+                'formElement' => 'input',
+                'dataScope' => 'meta_title',
+                'scopeLabel' => '[STORE VIEW]',
+                'service' => ['template' => 'ui/form/element/helper/service'],
+                'disabled' => true,
+            ],
+        ]);
+
+        $field = $definition->getFields()['meta_title'];
+        self::assertTrue($field['has_service']);
+        self::assertTrue($field['use_default']);
+        self::assertFalse($field['disabled']);
+        self::assertSame('[STORE VIEW]', $field['scope_label']);
+        self::assertSame('meta_title', $field['use_default_name']);
+    }
+
+    public function testAnEditableServiceFieldDoesNotUseTheDefaultValue(): void
+    {
+        $definition = $this->read([
+            'name' => [
+                'formElement' => 'input',
+                'dataScope' => 'name',
+                'service' => ['template' => 'ui/form/element/helper/service'],
+            ],
+        ]);
+
+        self::assertTrue($definition->getFields()['name']['has_service']);
+        self::assertFalse($definition->getFields()['name']['use_default']);
+    }
+
+    public function testADisabledFieldWithoutAServiceStaysDisabled(): void
+    {
+        $definition = $this->read(['sku' => ['formElement' => 'input', 'dataScope' => 'sku', 'disabled' => true]]);
+
+        $field = $definition->getFields()['sku'];
+        self::assertTrue($field['disabled']);
+        self::assertFalse($field['has_service']);
+        self::assertFalse($field['use_default']);
+        self::assertSame('', $field['use_default_name']);
+    }
+
     /**
      * @param array<string, array> $fieldConfigs UI component field configuration by field name
      */

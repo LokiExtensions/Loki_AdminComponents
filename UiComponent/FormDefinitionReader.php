@@ -173,6 +173,7 @@ class FormDefinitionReader
         $formElement = (string)($config['formElement'] ?? 'input');
         $validation = (array)($config['validation'] ?? []);
         $fieldType = $this->fieldTypes[$formElement] ?? self::FIELD_TYPE_UNSUPPORTED;
+        $hasService = !empty(((array)($config['service'] ?? []))['template']);
 
         $data = [
             'code' => str_replace('.', '__', $path),
@@ -186,7 +187,11 @@ class FormDefinitionReader
             'sort_order' => isset($config['sortOrder']) && is_numeric($config['sortOrder'])
                 ? (int)$config['sortOrder'] : $index,
             'visible' => (!isset($config['visible']) || (bool)$config['visible']) && $formElement !== 'hidden',
-            'disabled' => !empty($config['disabled']),
+            'disabled' => !empty($config['disabled']) && !$hasService,
+            'has_service' => $hasService,
+            'use_default' => $hasService && !empty($config['disabled']),
+            'use_default_name' => $hasService ? (string)$field->getName() : '',
+            'scope_label' => (string)($config['scopeLabel'] ?? ''),
             'required' => !empty($validation['required-entry']),
             'notice' => (string)($config['notice'] ?? ''),
             'data_type' => (string)($config['dataType'] ?? ''),

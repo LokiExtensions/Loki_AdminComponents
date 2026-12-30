@@ -128,6 +128,35 @@ class FormDefinition
     }
 
     /**
+     * @return array<string, string> Names for "use_default[name]" by field code, for fields with a default value
+     * of a parent scope (like a store view value that falls back to the default value)
+     */
+    public function getUseDefaultNames(): array
+    {
+        $names = [];
+        foreach ($this->fields as $code => $field) {
+            if (!empty($field['has_service']) && (string)($field['use_default_name'] ?? '') !== '') {
+                $names[(string)$code] = (string)$field['use_default_name'];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * @return array<string, bool> Whether the field uses the default value of the parent scope, by field code
+     */
+    public function getUseDefaultStates(): array
+    {
+        $states = [];
+        foreach (array_keys($this->getUseDefaultNames()) as $code) {
+            $states[$code] = !empty($this->fields[$code]['use_default']);
+        }
+
+        return $states;
+    }
+
+    /**
      * @return array<string, string> Post names (like "customer[firstname]") by field code
      */
     public function getPostNames(): array

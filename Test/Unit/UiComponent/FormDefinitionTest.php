@@ -45,6 +45,22 @@ class FormDefinitionTest extends TestCase
         $this->assertSame(['store' => '1', 'theme' => null, 'group' => '2'], $definition->extractValues(['group' => '2']));
     }
 
+    public function testUseDefaultNamesAndStatesAreCollectedFromServiceFields(): void
+    {
+        $definition = new FormDefinition('form', 'id', 'id', '', fields: [
+            'name' => ['path' => 'name', 'post_name' => 'product[name]', 'has_service' => true, 'use_default' => true,
+                'use_default_name' => 'name'],
+            'meta_title' => ['path' => 'meta_title', 'post_name' => 'product[meta_title]', 'has_service' => true,
+                'use_default' => false, 'use_default_name' => 'meta_title'],
+            'sku' => ['path' => 'sku', 'post_name' => 'product[sku]', 'has_service' => false, 'use_default' => false,
+                'use_default_name' => ''],
+            'legacy' => ['path' => 'legacy', 'post_name' => 'legacy'],
+        ]);
+
+        self::assertSame(['name' => 'name', 'meta_title' => 'meta_title'], $definition->getUseDefaultNames());
+        self::assertSame(['name' => true, 'meta_title' => false], $definition->getUseDefaultStates());
+    }
+
     public function testPostNamesByFieldCode(): void
     {
         $this->assertSame([

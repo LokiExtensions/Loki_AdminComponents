@@ -31,6 +31,9 @@ if (!isset($viewModel)) {
 
     <div class="<?= $escaper->escapeHtml($css('page-columns', '@todo')) ?>">
         <div class="<?= $escaper->escapeHtml($css('main-col', '@todo')) ?>">
+            <?php if ($block->getData('store_switcher')): ?>
+                <?= /* @noEscape */ $templateRenderer->html($block, 'Loki_AdminComponents::form/store-switcher.phtml') ?>
+            <?php endif; ?>
             <?= /* @noEscape */ $blockRenderer->html( $block, 'loki-admin.form.spinner') ?>
             <div class="<?= $escaper->escapeHtml($css('messages', '@todo')) ?>" x-show="uiMessages.length > 0" x-cloak role="alert">
                 <template x-for="message in uiMessages">

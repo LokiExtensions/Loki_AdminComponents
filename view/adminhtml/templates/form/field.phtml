@@ -57,15 +57,38 @@ $fieldId = $field->getDomId();
             <?php if ($field->isRequired()): ?>
                 <span style="display: inline; color:red">*</span>
             <?php endif; ?>
+            <?php if ((string)$field->getData('scope_label') !== ''): ?>
+                <span class="<?= $escaper->escapeHtml($css('admin__field-scope', '@todo')) ?>" data-role="scope-label"><?= $escaper->escapeHtml($field->getData('scope_label')) ?></span>
+            <?php endif; ?>
         </label>
     </div>
 
     <div class="<?= $escaper->escapeHtml($css('admin__field-control', '@todo')) ?>">
+        <?php $hasService = (bool)$field->getData('has_service'); ?>
+        <?php if ($hasService): ?>
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__field-use-default-scope', '@todo')) ?>"
+                  style="border:0;margin:0;padding:0;min-width:0"
+                  data-use-default-field="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+                  :disabled="isUseDefaultActive">
+        <?php endif; ?>
         <?= /* @noEscape */ $templateRenderer->html(
             $block,
             $field->getFieldType()->getTemplate(),
             ['field' => $field]
         ) ?>
+        <?php if ($hasService): ?>
+        </fieldset>
+        <div class="<?= $escaper->escapeHtml($css('admin__field-service', '@todo')) ?>">
+            <input type="checkbox"
+                   id="<?= $escaper->escapeHtmlAttr($fieldId) ?>-use-default"
+                   class="<?= $escaper->escapeHtml($css('admin__control-checkbox', '@todo')) ?>"
+                   data-use-default-field="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+                   :checked="isUseDefaultActive"
+                   @change="toggleUseDefault">
+            <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>-use-default"
+                   class="<?= $escaper->escapeHtml($css('admin__field-label', '@todo')) ?>"><?= $escaper->escapeHtml(__('Use Default Value')) ?></label>
+        </div>
+        <?php endif; ?>
         <?php if ((string)$field->getData('notice') !== ''): ?>
             <div class="<?= $escaper->escapeHtml($css('admin__field-note', '@todo')) ?>">
                 <span><?= $escaper->escapeHtml((string)$field->getData('notice')) ?></span>
