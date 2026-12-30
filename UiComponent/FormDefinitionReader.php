@@ -194,8 +194,19 @@ class FormDefinitionReader
             'supported' => $fieldType !== self::FIELD_TYPE_UNSUPPORTED,
         ];
 
+        $dateFormat = (string)($config['options']['dateFormat'] ?? '');
+        if ($formElement === 'date' && $dateFormat !== '' && empty($config['options']['showsTime'])) {
+            $data['date_format'] = $dateFormat;
+        }
+
+        if ($formElement === 'wysiwyg') {
+            $data['editor_config'] = array_intersect_key($config, ['wysiwyg' => true, 'wysiwygConfigData' => true]);
+        }
+
         if (array_key_exists('default', $config)) {
             $data['default'] = $config['default'];
+        } elseif (array_key_exists('value', $config) && is_scalar($config['value'])) {
+            $data['default'] = $config['value'];
         }
 
         if (isset($config['valueMap']) && is_array($config['valueMap'])) {

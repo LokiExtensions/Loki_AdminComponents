@@ -6,7 +6,8 @@
     <body>
         <block
             name="loki-admin.grid.table"
-            template="Loki_AdminComponents::grid/table.phtml"/>
+            template="Loki_AdminComponents::grid/table.phtml"
+            cacheable="false"/>
 
         <block
             name="loki-admin.grid.massactions"

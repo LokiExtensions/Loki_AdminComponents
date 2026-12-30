@@ -1,34 +1,43 @@
 <?php
 declare(strict_types=1);
 
-use Magento\Framework\Escaper;
-use Magento\Framework\View\Element\Template;
-use Loki\AdminComponents\Form\Field\Field;
-use Loki\AdminComponents\Form\Field\FieldType\Textarea;
-use Loki\Components\Util\Block\TemplateRenderer;
-
-/** @version 1.4.0 */
-/** @var Escaper $escaper */
-/** @var Template $block */
-/** @var Field $field */
-/** @var Textarea $fieldType */
-/** @var TemplateRenderer $templateRenderer */
+use Loki\AdminComponents\ViewModel\Form\Field\NativeEditor;
 
 $field = $block->getField();
-$fieldAttributes = $field->getFieldAttributes();
-$fieldType = $field->getFieldType();
-$identifier = $field->getScope() . '.' . $field->getCode();
+$label = $field->getLabel() !== '' ? $field->getLabel() : ucwords(str_replace('_', ' ', $field->getCode()));
+$editor = $viewModelFactory->create(NativeEditor::class);
+$name = 'loki_editor_' . hash('sha256', $block->getNameInLayout() . '_' . $field->getCode());
+$config = $editor->getConfig($name, (array)$field->getData('editor_config'));
+$config['label'] = '';
+$config['validation']['required-entry'] = $field->isRequired();
+$config['disabled'] = array_key_exists('disabled', $field->getFieldAttributes());
+$json = json_encode($config, JSON_THROW_ON_ERROR);
 ?>
-<div x-data="LokiAdminFormEditorComponent">
-    <textarea
-        x-ref="editor"
-        class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
-        name="<?= $escaper->escapeHtml($field->getCode()) ?>"
-        data-name="<?= $escaper->escapeHtml($field->getCode()) ?>"
-        <?php foreach ($fieldAttributes as $attributeName => $attributeValue) : ?>
-            <?= /* @noEscape */ $attributeName ?>="<?= $escaper->escapeHtmlAttr((string)$attributeValue) ?>"
-        <?php endforeach; ?>
-        :value="<?= $escaper->escapeHtml($identifier) ?>"
-        @change="<?= $escaper->escapeHtml($field->getAlpineSetter()) ?>"
-    ></textarea>
+<div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>"
+     role="group"
+     tabindex="-1"
+     aria-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+     x-data="LokiAdminFormEditorComponent"
+     data-native-editor
+     data-name="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+     data-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+     data-required="<?= $field->isRequired() ? '1' : '0' ?>"
+     data-error-message="<?= $escaper->escapeHtmlAttr(__('Please correct the field "%1" before saving.', $label)) ?>"
+     data-editor-config="<?= $escaper->escapeHtmlAttr($json) ?>"
+     @loki:editor:flush="flush">
+    <div data-editor-target x-ignore></div>
+    <div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>-error" x-show="isInvalid" x-cloak>
+        <?= $escaper->escapeHtml(__('Please correct the field "%1" before saving.', $label)) ?>
+    </div>
+    <div role="status" x-show="isLoading"><?= $escaper->escapeHtml(__('Loading editor...')) ?></div>
+    <template x-if="hasFailed">
+        <div>
+            <div role="alert"><?= $escaper->escapeHtml(__('The editor could not be loaded. Edit the source below.')) ?></div>
+            <textarea class="admin__control-textarea"
+                      rows="15"
+                      aria-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+                      :value="getValue"
+                      @input="updateValue"></textarea>
+        </div>
+    </template>
 </div>

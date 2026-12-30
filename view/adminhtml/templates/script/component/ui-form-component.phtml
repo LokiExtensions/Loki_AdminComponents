@@ -13,10 +13,10 @@ use Magento\Framework\View\Element\Template;
             submitUrl: '',
             uiPostNames: {},
             uiValueMaps: {},
+            uiDateFormats: {},
             uiExtraData: {},
             uiAjaxSave: false,
-            uiMessages: [],
-            uiSaveAction() {
+            async uiSaveAction() {
                 if (!this.validateRequired()) {
                     return;
                 }
@@ -31,6 +31,10 @@ use Magento\Framework\View\Element\Template;
                     params = JSON.parse(this.$el.getAttribute('data-params') || '{}');
                 } catch (error) {
                     params = {};
+                }
+
+                if (!await this.flushEditors()) {
+                    return;
                 }
 
                 const fields = [];
@@ -74,7 +78,27 @@ use Magento\Framework\View\Element\Template;
                     return isTrue ? valueMap.true : valueMap.false;
                 }
 
-                return value;
+                return this.formatUiDate(value, this.uiDateFormats[code]);
+            },
+            formatUiDate(value, format) {
+                const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+                if (!format || !parts) {
+                    return value;
+                }
+
+                const [, year, month, day] = parts;
+                return format.replace(/'([^']*)'|y+|M+|d+/g, (token, literal) => {
+                    if (literal !== undefined) {
+                        return literal;
+                    }
+
+                    if (token[0] === 'y') {
+                        return token.length === 2 ? year.slice(2) : year;
+                    }
+
+                    const number = token[0] === 'M' ? month : day;
+                    return token.length === 1 ? String(Number(number)) : number;
+                });
             },
             addUiFormFields(fields, name, value) {
                 if (value === null || value === undefined) {

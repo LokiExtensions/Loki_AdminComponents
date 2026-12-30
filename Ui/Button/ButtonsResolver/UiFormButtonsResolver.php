@@ -117,17 +117,19 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
         }
 
         $onClick = $uiButton['on_click'];
-        $deleteConfirm = '/deleteConfirm\(\s*([\'"])((?:\\\\.|(?!\1).)*)\1\s*,\s*([\'"])([^\'"]+)\3/';
+        $deleteConfirm = '/deleteConfirm\(\s*([\'"])((?:\\\\.|(?!\1).)*)\1\s*,\s*([\'"])([^\'"]+)\3\s*(,)?/';
         if (preg_match($deleteConfirm, $onClick, $match)) {
+            $hasPostData = isset($match[5]);
+
             return $this->buttonFactory->create(
                 $name,
-                'uiPostAction',
+                $hasPostData ? 'uiPostAction' : 'redirectAction',
                 $uiButton['label'],
                 $cssClass,
                 $match[4],
                 $subButtons,
                 $primary,
-                ['confirm' => html_entity_decode(stripslashes($match[2]), ENT_QUOTES)],
+                ['confirm' => html_entity_decode($this->decodeJsString($match[2]), ENT_QUOTES)],
             );
         }
 
@@ -165,5 +167,28 @@ class UiFormButtonsResolver implements ButtonsResolverInterface
         }
 
         return null;
+    }
+
+    private function decodeJsString(string $value): string
+    {
+        $escapeSequence = '/\\\\u(d[89ab][0-9a-f]{2})\\\\u(d[c-f][0-9a-f]{2})'
+            .'|\\\\u([0-9a-f]{4})|\\\\x([0-9a-f]{2})|\\\\(.)/is';
+
+        return (string)preg_replace_callback(
+            $escapeSequence,
+            static function (array $match): string {
+                if ($match[1] !== null) {
+                    $codePoint = 0x10000 + ((hexdec($match[1]) - 0xD800) << 10) + (hexdec($match[2]) - 0xDC00);
+
+                    return (string)mb_chr($codePoint, 'UTF-8');
+                }
+
+                $hex = $match[3] ?? $match[4];
+
+                return $hex === null ? (string)$match[5] : (string)mb_chr((int)hexdec($hex), 'UTF-8');
+            },
+            $value,
+            flags: PREG_UNMATCHED_AS_NULL
+        );
     }
 }

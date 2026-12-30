@@ -27,6 +27,16 @@ use Magento\Framework\View\Element\Template;
         showOtherActions: false,
         gridFilters: {},
         submit(data) {
+            const changesFilters = ['filters', 'search', 'clearFilters', 'removeFilter']
+                .some(key => Object.prototype.hasOwnProperty.call(data, key));
+            const changesView = ['switch', 'delete'].includes(data.view?.action);
+            if (changesFilters || changesView) {
+                this.deselectAll();
+            }
+            if (changesFilters) {
+                data = {...data, page: 1};
+            }
+
             this.post({...data, aclResource: this.aclResource});
         },
         toggleOtherActions() {
@@ -110,6 +120,8 @@ use Magento\Framework\View\Element\Template;
                     const messages = [].concat(result.messages || result.message || []);
                     if (result.error) {
                         window.alert(messages.join('\n') || 'Something went wrong');
+                    } else {
+                        this.deselectAll();
                     }
                     this.submit({});
                 })

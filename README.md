@@ -236,3 +236,20 @@ See [https://loki-extensions.com/docs/admin-components](https://loki-extensions.
 
 </div>
 <!-- badges.test.end -->
+
+## Native content authoring
+
+The `editor` field (including imported UI `wysiwyg` fields) uses Magento's native
+WYSIWYG component and configuration. When Page Builder is installed and enabled,
+Magento selects its Page Builder component. The `pagebuilder` field is an alias
+for this same integration, not a separate editor implementation.
+
+Media gallery, widget and variable insertion use Magento's normal dialogs and
+permissions. The bridge does not expand directives or rewrite stored HTML.
+Saving waits for Page Builder rendering to finish. Editor configuration belongs
+in Magento's native configuration providers; the legacy direct-TinyMCE toolbar
+settings do not affect this integration.
+
+CMS, Widget and Variable are optional. If one of these modules is
+disabled, the field falls back to Magento's plain textarea instead of attempting
+to load an unavailable editor. Page Builder is optional.

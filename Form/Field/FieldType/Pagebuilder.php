@@ -2,9 +2,7 @@
 
 namespace Loki\AdminComponents\Form\Field\FieldType;
 
-use Loki\AdminComponents\Form\Field\FieldTypeInterface;
-
-class Pagebuilder extends FieldTypeAbstract implements FieldTypeInterface
+class Pagebuilder extends Editor
 {
     public function getTemplate(): string
     {
