@@ -37,7 +37,7 @@ function grid(totalItems = 3) {
         aclResource: 'Magento_Catalog::products',
         $el: {getAttribute: name => name === 'data-url' ? '/catalog/product/massStatus/status/2' : ''},
         $refs: {massActionForm: {dataset: {}, submit: () => calls.push({submitted: true})}},
-        $root: {contains: () => false},
+        $root: {contains: () => false, querySelectorAll: () => []},
         $nextTick() {},
         post(data) {
             calls.push({

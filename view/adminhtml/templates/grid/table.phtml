@@ -39,6 +39,7 @@ $state = $viewModel->getState();
                         type="button"
                         :aria-expanded="showSelectedMenu"
                         aria-controls="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-select-menu"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Selection options')) ?>"
                         data-focus-key="select-toggle"
                         class="<?= $escaper->escapeHtml($css('action-multicheck-toggle', '@todo')) ?>"
                         @click.prevent="toggleSelectedMenu"

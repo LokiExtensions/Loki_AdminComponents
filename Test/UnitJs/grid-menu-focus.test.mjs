@@ -20,6 +20,7 @@ function grid(active, controls = {}, byId = {}) {
     const source = script('component-type/grid-component-type');
     const root = {
         contains: () => true,
+        querySelectorAll: () => [],
         querySelector: selector => controls[selector.match(/data-focus-key="([^"]+)"/)?.[1]] || null,
     };
     const document = {activeElement: active, body: {}, getElementById: id => id === 'grid' ? root : byId[id] || null};

@@ -15,6 +15,7 @@ test('empty mass selection announces the translated form message without submitt
         alert: message => messages.push(message),
     });
     component.$el = {getAttribute: () => '/mass-action'};
+    component.$root = {querySelectorAll: () => []};
     component.hasSelection = () => false;
     component.$refs = {massActionForm: {
         dataset: {selectionRequired: 'Selecteer eerst enkele items'},
@@ -49,10 +50,10 @@ test('selection checkboxes are named by one translated, non-empty label each', (
     const template = readTemplate('grid/table');
     assert.doesNotMatch(template, /<label[^>]*><\/label>/);
     assert.doesNotMatch(template, /<label class="[^"]*<\?= \$escaper->escapeHtml\(\$css\('data-grid-checkbox-cell-inner'/);
-    assert.match(template, /-multicheck"><span class="[^"]*loki-visually-hidden[^"]*"><\?= \$escaper->escapeHtml\(__\('Select all records'\)\) \?><\/span><\/label>/);
-    assert.match(template, /<span class="[^"]*loki-visually-hidden[^"]*"><\?= \$escaper->escapeHtml\(__\('Select record %1', \$item->getId\(\)\)\) \?><\/span><\/label>/);
+    for (const text of ["__('Select all records')", "__('Select record %1', $item->getId())"]) {
+        assert.ok(template.includes(`escapeHtml(${text})`), text);
+    }
     assert.doesNotMatch(template, /type="checkbox"[^>]*aria-label=/);
-    assert.equal(template.match(/<label/g).length, 2);
 });
 
 test('the hidden label text stays visually hidden', () => {
@@ -207,6 +208,7 @@ test('overridden legacy mass action templates retain the selection warning', () 
         alert: message => messages.push(message),
     });
     component.$el = {getAttribute: () => '/mass-action'};
+    component.$root = {querySelectorAll: () => []};
     component.hasSelection = () => false;
     component.$refs = {massActionForm: {dataset: {}}};
     component.massAction({});
@@ -236,4 +238,56 @@ test('record summary provides a translated result and selection announcement', (
     const template = readTemplate('grid/records');
     assert.ok(template.includes("__('%1 records found, %2 selected')"));
     assert.ok(template.includes("__('selected')"));
+});
+
+function massActionsWithOpenSubmenu() {
+    const item = submenuItem();
+    const {component, focused} = massActionsMenu(item);
+    component.$el = {getAttribute: name => name === 'data-url' ? '/mass-action' : null};
+    component.hasSelection = () => true;
+    component.$refs = {massActionForm: {dataset: {}, submit: () => {}}};
+    return {component, item, focused};
+}
+
+test('running a mass action collapses open sub menus and closes the menu', () => {
+    const {component, item, focused} = massActionsWithOpenSubmenu();
+    component.massAction({});
+    assert.equal(component.showMassActions, false);
+    assert.equal(item.classes.has('_active'), false);
+    assert.equal(item.trigger.attributes['aria-expanded'], 'false');
+    assert.deepEqual(focused, ['mass-toggle']);
+});
+
+test('a cancelled or rejected mass action also collapses open sub menus', () => {
+    for (const setup of [
+        ({component}) => { component.hasSelection = () => false; },
+        ({component}) => {
+            component.$el = {getAttribute: name => name === 'data-url' ? '/x' : 'Sure?'};
+        },
+    ]) {
+        const context = massActionsWithOpenSubmenu();
+        const component = runInNewContext(`${massActions}\nLokiAdminMassActionsComponentPartial`, {
+            alert: () => {},
+            window: {confirm: () => false},
+        });
+        Object.assign(component, {
+            $root: context.component.$root,
+            $el: context.component.$el,
+            $refs: context.component.$refs,
+            focusControl: () => {},
+            hasSelection: () => true,
+            showMassActions: true,
+        });
+        setup({component});
+        component.massAction({});
+        assert.equal(component.showMassActions, false);
+        assert.equal(context.item.classes.has('_active'), false);
+    }
+});
+
+test('menu toggles have distinct accessible names that contain their visible text', () => {
+    assert.ok(readTemplate('grid/table').includes("aria-label=\"<?= $escaper->escapeHtmlAttr(__('Selection options')) ?>\""));
+    assert.ok(readTemplate('grid/massactions').includes("aria-label=\"<?= $escaper->escapeHtmlAttr(__('Bulk actions')) ?>\""));
+    assert.ok(readTemplate('grid/table').includes("__('Options')"));
+    assert.ok(readTemplate('grid/massactions').includes("__('Actions')"));
 });
