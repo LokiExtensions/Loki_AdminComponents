@@ -169,8 +169,8 @@ use Magento\Framework\View\Element\Template;
             this.item[propertyName] = propertyValue;
         },
         toggleValueByClick(event) {
-            const propertyName = event.target.getAttribute('data-name');
-            this.item[propertyName] =  !this.item[propertyName];;
+            const propertyName = event.currentTarget.getAttribute('data-name');
+            this.item[propertyName] = !this.item[propertyName];
         }
     }
 </script>
