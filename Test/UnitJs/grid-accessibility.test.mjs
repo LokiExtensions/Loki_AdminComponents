@@ -45,11 +45,119 @@ test('selection commands and mass actions use native buttons rather than clickab
     }
 });
 
-test('selection checkboxes have translated record-specific accessible names', () => {
+test('selection checkboxes are named by one translated, non-empty label each', () => {
     const template = readTemplate('grid/table');
-    assert.match(template, /aria-label="<\?= \$escaper->escapeHtmlAttr\(__\('Select all records'\)\)/);
-    assert.match(template, /aria-label="<\?= \$escaper->escapeHtmlAttr\(__\('Select record %1', \$item->getId\(\)\)\)/);
+    assert.doesNotMatch(template, /<label[^>]*><\/label>/);
     assert.doesNotMatch(template, /<label class="[^"]*<\?= \$escaper->escapeHtml\(\$css\('data-grid-checkbox-cell-inner'/);
+    assert.match(template, /-multicheck"><span class="[^"]*loki-visually-hidden[^"]*"><\?= \$escaper->escapeHtml\(__\('Select all records'\)\) \?><\/span><\/label>/);
+    assert.match(template, /<span class="[^"]*loki-visually-hidden[^"]*"><\?= \$escaper->escapeHtml\(__\('Select record %1', \$item->getId\(\)\)\) \?><\/span><\/label>/);
+    assert.doesNotMatch(template, /type="checkbox"[^>]*aria-label=/);
+    assert.equal(template.match(/<label/g).length, 2);
+});
+
+test('the hidden label text stays visually hidden', () => {
+    const styles = readFileSync(new URL('../../view/adminhtml/web/css/source/_module.less', import.meta.url), 'utf8');
+    assert.match(styles, /\.loki-visually-hidden\s*\{[^}]*clip: rect\(0, 0, 0, 0\)/);
+});
+
+test('selection menu is a disclosure that Escape closes', () => {
+    const template = readTemplate('grid/table');
+    assert.match(template, /aria-controls="<\?= \$escaper->escapeHtmlAttr\(\$viewModel->getJsComponentId\(\)\) \?>-select-menu"/);
+    assert.match(template, /<ul id="<\?= \$escaper->escapeHtmlAttr\(\$viewModel->getJsComponentId\(\)\) \?>-select-menu"/);
+    assert.match(template, /action-multicheck-wrap[^\n]*@keydown.escape="closeSelectedMenu"/);
+    const script = readTemplate('script/component-partial/selected-component-partial')
+        .match(/<script>([\s\S]+)<\/script>/)[1];
+    const component = runInNewContext(`${script}\nLokiAdminSelectedComponentPartial`);
+    const focused = [];
+    component.focusControl = key => focused.push(key);
+    component.showSelectedMenu = true;
+    component.closeSelectedMenu();
+    assert.equal(component.showSelectedMenu, false);
+    assert.deepEqual(focused, ['select-toggle']);
+    component.closeSelectedMenu();
+    assert.deepEqual(focused, ['select-toggle']);
+});
+
+test('mass actions menu and sub menus declare the controlled element', () => {
+    const template = readTemplate('grid/massactions');
+    assert.match(template, /:aria-expanded="showMassActions" aria-controls="<\?= \$escaper->escapeHtmlAttr\(\$menuId\) \?>"/);
+    assert.match(template, /<div id="<\?= \$escaper->escapeHtmlAttr\(\$menuId\) \?>"/);
+    assert.match(template, /aria-expanded="false" aria-controls="<\?= \$escaper->escapeHtmlAttr\(\$subMenuId\) \?>"/);
+    assert.match(template, /<ul id="<\?= \$escaper->escapeHtmlAttr\(\$subMenuId\) \?>"/);
+    assert.match(template, /action-select-wrap[^\n]*@keydown.escape="closeMassActions"/);
+    assert.doesNotMatch(template, /<(li|span|div)[^>]*@click/);
+});
+
+function massActionsMenu(openItem) {
+    const component = runInNewContext(`${massActions}\nLokiAdminMassActionsComponentPartial`);
+    const active = openItem ? [openItem] : [];
+    component.$root = {querySelectorAll: () => active};
+    const focused = [];
+    component.focusControl = key => focused.push(key);
+    component.showMassActions = true;
+    return {component, focused};
+}
+
+function submenuItem() {
+    const attributes = {};
+    const classes = new Set(['_active']);
+    const trigger = {
+        focused: false,
+        attributes,
+        setAttribute: (name, value) => { attributes[name] = value; },
+        focus() { this.focused = true; },
+    };
+    return {
+        trigger,
+        classList: {remove: name => classes.delete(name), has: name => classes.has(name)},
+        classes,
+        querySelector: () => trigger,
+    };
+}
+
+test('Escape inside an open sub menu closes only the sub menu and focuses its trigger', () => {
+    const item = submenuItem();
+    const {component, focused} = massActionsMenu(item);
+    component.closeMassActions({target: {closest: () => item}});
+    assert.equal(component.showMassActions, true);
+    assert.equal(item.classes.has('_active'), false);
+    assert.equal(item.trigger.attributes['aria-expanded'], 'false');
+    assert.equal(item.trigger.focused, true);
+    assert.deepEqual(focused, []);
+});
+
+test('Escape in the mass actions menu closes it and returns focus to the toggle', () => {
+    const item = submenuItem();
+    const {component, focused} = massActionsMenu(item);
+    component.closeMassActions({target: {closest: () => null}});
+    assert.equal(component.showMassActions, false);
+    assert.equal(item.classes.has('_active'), false);
+    assert.equal(item.trigger.attributes['aria-expanded'], 'false');
+    assert.deepEqual(focused, ['mass-toggle']);
+});
+
+test('Escape while the mass actions menu is closed does nothing', () => {
+    const {component, focused} = massActionsMenu();
+    component.showMassActions = false;
+    component.closeMassActions({target: {closest: () => null}});
+    assert.deepEqual(focused, []);
+});
+
+test('closing the mass actions menu through its toggle also collapses sub menus', () => {
+    const item = submenuItem();
+    const {component} = massActionsMenu(item);
+    component.toggleMassActions();
+    assert.equal(component.showMassActions, false);
+    assert.equal(item.classes.has('_active'), false);
+    assert.equal(item.trigger.attributes['aria-expanded'], 'false');
+});
+
+test('form headings are omitted when the label is empty and never use a second page-level h1', () => {
+    for (const name of ['form', 'form/fieldset']) {
+        const template = readTemplate(name);
+        assert.doesNotMatch(template, /<h1/);
+        assert.match(template, /<\?php if \(trim\(\(string\)\$block->getLabel\(\)\) !== ''\): \?>\s*<h2><\?= \$escaper->escapeHtml\(\$block->getLabel\(\)\) \?><\/h2>\s*<\?php endif; \?>/);
+    }
 });
 
 test('sortable headers contain a native sort button and announce the current direction', () => {

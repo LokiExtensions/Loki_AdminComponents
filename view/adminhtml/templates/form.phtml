@@ -46,7 +46,9 @@ if (!isset($viewModel)) {
 
             <div class="<?= $escaper->escapeHtml($css('entry-edit form-inline', '@todo')) ?>">
                 <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper', '@todo')) ?>">
-                    <h1><?= $escaper->escapeHtml($block->getLabel()) ?></h1>
+                    <?php if (trim((string)$block->getLabel()) !== ''): ?>
+                        <h2><?= $escaper->escapeHtml($block->getLabel()) ?></h2>
+                    <?php endif; ?>
 
                     <?php foreach ($viewModel->getFieldsets() as $fieldset): ?>
                     <?php $collapsible = $fieldset->isCollapsible(); ?>
