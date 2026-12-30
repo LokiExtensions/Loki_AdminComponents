@@ -9,7 +9,7 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
             data: {content: options.value}
         }]);
 
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
             registry.get(providerName, function (provider) {
                 layout([Object.assign({}, options.config, {
                     name: options.name,
@@ -525,9 +525,16 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                         });
                     };
 
+                    let markWired;
+                    let failWiring;
+                    const wired = new Promise(function (wiredResolve, wiredReject) {
+                        markWired = wiredResolve;
+                        failWiring = wiredReject;
+                    });
                     if (usesPageBuilder) {
                         require([configuredModule + '/js/events', 'mage/adminhtml/events'], function (events, eventsShared) {
                             if (destroyed) {
+                                markWired();
                                 return;
                             }
                             pageBuilderEvents = events;
@@ -557,9 +564,11 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                             if (component.pageBuilder) {
                                 trackPageBuilder(component.pageBuilder);
                             }
-                        });
+                            markWired();
+                        }, failWiring);
                     } else {
                         subscribe();
+                        markWired();
                     }
                     options.element.innerHTML = '<div data-bind="scope: \'' + options.name + '\'">' +
                         '<!-- ko template: getTemplate() --><!-- /ko --></div>';
@@ -568,7 +577,7 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                         options.element.addEventListener('input', onDomInput);
                         options.element.addEventListener('click', onPageBuilderClick, true);
                     }
-                    resolve({
+                    const bridge = {
                         flush: function () {
                             if (destroyed) {
                                 return Promise.resolve();
@@ -678,6 +687,12 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                             registry.remove(options.name);
                             registry.remove(providerName);
                         }
+                    };
+                    wired.then(function () {
+                        resolve(bridge);
+                    }, function (error) {
+                        bridge.destroy();
+                        reject(error);
                     });
                 });
             });

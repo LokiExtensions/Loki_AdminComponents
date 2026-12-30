@@ -137,6 +137,7 @@ function harness(value, options = {}) {
     let dependencies = [];
     let providerInstances = pageBuilder ? [pageBuilder] : [];
     const nodes = [];
+    const deferredRequires = [];
     const instances = new Map();
     const ko = {applyBindings: () => {}, cleanNode: () => {}};
     const elementHandlers = new Map();
@@ -200,17 +201,28 @@ function harness(value, options = {}) {
                 dependencies = deps;
                 adapter = factory(layout, registry, ko, {});
             },
-            require: (deps, callback) => {
+            require: (deps, callback, errback) => {
                 dependencies.push(...deps);
-                callback(...deps.map(dependency => {
-                    if (dependency === 'Magento_PageBuilder/js/events') {
-                        return events;
+                const run = () => {
+                    if (options.failRequire) {
+                        errback(new Error('Page Builder events failed to load.'));
+                        return;
                     }
-                    if (dependency === 'mage/adminhtml/events') {
-                        return sharedEvents;
-                    }
-                    throw new Error('Unexpected dependency: ' + dependency);
-                }));
+                    callback(...deps.map(dependency => {
+                        if (dependency === 'Magento_PageBuilder/js/events') {
+                            return events;
+                        }
+                        if (dependency === 'mage/adminhtml/events') {
+                            return sharedEvents;
+                        }
+                        throw new Error('Unexpected dependency: ' + dependency);
+                    }));
+                };
+                if (options.deferRequire) {
+                    deferredRequires.push(run);
+                } else {
+                    run();
+                }
             },
             Promise,
             setTimeout
@@ -240,6 +252,10 @@ function harness(value, options = {}) {
         }),
         stored: () => stored,
         changes: () => changes,
+        releaseRequires: async () => {
+            deferredRequires.splice(0).forEach(run => run());
+            await afterMutations();
+        },
         trigger: async (eventName, args) => {
             events.trigger(eventName, args);
             await afterMutations();
@@ -368,6 +384,43 @@ test('saving while Page Builder is still initializing does not fail', async () =
     const editor = await fixture.mount();
     fixture.setProviderInstances([{}]);
     await editor.flush();
+    assert.equal(fixture.stored(), 'before');
+});
+
+test('a flush queued before the Page Builder bridge is wired waits for the existing instance', async () => {
+    const events = eventBus();
+    const pageBuilder = createPageBuilder('stage_one', events);
+    const fixture = harness('before', {pageBuilder, events, deferRequire: true});
+    const outcome = fixture.mount().then(editor => editor.flush()).then(() => 'saved', error => error.message);
+    await afterMutations();
+    await afterMutations();
+    await fixture.releaseRequires();
+    assert.equal(await outcome, 'saved');
+    assert.equal(fixture.stored(), 'before');
+    assert.equal(fixture.changes().length, 0);
+});
+
+test('a flush queued before the Page Builder bridge is wired still blocks an unclassified change', async () => {
+    const events = eventBus();
+    const pageBuilder = createPageBuilder('stage_one', events);
+    const fixture = harness('before', {pageBuilder, events, deferRequire: true});
+    const mounted = fixture.mount();
+    await afterMutations();
+    await fixture.releaseRequires();
+    const editor = await mounted;
+    fixture.component().value('normalized');
+    await assert.rejects(() => editor.flush(), /unclassified changes/);
+    assert.equal(fixture.stored(), 'before');
+});
+
+test('the bridge fails closed when the Page Builder events cannot be loaded', async () => {
+    const events = eventBus();
+    const pageBuilder = createPageBuilder('stage_one', events);
+    const fixture = harness('before', {pageBuilder, events, deferRequire: true, failRequire: true});
+    const outcome = fixture.mount().then(() => 'mounted', error => error.message);
+    await fixture.releaseRequires();
+    assert.match(await outcome, /failed to load/);
+    assert.equal(fixture.instances.size, 0);
     assert.equal(fixture.stored(), 'before');
 });
 
