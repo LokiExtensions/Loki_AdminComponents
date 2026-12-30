@@ -30,10 +30,14 @@ class ListingDefinitionReader
     public const CELL_TEMPLATE_HTML = 'Loki_AdminComponents::grid/cell/html.phtml';
     public const CELL_TEMPLATE_INLINE_EDIT = 'Loki_AdminComponents::grid/cell/ui_inline_edit.phtml';
 
+    /**
+     * @param array<string, string> $cellTemplates Cell templates by the end of the JS component path of a column
+     */
     public function __construct(
         private readonly ObjectManagerInterface $objectManager,
         private readonly OptionsNormalizer $optionsNormalizer,
         private readonly AuthorizationInterface $authorization,
+        private readonly array $cellTemplates = [],
     ) {
     }
 
@@ -208,6 +212,7 @@ class ListingDefinitionReader
         ];
 
         $data['cell_template'] = match (true) {
+            $this->getCustomCellTemplate($jsComponent) !== '' => $this->getCustomCellTemplate($jsComponent),
             str_ends_with($jsComponent, 'columns/actions') => self::CELL_TEMPLATE_ACTIONS,
             str_ends_with($jsComponent, 'columns/thumbnail') => self::CELL_TEMPLATE_THUMBNAIL,
             str_ends_with($jsComponent, 'columns/date') || $dataType === 'date' => self::CELL_TEMPLATE_DATE,
@@ -222,6 +227,17 @@ class ListingDefinitionReader
         }
 
         return $data;
+    }
+
+    private function getCustomCellTemplate(string $jsComponent): string
+    {
+        foreach ($this->cellTemplates as $suffix => $template) {
+            if ($jsComponent !== '' && str_ends_with($jsComponent, (string)$suffix)) {
+                return $template;
+            }
+        }
+
+        return '';
     }
 
     /**
