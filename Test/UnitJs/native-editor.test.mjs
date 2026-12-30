@@ -291,6 +291,8 @@ function attachTinyMCE(fixture, pageBuilder, contentType = pageBuilder.child, in
         content: initialContent,
         getContent() { return this.content; }
     };
+    const body = {nodeType: 1, id: editor.id};
+    editor.getBody = () => body;
     const state = {saveCount: 0, cancelCount: 0};
     const wysiwyg = {
         fieldName: 'content',
@@ -313,6 +315,10 @@ function attachTinyMCE(fixture, pageBuilder, contentType = pageBuilder.child, in
         type(next) {
             editor.content = next;
             fixture.sharedEvents.fireEvent('tinymceChange', {target: editor});
+        },
+        typeKey(next, target = body) {
+            editor.content = next;
+            fixture.sharedEvents.fireEvent('tinymceChange', {type: 'keyup', target});
         },
         naturalSave() {
             wysiwyg.saveContentFromWysiwygToDataStore();
@@ -927,6 +933,34 @@ test('quick TinyMCE type-blur-save forces one write before capturing rendering l
     await saving;
     assert.equal(fixture.stored(), 'edited after blur');
     assert.equal(tiny.state.cancelCount, 1);
+});
+
+test('a keystroke event targeting the editable element is the intent of its own editor', async () => {
+    const events = eventBus();
+    const pageBuilder = createPageBuilder('stage_one', events);
+    const fixture = harness('before', {pageBuilder, events});
+    const editor = await fixture.mount();
+    const tiny = attachTinyMCE(fixture, pageBuilder);
+    await editor.flush();
+    tiny.typeKey('edited by keys');
+    tiny.naturalSave();
+    await render(fixture, pageBuilder, 'edited by keys');
+    await editor.flush();
+    assert.equal(fixture.stored(), 'edited by keys');
+});
+
+test('a keystroke event targeting an unrelated element does not approve a data change', async () => {
+    const events = eventBus();
+    const pageBuilder = createPageBuilder('stage_one', events);
+    const fixture = harness('before', {pageBuilder, events});
+    const editor = await fixture.mount();
+    const tiny = attachTinyMCE(fixture, pageBuilder);
+    await editor.flush();
+    tiny.typeKey('edited by keys', {nodeType: 1, id: tiny.editor.id});
+    tiny.naturalSave();
+    await render(fixture, pageBuilder, 'edited by keys');
+    await assert.rejects(editor.flush(), /unclassified|blocked/);
+    assert.equal(fixture.stored(), 'before');
 });
 
 test('natural TinyMCE debounce saves without a duplicate forced write', async () => {

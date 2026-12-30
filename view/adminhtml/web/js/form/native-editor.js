@@ -410,8 +410,16 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                             registerEditor(editor, record);
                         }
                     };
+                    const ownsIntentTarget = function (record, target) {
+                        if (record.editor === target) {
+                            return true;
+                        }
+                        const isElement = target && target.nodeType === 1;
+                        return !!isElement && ((typeof record.editor.getBody === 'function' && record.editor.getBody() === target)
+                            || (typeof record.editor.getElement === 'function' && record.editor.getElement() === target));
+                    };
                     const onTinyMCEIntent = function (args) {
-                        const editor = args && args.target;
+                        let editor = args && args.target;
                         if (destroyed || !editor || !editor.id) {
                             return;
                         }
@@ -423,7 +431,7 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                             }
                             return;
                         }
-                        if (record.pageBuilder !== pageBuilder || record.editor !== editor) {
+                        if (record.pageBuilder !== pageBuilder || !ownsIntentTarget(record, editor)) {
                             return;
                         }
                         const wrapper = getWrapper(record);
@@ -431,6 +439,7 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                             ambiguous = true;
                             return;
                         }
+                        editor = record.editor;
                         const current = editor.getContent();
                         record.intent = true;
                         record.pending = hasPendingChanges(record, current);
