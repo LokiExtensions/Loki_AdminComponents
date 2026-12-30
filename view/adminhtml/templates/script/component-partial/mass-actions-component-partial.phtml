@@ -20,7 +20,9 @@ use Magento\Framework\View\Element\Template;
             this.showMassActions = !this.showMassActions;
         },
         toggleMassSubActions() {
-            this.$el.classList.toggle('_active');
+            const parent = this.$el.closest('li');
+            const expanded = parent.classList.toggle('_active');
+            this.$el.setAttribute('aria-expanded', String(expanded));
         },
         massAction(event) {
             if (!event) {
@@ -35,7 +37,7 @@ use Magento\Framework\View\Element\Template;
             this.showMassActions = false;
 
             if (!this.hasSelection()) {
-                alert('Please select some items first');
+                alert(this.$refs.massActionForm.dataset.selectionRequired || 'Please select some items first');
                 return;
             }
 

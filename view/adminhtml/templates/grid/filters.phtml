@@ -25,8 +25,8 @@ if (empty($gridFilters)) {
 ?>
 <div class="<?= $escaper->escapeHtml($css('data-grid-filters-actions-wrap', '@todo')) ?>">
     <div class="<?= $escaper->escapeHtml($css('data-grid-filters-action-wrap', '@todo')) ?>">
-        <button :class="filterButtonClass" class="<?= $escaper->escapeHtml($css('action-default', '@todo')) ?>" @click="toggleFilters">
-            Filters
+        <button type="button" x-ref="filtersToggle" data-action="grid-filter-toggle" :aria-expanded="showFilters" :class="filterButtonClass" class="<?= $escaper->escapeHtml($css('action-default', '@todo')) ?>" @click="toggleFilters">
+            <?= $escaper->escapeHtml(__('Filters')) ?>
         </button>
     </div>
 </div>

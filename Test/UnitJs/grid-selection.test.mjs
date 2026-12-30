@@ -23,6 +23,7 @@ function grid(totalItems = 3) {
         LokiAdminFieldVisibilityComponentPartial: {},
         alert: message => calls.push({alert: message}),
         window: {confirm: () => true},
+        document: {activeElement: null},
     };
     const methods = runInNewContext([
         script('component-partial/selected-component-partial'),
@@ -35,7 +36,8 @@ function grid(totalItems = 3) {
         totalItems,
         aclResource: 'Magento_Catalog::products',
         $el: {getAttribute: name => name === 'data-url' ? '/catalog/product/massStatus/status/2' : ''},
-        $refs: {massActionForm: {submit: () => calls.push({submitted: true})}},
+        $refs: {massActionForm: {dataset: {}, submit: () => calls.push({submitted: true})}},
+        $root: {contains: () => false},
         post(data) {
             calls.push({
                 data: JSON.parse(JSON.stringify(data)),

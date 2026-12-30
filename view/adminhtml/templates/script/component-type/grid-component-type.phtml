@@ -26,6 +26,34 @@ use Magento\Framework\View\Element\Template;
         columnPositions: {},
         showOtherActions: false,
         gridFilters: {},
+        gridFocus: null,
+        initGridAccessibility() {
+            const statusId = this.elementId + '-status';
+            if (!document.getElementById(statusId)) {
+                const status = document.createElement('div');
+                status.id = statusId;
+                status.className = 'loki-grid-status';
+                status.setAttribute('role', 'status');
+                status.setAttribute('aria-live', 'polite');
+                status.setAttribute('aria-atomic', 'true');
+                this.$root.insertAdjacentElement('afterend', status);
+            }
+        },
+        announceGridStatus() {
+            const template = this.$refs.gridRecords?.dataset.status;
+            if (!template) {
+                return;
+            }
+
+            const message = template.replace('%1', String(this.totalItems))
+                .replace('%2', String(this.getSelectedIdCount()));
+            this.$nextTick(() => {
+                const status = document.getElementById(this.elementId + '-status');
+                if (status && status.textContent !== message) {
+                    status.textContent = message;
+                }
+            });
+        },
         submit(data) {
             const changesFilters = ['filters', 'search', 'clearFilters', 'removeFilter']
                 .some(key => Object.prototype.hasOwnProperty.call(data, key));
@@ -37,7 +65,32 @@ use Magento\Framework\View\Element\Template;
                 data = {...data, page: 1};
             }
 
+            const active = document.activeElement;
+            this.gridFocus = this.$root.contains(active) ? {
+                element: active,
+                id: active.id,
+                filters: 'filters' in data || 'clearFilters' in data || 'removeFilter' in data,
+            } : null;
             this.post({...data, aclResource: this.aclResource});
+        },
+        afterPostSuccess() {
+            LokiComponentType.afterPostSuccess.call(this);
+            const focus = this.gridFocus;
+            this.gridFocus = null;
+            this.$nextTick(() => {
+                if (!focus || (document.activeElement !== document.body
+                    && document.activeElement !== focus.element)) {
+                    return;
+                }
+
+                const root = document.getElementById(this.elementId);
+                const target = focus.filters
+                    ? root?.querySelector('[data-action="grid-filter-toggle"]')
+                    : document.getElementById(focus.id);
+                if (target && root?.contains(target)) {
+                    target.focus();
+                }
+            });
         },
         toggleOtherActions() {
             this.showOtherActions = !this.showOtherActions;

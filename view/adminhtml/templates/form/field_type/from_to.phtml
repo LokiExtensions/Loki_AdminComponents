@@ -28,7 +28,7 @@ $fieldId = $field->getDomId();
         <label
             for="<?= $escaper->escapeHtml($fieldId) ?>"
             class="<?= $escaper->escapeHtml($css('admin__form-field-label', '@todo')) ?>">
-            <span>from</span>
+            <span><?= $escaper->escapeHtml(__('From %1', __($field->getLabel()))) ?></span>
         </label>
 
         <div class="<?= $escaper->escapeHtml($css('admin__form-field-control', '@todo')) ?>">
@@ -55,7 +55,7 @@ $fieldId = $field->getDomId();
             for="<?= $escaper->escapeHtml($fieldId) ?>-to"
             class="<?= $escaper->escapeHtml($css('admin__form-field-label', '@todo')) ?>"
         >
-            <span>to</span>
+            <span><?= $escaper->escapeHtml(__('To %1', __($field->getLabel()))) ?></span>
         </label>
 
         <div class="<?= $escaper->escapeHtml($css('admin__form-field-control', '@todo')) ?>">

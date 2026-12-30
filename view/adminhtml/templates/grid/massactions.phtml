@@ -27,11 +27,11 @@ $renderMassAction = function (MassActionInterface $massAction) use ($escaper, $c
     $confirm = $massAction instanceof MassAction ? $massAction->getConfirm() : '';
     ob_start();
     ?>
-    <li <?php if (empty($subActions)): ?>@click.prevent="massAction"<?php else: ?>@click.prevent.stop="toggleMassSubActions"<?php endif; ?>
+    <li class="<?= $escaper->escapeHtml($css(empty($subActions) ? '' : '_parent', '@todo')) ?>">
+        <button type="button" <?php if (empty($subActions)): ?>@click.prevent.stop="massAction"<?php else: ?>@click.prevent.stop="toggleMassSubActions" aria-expanded="false"<?php endif; ?>
         data-url="<?= $escaper->escapeUrl($massAction->getUrl()) ?>"
         data-confirm="<?= $escaper->escapeHtmlAttr($confirm) ?>"
-        class="<?= $escaper->escapeHtml($css(empty($subActions) ? '' : '_parent', '@todo')) ?>">
-        <span class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__($massAction->getLabel())) ?></span>
+        class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__($massAction->getLabel())) ?></button>
         <?php if (!empty($subActions)): ?>
         <ul class="<?= $escaper->escapeHtml($css('action-submenu', '@todo')) ?>">
             <?php foreach ($subActions as $subAction): ?>
@@ -46,7 +46,7 @@ $renderMassAction = function (MassActionInterface $massAction) use ($escaper, $c
 ?>
 <div class="<?= $escaper->escapeHtml($css('col-xs-2', '@todo')) ?>">
     <div class="<?= $escaper->escapeHtml($css('action-select-wrap', '@todo')) ?>">
-        <button class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="<?= $escaper->escapeHtmlAttr(__('Select Items')) ?>" @click.prevent="toggleMassActions">
+        <button type="button" :aria-expanded="showMassActions" class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="<?= $escaper->escapeHtmlAttr(__('Select Items')) ?>" @click.prevent="toggleMassActions">
             <span><?= $escaper->escapeHtml(__('Actions')) ?></span>
         </button>
 
@@ -59,7 +59,7 @@ $renderMassAction = function (MassActionInterface $massAction) use ($escaper, $c
         </div>
     </div>
 
-    <form method="post" x-ref="massActionForm">
+    <form method="post" x-ref="massActionForm" data-selection-required="<?= $escaper->escapeHtmlAttr(__('Please select some items first')) ?>">
         <template x-if="!isAllSelected()">
             <div>
                 <template x-for="id in getSelectedIds" :key="id">

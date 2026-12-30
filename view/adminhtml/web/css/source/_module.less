@@ -1,3 +1,34 @@
 [x-cloak] {
     display: none;
 }
+
+.loki-grid-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.loki-grid {
+    .action-menu-item,
+    .data-grid-th > button {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        width: 100%;
+    }
+
+    .action-menu-item:focus-visible,
+    .data-grid-th > button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+    }
+}
