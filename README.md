@@ -250,6 +250,6 @@ Saving waits for Page Builder rendering to finish. Editor configuration belongs
 in Magento's native configuration providers; the legacy direct-TinyMCE toolbar
 settings do not affect this integration.
 
-CMS, Widget and Variable are declared dependencies. If one of these modules is
+CMS, Widget and Variable are optional. If one of these modules is
 disabled, the field falls back to Magento's plain textarea instead of attempting
 to load an unavailable editor. Page Builder is optional.

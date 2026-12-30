@@ -36,7 +36,7 @@ dialogs, their URLs, authorization, and directive formatting.
   options no longer configure the shared field. Configure Magento's native
   WYSIWYG providers instead.
 - No database schema or persistence API changes.
-- CMS, Widget and Variable are explicit dependencies. Disabling any of them
+- CMS, Widget and Variable are optional. Disabling any of them
   selects a native textarea fallback. Page Builder remains optional.
 - `Form/Field/FieldType/Pagebuilder` now extends `Editor`, so the existing field
   HTML policy preserves its content too.
