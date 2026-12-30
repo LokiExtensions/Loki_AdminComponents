@@ -176,6 +176,11 @@ class State
                 continue;
             }
 
+            if (is_string($value) && ($filterData['condition_type'] ?? '') === 'from_to') {
+                $range = explode(',', $value, 2);
+                $value = ['from' => $range[0], 'to' => $range[1] ?? ''];
+            }
+
             $filters[$filterData['field']] = $this->filterStateFactory->create(
                 (string)$filterData['field'],
                 $value,

@@ -28,11 +28,25 @@ class FilterStateTest extends TestCase
 
     public function testJsonSerializeKeepsTheRawValue(): void
     {
-        $filterState = new FilterState('store_id', ['1', '2'], 'in');
-
         $this->assertSame(
-            ['field' => 'store_id', 'value' => '1,2', 'condition_type' => 'in'],
-            $filterState->jsonSerialize()
+            ['field' => 'store_id', 'value' => ['1', '2'], 'condition_type' => 'in'],
+            (new FilterState('store_id', ['1', '2'], 'in'))->jsonSerialize()
         );
+        $this->assertSame(
+            ['field' => 'id', 'value' => ['from' => '0', 'to' => '0'], 'condition_type' => 'from_to'],
+            (new FilterState('id', ['from' => '0', 'to' => '0'], 'from_to'))->jsonSerialize()
+        );
+        $this->assertSame(
+            ['field' => 'title', 'value' => 'foo', 'condition_type' => 'like'],
+            (new FilterState('title', 'foo', 'like'))->jsonSerialize()
+        );
+        $this->assertSame('', (new FilterState('title', null, 'like'))->jsonSerialize()['value']);
+    }
+
+    public function testJsonEncodingRoundTripsARange(): void
+    {
+        $encoded = json_encode([new FilterState('id', ['from' => '1', 'to' => ''], 'from_to')]);
+
+        $this->assertSame(['from' => '1', 'to' => ''], json_decode($encoded, true)[0]['value']);
     }
 }

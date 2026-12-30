@@ -23,6 +23,8 @@ class FilterTest extends TestCase
             'empty string' => ['eq', ''],
             'empty array' => ['in', []],
             'empty from_to' => ['from_to', ['from' => '', 'to' => '']],
+            'null from_to' => ['from_to', ['from' => null, 'to' => null]],
+            'missing from_to keys' => ['from_to', []],
         ];
     }
 
@@ -41,6 +43,12 @@ class FilterTest extends TestCase
             'selection' => ['in', ['1', '2']],
             'selection with zero' => ['in', ['0']],
             'from only' => ['from_to', ['from' => '5', 'to' => '']],
+            'zero range' => ['from_to', ['from' => '0', 'to' => '0']],
+            'to zero only' => ['from_to', ['from' => '', 'to' => '0']],
+            'from zero only' => ['from_to', ['from' => '0', 'to' => '']],
+            'integer zero range' => ['from_to', ['from' => 0, 'to' => 0]],
+            'string zero select' => ['equals', '0'],
+            'string zero input' => ['like', '0'],
         ];
     }
 

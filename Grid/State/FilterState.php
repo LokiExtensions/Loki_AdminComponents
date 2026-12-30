@@ -50,7 +50,7 @@ class FilterState implements \JsonSerializable
     {
         return [
             'field' => $this->field,
-            'value' => $this->renderValue(),
+            'value' => $this->value ?? '',
             'condition_type' => $this->conditionType,
         ];
     }

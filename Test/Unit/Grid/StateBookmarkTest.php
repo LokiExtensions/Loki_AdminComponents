@@ -105,6 +105,50 @@ class StateBookmarkTest extends TestCase
         $this->getState($bookmarkLoader)->setFilter('title', 'home');
     }
 
+    public function testRangeFilterSurvivesSettingAnotherFilter(): void
+    {
+        $state = $this->getState($this->createStub(BookmarkLoader::class));
+        $state->setFilter('customer_group_id', ['from' => '1', 'to' => '1'], 'from_to');
+        $state->setFilter('tax_class_id', '3', 'eq');
+        $state->setFilter('title', 'x', 'like');
+
+        $this->assertSame(['from' => '1', 'to' => '1'], $state->getFilterState('customer_group_id')->getValue());
+        $this->assertSame('from_to', $state->getFilterState('customer_group_id')->getConditionType());
+        $this->assertSame('3', $state->getFilterState('tax_class_id')->getValue());
+    }
+
+    public function testRangeFilterSurvivesRemovingAnotherFilter(): void
+    {
+        $state = $this->getState($this->createStub(BookmarkLoader::class));
+        $state->setFilter('customer_count', ['from' => '0', 'to' => '0'], 'from_to');
+        $state->setFilter('website_id', ['1', '2'], 'in');
+        $state->removeFilter('website_id');
+
+        $this->assertSame(['from' => '0', 'to' => '0'], $state->getFilterState('customer_count')->getValue());
+        $this->assertNull($state->getFilterState('website_id'));
+    }
+
+    public function testListFilterKeepsItsValuesAsAnArray(): void
+    {
+        $state = $this->getState($this->createStub(BookmarkLoader::class));
+        $state->setFilter('website_id', ['1', '2'], 'in');
+        $state->setFilter('title', 'x', 'like');
+
+        $this->assertSame(['1', '2'], $state->getFilterState('website_id')->getValue());
+    }
+
+    public function testFlattenedRangeFromAnEarlierSessionIsRestoredAsARange(): void
+    {
+        $this->sessionData['ns.filters'] = json_encode([
+            'customer_group_id' => ['field' => 'customer_group_id', 'value' => '1,2', 'condition_type' => 'from_to'],
+            'customer_count' => ['field' => 'customer_count', 'value' => '0,', 'condition_type' => 'from_to'],
+        ]);
+        $state = $this->getState($this->createStub(BookmarkLoader::class));
+
+        $this->assertSame(['from' => '1', 'to' => '2'], $state->getFilterState('customer_group_id')->getValue());
+        $this->assertSame(['from' => '0', 'to' => ''], $state->getFilterState('customer_count')->getValue());
+    }
+
     public function testClearFiltersResetsTheAppliedFiltersInTheBookmark(): void
     {
         $savedData = [];

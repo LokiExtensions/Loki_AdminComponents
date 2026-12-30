@@ -102,13 +102,15 @@ class Filter implements FilterInterface
 
     public function isEmpty(mixed $value): bool
     {
-        if ($this->getConditionType() === 'from_to'
-            && is_array($value)
-            && empty($value['from'])
-            && empty($value['to'])) {
-            return true;
+        if ($this->getConditionType() === 'from_to' && is_array($value)) {
+            return $this->isBlank($value['from'] ?? null) && $this->isBlank($value['to'] ?? null);
         }
 
-        return $value === null || $value === '' || $value === [];
+        return $this->isBlank($value) || $value === [];
+    }
+
+    private function isBlank(mixed $value): bool
+    {
+        return $value === null || $value === '';
     }
 }
