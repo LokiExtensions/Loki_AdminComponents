@@ -31,8 +31,12 @@ $button = $block->getButton();
         </button>
 
         <button
+            type="button"
             @click.prevent="toggleOtherActions"
-            title="Toggle other actions"
+            title="<?= $escaper->escapeHtml(__('Toggle other actions')) ?>"
+            aria-label="<?= $escaper->escapeHtml(__('Toggle other actions')) ?>"
+            aria-haspopup="true"
+            :aria-expanded="showOtherActions"
             class="action-toggle <?= $escaper->escapeHtml($button->getCssClass()) ?>"
         >
             <span>Select</span>

@@ -50,6 +50,30 @@ class UiComponentButtonsResolverTest extends TestCase
         $this->assertSame('rewritten:url:loki_customer/address/form|{"parent_id":"request:id"}', $buttons['add_address']->getUrl());
     }
 
+    public function testAButtonWithOptionsBecomesASplitButton(): void
+    {
+        $this->uiButtons = [
+            'add_product' => [
+                'label' => 'Add Product',
+                'url' => 'loki_catalog_product/index/form',
+                'params' => ['type' => 'simple'],
+                'options' => [
+                    'virtual' => ['label' => 'Virtual Product', 'url' => 'loki_catalog_product/index/form', 'params' => ['type' => 'virtual']],
+                    'invalid' => ['label' => 'No URL'],
+                ],
+            ],
+        ];
+
+        $buttons = (new UiComponentButtonsResolver($this->createButtonFactory()))->resolve(
+            $this->getRepository(new ListingDefinition('product_listing', 'entity_id'))
+        );
+
+        $subButtons = $buttons['add_product']->getSubButtons();
+        $this->assertCount(1, $subButtons);
+        $this->assertSame('Virtual Product', $subButtons[0]->getLabel());
+        $this->assertSame('rewritten:url:loki_catalog_product/index/form|{"type":"virtual"}', $subButtons[0]->getUrl());
+    }
+
     public function testExistingButtonsAreKept(): void
     {
         $existing = ['new' => $this->createButton('new')];
