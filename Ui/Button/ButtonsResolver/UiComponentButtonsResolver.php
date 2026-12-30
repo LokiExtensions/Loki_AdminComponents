@@ -4,6 +4,7 @@ namespace Loki\AdminComponents\Ui\Button\ButtonsResolver;
 
 use Loki\AdminComponents\Component\Grid\GridRepository;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
+use Loki\AdminComponents\Ui\Button\Button;
 use Loki\AdminComponents\Ui\Button\ButtonFactory;
 use Loki\AdminComponents\UiComponent\ListingDefinition;
 use Loki\Components\Component\ComponentRepository;
@@ -46,6 +47,7 @@ class UiComponentButtonsResolver implements ButtonsResolverInterface
                 'url' => $viewModel->getUiButtonUrl((string)$uiButton['url'], (array)($uiButton['params'] ?? [])),
                 'class' => (string)($uiButton['class'] ?? ''),
                 'sort_order' => (int)($uiButton['sort_order'] ?? 0),
+                'options' => $this->resolveOptions($viewModel, (array)($uiButton['options'] ?? [])),
             ];
         }
 
@@ -59,11 +61,35 @@ class UiComponentButtonsResolver implements ButtonsResolverInterface
                 $viewModel->rewriteUiUrl($uiButton['url']),
                 $uiButton['label'],
                 $uiButton['class'],
+                $uiButton['options'] ?? [],
                 primary: str_contains($uiButton['class'], 'primary'),
                 id: $name,
             );
         }
 
         return $buttons;
+    }
+
+    /**
+     * @return Button[] Sub buttons of a split button
+     */
+    private function resolveOptions(GridViewModel $viewModel, array $options): array
+    {
+        $subButtons = [];
+        foreach ($options as $name => $option) {
+            if (false === is_array($option) || empty($option['label']) || empty($option['url'])) {
+                continue;
+            }
+
+            $subButtons[] = $this->buttonFactory->createLinkAction(
+                $viewModel->rewriteUiUrl(
+                    $viewModel->getUiButtonUrl((string)$option['url'], (array)($option['params'] ?? []))
+                ),
+                (string)__($option['label']),
+                id: (string)$name,
+            );
+        }
+
+        return $subButtons;
     }
 }
