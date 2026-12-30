@@ -9,9 +9,8 @@ $field = $block->getField();
 $label = $field->getLabel() !== '' ? $field->getLabel() : ucwords(str_replace('_', ' ', $field->getCode()));
 $editor = $viewModelFactory->create(NativeEditor::class);
 $name = 'loki_editor_' . hash('sha256', $block->getNameInLayout() . '_' . $field->getCode());
-$config = $editor->getConfig($name, (array)$field->getData('editor_config'));
+$config = $editor->getConfig($name, (array)$field->getData('editor_config'), $field->isRequired());
 $config['label'] = '';
-$config['validation']['required-entry'] = $field->isRequired();
 $config['disabled'] = array_key_exists('disabled', $field->getFieldAttributes());
 $json = json_encode($config, JSON_THROW_ON_ERROR);
 ?>

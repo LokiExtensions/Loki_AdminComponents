@@ -22,7 +22,7 @@ class NativeEditor implements ArgumentInterface
     ) {
     }
 
-    public function getConfig(string $name, array $fieldConfig = []): array
+    public function getConfig(string $name, array $fieldConfig = [], bool $required = false): array
     {
         $isWysiwyg = $this->moduleManager->isEnabled('Magento_Cms')
             && $this->moduleManager->isEnabled('Magento_Widget')
@@ -46,7 +46,21 @@ class NativeEditor implements ArgumentInterface
             ['name' => $name]
         );
         unset($config['extends']);
+        $this->applyRequiredRule($config, $required);
 
         return $config;
+    }
+
+    private function applyRequiredRule(array &$config, bool $required): void
+    {
+        if ($required) {
+            $config['validation']['required-entry'] = true;
+            return;
+        }
+
+        unset($config['validation']['required-entry']);
+        if (array_key_exists('validation', $config) && [] === $config['validation']) {
+            unset($config['validation']);
+        }
     }
 }

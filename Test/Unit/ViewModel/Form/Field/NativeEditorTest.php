@@ -118,4 +118,58 @@ class NativeEditorTest extends TestCase
             ], $result, $disabledModule);
         }
     }
+
+    public function testOptionalEditorHasNoRequiredEntryRule(): void
+    {
+        $config = $this->getConfigWithValidation(['validate-wysiwyg-content-characters' => true], false);
+
+        self::assertSame(['validate-wysiwyg-content-characters' => true], $config['validation']);
+    }
+
+    public function testOptionalEditorDropsAnInheritedRequiredEntryRule(): void
+    {
+        $config = $this->getConfigWithValidation(['required-entry' => true, 'validate-wysiwyg-content-characters' => true], false);
+
+        self::assertArrayNotHasKey('required-entry', $config['validation']);
+        self::assertTrue($config['validation']['validate-wysiwyg-content-characters']);
+    }
+
+    public function testRequiredEditorHasTheRequiredEntryRule(): void
+    {
+        $config = $this->getConfigWithValidation(['validate-wysiwyg-content-characters' => true], true);
+
+        self::assertTrue($config['validation']['required-entry']);
+        self::assertTrue($config['validation']['validate-wysiwyg-content-characters']);
+    }
+
+    public function testRequiredEditorWithoutOtherRulesHasTheRequiredEntryRule(): void
+    {
+        $config = $this->getConfigWithValidation(null, true);
+
+        self::assertSame(['required-entry' => true], $config['validation']);
+    }
+
+    public function testOptionalEditorWithoutOtherRulesHasNoValidationRules(): void
+    {
+        $config = $this->getConfigWithValidation(null, false);
+
+        self::assertEmpty($config['validation'] ?? []);
+        self::assertArrayNotHasKey('required-entry', $config['validation'] ?? []);
+    }
+
+    private function getConfigWithValidation(?array $validation, bool $required): array
+    {
+        $contextFactory = $this->createMock(ContextFactory::class);
+        $contextFactory->method('create')->willReturn($this->createMock(ContextInterface::class));
+        $component = $this->createMock(Wysiwyg::class);
+        $component->method('getJsConfig')->willReturn([]);
+        $component->method('getConfiguration')->willReturn($validation === null ? [] : ['validation' => $validation]);
+        $factory = $this->createMock(UiComponentFactory::class);
+        $factory->method('create')->willReturn($component);
+        $moduleManager = $this->createMock(Manager::class);
+        $moduleManager->method('isEnabled')->willReturn(true);
+
+        return (new NativeEditor($factory, $contextFactory, $moduleManager))
+            ->getConfig('content', [], $required);
+    }
 }
