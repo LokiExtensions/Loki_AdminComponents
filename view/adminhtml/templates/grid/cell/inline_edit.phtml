@@ -16,13 +16,24 @@ use Loki\Components\Factory\ViewModelFactory;
 $item = $block->getItem();
 $fieldId = $block->getColumnName().'-'.$item->getId();
 ?>
-<div x-data="LokiAdminInlineEditComponent" @dblclick="toggleInlineEdit">
+<div x-data="LokiAdminInlineEditComponent" @dblclick="toggleInlineEdit" @keydown.escape="cancelInlineEdit">
     <label
         for="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
         x-show="hideInlineEdit"
     >
         <?= $escaper->escapeHtml($block->getValue()) ?>
     </label>
+
+    <button
+        x-show="hideInlineEdit"
+        x-ref="inlineEditTrigger"
+        class="<?= $escaper->escapeHtml($css('action-edit', '@todo')) ?>"
+        type="button"
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Edit %1', $block->getColumnName())) ?>"
+        @click.prevent="toggleInlineEdit"
+    >
+        <?= $escaper->escapeHtml(__('Edit')) ?>
+    </button>
 
     <span x-show="showInlineEdit">
         <input
@@ -35,7 +46,7 @@ $fieldId = $block->getColumnName().'-'.$item->getId();
 
         <button
             class="<?= $escaper->escapeHtml($css('action-close2', '@todo')) ?>"
-            @click.prevent="toggleInlineEdit"
+            @click.prevent="cancelInlineEdit"
         >
             <?= $escaper->escapeHtml(__('Close')) ?>
         </button>

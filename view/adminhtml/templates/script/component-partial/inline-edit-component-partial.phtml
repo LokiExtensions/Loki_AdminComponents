@@ -15,6 +15,17 @@ use Magento\Framework\View\Element\Template;
         },
         toggleInlineEdit() {
             this.showInlineEdit = !this.showInlineEdit;
+            if (this.showInlineEdit) {
+                this.$nextTick(() => this.$refs.inlineEditField?.focus());
+            }
+        },
+        cancelInlineEdit() {
+            if (!this.showInlineEdit) {
+                return;
+            }
+
+            this.showInlineEdit = false;
+            this.$nextTick(() => this.$refs.inlineEditTrigger?.focus());
         },
         saveInlineEdit(event) {
             const postData = {

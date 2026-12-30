@@ -40,6 +40,7 @@ if ($editorType === 'date' && $inputValue !== '') {
 <div x-data="LokiAdminInlineEditComponent"
      class="<?= $escaper->escapeHtml($css('loki-inline-edit', '@todo')) ?>"
      @dblclick="toggleInlineEdit"
+     @keydown.escape="cancelInlineEdit"
      data-column="<?= $escaper->escapeHtmlAttr($columnName) ?>"
      data-row-data="<?= $escaper->escapeHtmlAttr((string)json_encode($viewModel->getInlineEditData($item))) ?>">
     <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>" x-show="hideInlineEdit">
@@ -50,6 +51,15 @@ if ($editorType === 'date' && $inputValue !== '') {
             'column_name' => $columnName,
         ]) ?>
     </label>
+
+    <button x-show="hideInlineEdit"
+            x-ref="inlineEditTrigger"
+            class="<?= $escaper->escapeHtml($css('action-edit', '@todo')) ?>"
+            type="button"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Edit %1', (string)$column->getData('label'))) ?>"
+            @click.prevent="toggleInlineEdit">
+        <?= $escaper->escapeHtml(__('Edit')) ?>
+    </button>
 
     <span x-show="showInlineEdit" x-cloak>
         <?php if ($editorType === 'select' && !empty($options)): ?>
@@ -71,7 +81,7 @@ if ($editorType === 'date' && $inputValue !== '') {
                    value="<?= $escaper->escapeHtmlAttr($inputValue) ?>"/>
         <?php endif; ?>
 
-        <button class="<?= $escaper->escapeHtml($css('action-close2', '@todo')) ?>" type="button" @click.prevent="toggleInlineEdit">
+        <button class="<?= $escaper->escapeHtml($css('action-close2', '@todo')) ?>" type="button" @click.prevent="cancelInlineEdit">
             <?= $escaper->escapeHtml(__('Cancel')) ?>
         </button>
 

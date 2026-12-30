@@ -20,6 +20,7 @@ use Magento\Framework\View\Element\Template;
             this.submit({limit: event.target.value});
         },
         setLimitFromElement(event) {
+            this.showLimitOptions = false;
             this.submit({limit: event.target.getAttribute('data-limit')});
         },
     }
