@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 30 December 2026
+### Changed
+- Native editor author changes are tracked per editor. Unrelated saves preserve stored HTML, directives and Page Builder markup byte-for-byte; ambiguous custom changes now block saving instead of being silently normalized or discarded. Custom content types must provide a scoped commit or target-bearing editor event.
+
+### Fixed
+- Genuine TinyMCE and Page Builder edits are saved reliably, including quick type-blur-save, overlapping editors, lazy Page Builder initialization and source editing.
+
 ## [1.5.0] - 30 December 2026
 ### Changed
 - Editor and Page Builder fields now use the native Magento editors, so the Magento WYSIWYG configuration, media, widget and variable insertion and Page Builder work and stored content is kept. Editor and pagebuilder field templates and their Alpine components changed; theme or module overrides must be updated.
