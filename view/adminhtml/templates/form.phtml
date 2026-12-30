@@ -52,6 +52,7 @@ if (!isset($viewModel)) {
 
                     <?php foreach ($viewModel->getFieldsets() as $fieldset): ?>
                     <?php $collapsible = $fieldset->isCollapsible(); ?>
+                    <?php $fieldsetContentId = $viewModel->getJsComponentId().'-fieldset-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $fieldset->getCode()); ?>
                     <div class="<?= $escaper->escapeHtml($css($collapsible ? 'admin__collapsible-block-wrapper' : '', '@todo')) ?>"
                          data-fieldset="<?= $escaper->escapeHtmlAttr($fieldset->getCode()) ?>"
                          <?php if ($collapsible): ?>:class="fieldsetClass"<?php endif; ?>>
@@ -61,8 +62,10 @@ if (!isset($viewModel)) {
                              tabindex="0"
                              role="button"
                              :aria-expanded="isFieldsetOpen"
+                             aria-controls="<?= $escaper->escapeHtmlAttr($fieldsetContentId) ?>"
                              @click="toggleFieldset"
                              @keydown.enter.prevent="toggleFieldset"
+                             @keydown.space.prevent="toggleFieldset"
                             <?php endif; ?>>
                             <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', '@todo')) ?>">
                                 <span><?= $escaper->escapeHtml($fieldset->getLabel()) ?></span>
@@ -71,7 +74,8 @@ if (!isset($viewModel)) {
                         <?php endif; ?>
 
                         <?php if ($fieldset->hasFields()): ?>
-                        <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', '@todo')) ?>"
+                        <div id="<?= $escaper->escapeHtmlAttr($fieldsetContentId) ?>"
+                             class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', '@todo')) ?>"
                              <?php if ($collapsible): ?>x-show="isFieldsetOpen"<?php endif; ?>>
                         <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', '@todo')) ?>">
                             <?php foreach ($fieldset->getFields() as $field) : ?>
