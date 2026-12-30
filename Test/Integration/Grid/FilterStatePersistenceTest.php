@@ -5,17 +5,35 @@ namespace Loki\AdminComponents\Test\Integration\Grid;
 use Loki\AdminComponents\Grid\Filter\Filter;
 use Loki\AdminComponents\Grid\State;
 use Loki\AdminComponents\Grid\StateManager;
+use Magento\Backend\Model\Auth\Session;
 use Magento\Framework\View\LayoutInterface;
 use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
+use Magento\User\Test\Fixture\User;
 use PHPUnit\Framework\TestCase;
 
 #[AppArea('adminhtml')]
 class FilterStatePersistenceTest extends TestCase
 {
     #[DbIsolation(true)]
+    #[DataFixture(User::class, as: 'owner')]
     public function testRangeFiltersKeepTheirShapeInTheBackendSession(): void
+    {
+        $om = Bootstrap::getObjectManager();
+        $session = $om->get(Session::class);
+        $previousUser = $session->getUser();
+        $session->setUser(DataFixtureStorageManager::getStorage()->get('owner'));
+        try {
+            $this->assertRangeFiltersKeepTheirShape();
+        } finally {
+            $session->setUser($previousUser);
+        }
+    }
+
+    private function assertRangeFiltersKeepTheirShape(): void
     {
         $om = Bootstrap::getObjectManager();
         $state = $om->get(StateManager::class)->get('loki_filter_state_persistence_test');
