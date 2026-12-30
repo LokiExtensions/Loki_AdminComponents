@@ -2,6 +2,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <type name="Magento\Framework\App\FrontController">
         <plugin name="Loki_AdminComponents::redirectLokiUrls" type="Loki\AdminComponents\Plugin\RedirectLokiUrlsPlugin"/>
+        <plugin name="Loki_AdminComponents::guardInlineEdit" type="Loki\AdminComponents\Plugin\GuardInlineEditPlugin"/>
     </type>
 
     <type name="Magento\Framework\Controller\Result\Redirect">

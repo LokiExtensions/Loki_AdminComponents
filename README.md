@@ -132,6 +132,8 @@ Items of `mass_actions` and `row_actions` can have an `acl_resource` too, so tha
 ## Using core UI components (listings and forms)
 A grid or form can also be driven by an existing UI component of Magento (like `cms_page_listing` or `customer_form`). The columns, filters, mass actions, row actions, fields and buttons then come from the UI component XML (including the modifiers of its data provider), and the grid or form uses the same data as `mui/index/render`. Saving, deleting, mass actions, inline editing and exports are posted (with MUI-compatible payloads) to the original core controllers, and grids share their bookmarks (including saved views) with the core grid.
 
+Inline editing of such a grid applies the validation rules of the column editors (`required-entry` and `validate-number`) before posting: an invalid value is not posted and shows an accessible error message at the field. The same rules are checked on the server for posts of the Loki grid, so an empty value cannot be saved in a column whose editor is `required-entry`.
+
 ```xml
 <update handle="loki_admin_components_grid"/>
 <referenceContainer name="content">

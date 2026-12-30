@@ -15,7 +15,10 @@ use Loki\AdminComponents\Ui\Button\ButtonsResolver\ProviderButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\UiComponentButtonsResolver;
 use Loki\AdminComponents\Ui\Button\ButtonsResolver\UiFormButtonsResolver;
 use Loki\AdminComponents\Form\Fieldset\FieldsetsResolver\UiComponentFieldsetsResolver;
+use Loki\AdminComponents\Plugin\GuardInlineEditPlugin;
+use Magento\Framework\App\FrontController;
 use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Interception\PluginListInterface;
 use Magento\TestFramework\Fixture\AppArea;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -58,6 +61,17 @@ class DiConfigurationTest extends TestCase
 
         $this->assertSame(['provider'], array_keys($resolvers));
         $this->assertInstanceOf(ProviderFieldsResolver::class, $resolvers['provider']);
+    }
+
+    public function testInlineEditGuardInterceptsTheFrontController(): void
+    {
+        $plugins = ObjectManager::getInstance()->get(PluginListInterface::class);
+        $plugins->getNext(FrontController::class, 'dispatch');
+
+        $this->assertInstanceOf(
+            GuardInlineEditPlugin::class,
+            $plugins->getPlugin(FrontController::class, 'Loki_AdminComponents::guardInlineEdit')
+        );
     }
 
     private function getPrivateProperty(object $object, string $propertyName): array

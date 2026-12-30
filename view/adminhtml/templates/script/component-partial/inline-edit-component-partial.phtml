@@ -13,8 +13,39 @@ use Magento\Framework\View\Element\Template;
         hideInlineEdit() {
             return !this.showInlineEdit;
         },
+        inlineEditError: '',
+        hasInlineEditError() {
+            return this.inlineEditError !== '';
+        },
+        clearInlineEditError() {
+            this.inlineEditError = '';
+        },
         toggleInlineEdit() {
             this.showInlineEdit = !this.showInlineEdit;
+            this.inlineEditError = '';
+        },
+        parseInlineEditAttribute(container, name) {
+            try {
+                const parsed = JSON.parse(container.getAttribute(name) || '{}');
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (error) {
+                return {};
+            }
+        },
+        getInlineEditValidationError(container, value) {
+            const rules = this.parseInlineEditAttribute(container, 'data-validation');
+            const messages = this.parseInlineEditAttribute(container, 'data-validation-messages');
+            const text = String(value === null || value === undefined ? '' : value).trim();
+
+            if (rules['required-entry'] && text === '') {
+                return messages['required-entry'] || 'This is a required field.';
+            }
+
+            if (rules['validate-number'] && text !== '' && !/^-?(\d+\.?\d*|\.\d+)$/.test(text)) {
+                return messages['validate-number'] || 'Please enter a valid number.';
+            }
+
+            return '';
         },
         saveInlineEdit(event) {
             const postData = {
@@ -37,9 +68,23 @@ use Magento\Framework\View\Element\Template;
             const rowData = JSON.parse(container.getAttribute('data-row-data') || '{}');
             const identifier = event.target.getAttribute('data-identifier');
             const property = event.target.getAttribute('data-property');
-            rowData[property] = this.$refs.inlineEditField.value;
+            const editedValue = this.$refs.inlineEditField.value;
+            const validationError = this.getInlineEditValidationError(container, editedValue);
+            if (validationError !== '') {
+                this.inlineEditError = validationError;
+                this.$refs.inlineEditField.focus();
+                return;
+            }
+
+            this.inlineEditError = '';
+            rowData[property] = editedValue;
 
             const formData = new FormData();
+            const namespace = container.getAttribute('data-namespace');
+            if (namespace) {
+                formData.append('loki_inline_edit_namespace', namespace);
+            }
+
             Object.entries(rowData).forEach(([name, value]) => {
                 formData.append('items[' + identifier + '][' + name + ']', value === null ? '' : value);
             });

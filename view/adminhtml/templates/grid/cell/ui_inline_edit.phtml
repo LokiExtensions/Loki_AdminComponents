@@ -26,6 +26,8 @@ $editor = (array)$column->getData('editor');
 $editorType = (string)($editor['editorType'] ?? 'text');
 $options = (array)$column->getData('options');
 $fieldId = 'loki-inline-edit-'.$columnName.'-'.$item->getId();
+$errorId = $fieldId.'-error';
+$validation = $viewModel->getInlineEditValidation($column);
 $displayTemplate = match (true) {
     !empty($options) => 'Loki_AdminComponents::grid/cell/ui_select.phtml',
     $column->getData('data_type') === 'date' => 'Loki_AdminComponents::grid/cell/ui_date.phtml',
@@ -41,7 +43,10 @@ if ($editorType === 'date' && $inputValue !== '') {
      class="<?= $escaper->escapeHtml($css('loki-inline-edit', '@todo')) ?>"
      @dblclick="toggleInlineEdit"
      data-column="<?= $escaper->escapeHtmlAttr($columnName) ?>"
-     data-row-data="<?= $escaper->escapeHtmlAttr((string)json_encode($viewModel->getInlineEditData($item))) ?>">
+     data-row-data="<?= $escaper->escapeHtmlAttr((string)json_encode($viewModel->getInlineEditData($item))) ?>"
+     data-namespace="<?= $escaper->escapeHtmlAttr($validation['namespace']) ?>"
+     data-validation="<?= $escaper->escapeHtmlAttr((string)json_encode((object)$validation['rules'])) ?>"
+     data-validation-messages="<?= $escaper->escapeHtmlAttr((string)json_encode((object)$validation['messages'])) ?>">
     <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>" x-show="hideInlineEdit">
         <?= /* @noEscape */ $templateRenderer->html($block, $displayTemplate, [
             'item' => $item,
@@ -55,6 +60,9 @@ if ($editorType === 'date' && $inputValue !== '') {
         <?php if ($editorType === 'select' && !empty($options)): ?>
             <select id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
                     x-ref="inlineEditField"
+                    :aria-invalid="hasInlineEditError"
+                    aria-describedby="<?= $escaper->escapeHtmlAttr($errorId) ?>"
+                    @change="clearInlineEditError"
                     class="<?= $escaper->escapeHtml($css('admin__control-select', '@todo')) ?>">
                 <?php foreach ($options as $option): ?>
                     <option value="<?= $escaper->escapeHtmlAttr((string)$option['value']) ?>"
@@ -66,10 +74,20 @@ if ($editorType === 'date' && $inputValue !== '') {
         <?php else: ?>
             <input id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
                    x-ref="inlineEditField"
+                   :aria-invalid="hasInlineEditError"
+                   aria-describedby="<?= $escaper->escapeHtmlAttr($errorId) ?>"
+                   @input="clearInlineEditError"
                    type="<?= $editorType === 'date' ? 'date' : 'text' ?>"
                    class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
                    value="<?= $escaper->escapeHtmlAttr($inputValue) ?>"/>
         <?php endif; ?>
+
+        <span id="<?= $escaper->escapeHtmlAttr($errorId) ?>"
+              class="<?= $escaper->escapeHtml($css('admin__field-error', '@todo')) ?>"
+              role="alert"
+              x-show="hasInlineEditError"
+              x-text="inlineEditError"
+              x-cloak></span>
 
         <button class="<?= $escaper->escapeHtml($css('action-close2', '@todo')) ?>" type="button" @click.prevent="toggleInlineEdit">
             <?= $escaper->escapeHtml(__('Cancel')) ?>
