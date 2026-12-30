@@ -20,9 +20,17 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                 })]);
                 registry.get(options.name, function (component) {
                     const pageBuilderConfig = options.config.wysiwygConfigData || {};
-                    const usesPageBuilder = options.config.component === 'Magento_PageBuilder/js/form/element/wysiwyg'
-                        || pageBuilderConfig.pagebuilder_button === true
-                        || !!component.pageBuilder;
+                    const configuredModule = [options.config.component, options.config.elementTmpl]
+                        .map(function (path) {
+                            return String(path || '').split('/')[0];
+                        })
+                        .filter(function (moduleName) {
+                            return /^[A-Za-z0-9]+_PageBuilder$/.test(moduleName);
+                        })[0] || '';
+                    const usesPageBuilder = configuredModule !== ''
+                        && (/\/wysiwyg$/.test(String(options.config.component || ''))
+                            || pageBuilderConfig.pagebuilder_button === true
+                            || !!component.pageBuilder);
                     const eventNamespace = options.name + '_bridge';
                     const contentTypes = new Map();
                     const editorContentTypes = new Map();
@@ -518,7 +526,7 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                     };
 
                     if (usesPageBuilder) {
-                        require(['Magento_PageBuilder/js/events', 'mage/adminhtml/events'], function (events, eventsShared) {
+                        require([configuredModule + '/js/events', 'mage/adminhtml/events'], function (events, eventsShared) {
                             if (destroyed) {
                                 return;
                             }

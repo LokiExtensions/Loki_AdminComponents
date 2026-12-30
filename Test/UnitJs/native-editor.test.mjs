@@ -129,7 +129,10 @@ function harness(value, options = {}) {
     const events = options.events || eventBus();
     const sharedEvents = options.sharedEvents || sharedEventBus();
     const pageBuilder = options.pageBuilder || null;
-    const config = Object.assign({component: 'native/editor', wysiwygId: name + '_native'}, options.config || {});
+    const config = Object.assign({
+        component: pageBuilder || options.events ? 'Magento_PageBuilder/js/form/element/wysiwyg' : 'native/editor',
+        wysiwygId: name + '_native'
+    }, options.config || {});
     let adapter;
     let dependencies = [];
     let providerInstances = pageBuilder ? [pageBuilder] : [];
