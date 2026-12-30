@@ -15,6 +15,7 @@ use Loki\Components\Factory\ViewModelFactory;
 
 $item = $block->getItem();
 $fieldId = $block->getColumnName().'-'.$item->getId();
+$fieldLabel = (string)__('%1, record %2', $block->getColumnName(), (string)$item->getId());
 ?>
 <div x-data="LokiAdminInlineEditComponent" @dblclick="toggleInlineEdit" @keydown.escape="cancelInlineEdit">
     <label
@@ -27,6 +28,7 @@ $fieldId = $block->getColumnName().'-'.$item->getId();
     <button
         x-show="hideInlineEdit"
         x-ref="inlineEditTrigger"
+        data-focus-key="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
         class="<?= $escaper->escapeHtml($css('action-edit', '@todo')) ?>"
         type="button"
         aria-label="<?= $escaper->escapeHtmlAttr(__('Edit %1', $block->getColumnName())) ?>"
@@ -38,6 +40,7 @@ $fieldId = $block->getColumnName().'-'.$item->getId();
     <span x-show="showInlineEdit">
         <input
             id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+            aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>"
             x-ref="inlineEditField"
             type="text"
             class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
@@ -54,6 +57,7 @@ $fieldId = $block->getColumnName().'-'.$item->getId();
         <button
             class="<?= $escaper->escapeHtml($css('action-save', '@todo')) ?>"
             @click.prevent="saveInlineEdit"
+            data-focus-fallback="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
             data-identifier="<?= $escaper->escapeHtml($item->getId()) ?>"
             data-property="<?= $escaper->escapeHtml($block->getColumnName()) ?>"
         >

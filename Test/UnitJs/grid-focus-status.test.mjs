@@ -81,20 +81,38 @@ test('translated result announcements update a persistent region outside the rep
     assert.equal(status.textContent, '4 resultaten, 0 geselecteerd');
 });
 
-test('grid initializes one persistent polite atomic status region', () => {
-    let region;
-    const attributes = {};
+test('grid initializes one persistent polite atomic status and notice region', () => {
+    const regions = {};
     const document = {
-        getElementById: () => region,
-        createElement: () => ({setAttribute: (name, value) => { attributes[name] = value; }}),
+        getElementById: id => regions[id],
+        createElement: () => {
+            const attributes = {};
+            return {attributes, setAttribute: (name, value) => { attributes[name] = value; }};
+        },
     };
     const {component} = grid(document);
     component.$root = {insertAdjacentElement: (position, element) => {
         assert.equal(position, 'afterend');
-        region = element;
+        regions[element.id] = element;
     }};
     component.initGridAccessibility();
     component.initGridAccessibility();
-    assert.equal(region.id, 'grid-status');
-    assert.deepEqual(attributes, {role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true'});
+    assert.deepEqual(Object.keys(regions).sort(), ['grid-notice', 'grid-status']);
+    for (const region of Object.values(regions)) {
+        assert.deepEqual(region.attributes, {role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true'});
+    }
+});
+
+test('a notice is announced in its own live region after clearing it', () => {
+    const notice = {textContent: 'old'};
+    const document = {getElementById: id => id === 'grid-notice' ? notice : null};
+    const {component} = grid(document);
+    const callbacks = [];
+    component.$nextTick = callback => callbacks.push(callback);
+    component.announceNotice('Saved');
+    assert.equal(notice.textContent, '');
+    callbacks.forEach(callback => callback());
+    assert.equal(notice.textContent, 'Saved');
+    component.announceNotice('');
+    assert.equal(callbacks.length, 1);
 });

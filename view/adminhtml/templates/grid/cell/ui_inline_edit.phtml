@@ -26,6 +26,7 @@ $editor = (array)$column->getData('editor');
 $editorType = (string)($editor['editorType'] ?? 'text');
 $options = (array)$column->getData('options');
 $fieldId = 'loki-inline-edit-'.$columnName.'-'.$item->getId();
+$fieldLabel = (string)__('%1, record %2', (string)$column->getData('label'), (string)$item->getId());
 $displayTemplate = match (true) {
     !empty($options) => 'Loki_AdminComponents::grid/cell/ui_select.phtml',
     $column->getData('data_type') === 'date' => 'Loki_AdminComponents::grid/cell/ui_date.phtml',
@@ -42,6 +43,10 @@ if ($editorType === 'date' && $inputValue !== '') {
      @dblclick="toggleInlineEdit"
      @keydown.escape="cancelInlineEdit"
      data-column="<?= $escaper->escapeHtmlAttr($columnName) ?>"
+     data-invalid-response="<?= $escaper->escapeHtmlAttr(__('The change was not saved, because the session may have expired. Reload the page and try again.')) ?>"
+     data-save-failed="<?= $escaper->escapeHtmlAttr(__('The change could not be saved. Please try again.')) ?>"
+     data-saved="<?= $escaper->escapeHtmlAttr(__('Saved: %1', $fieldLabel)) ?>"
+     data-unknown-error="<?= $escaper->escapeHtmlAttr(__('Something went wrong')) ?>"
      data-row-data="<?= $escaper->escapeHtmlAttr((string)json_encode($viewModel->getInlineEditData($item))) ?>">
     <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>" x-show="hideInlineEdit">
         <?= /* @noEscape */ $templateRenderer->html($block, $displayTemplate, [
@@ -54,6 +59,7 @@ if ($editorType === 'date' && $inputValue !== '') {
 
     <button x-show="hideInlineEdit"
             x-ref="inlineEditTrigger"
+            data-focus-key="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
             class="<?= $escaper->escapeHtml($css('action-edit', '@todo')) ?>"
             type="button"
             aria-label="<?= $escaper->escapeHtmlAttr(__('Edit %1', (string)$column->getData('label'))) ?>"
@@ -61,9 +67,10 @@ if ($editorType === 'date' && $inputValue !== '') {
         <?= $escaper->escapeHtml(__('Edit')) ?>
     </button>
 
-    <span x-show="showInlineEdit" x-cloak>
+    <span x-show="showInlineEdit" x-cloak role="group" aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>">
         <?php if ($editorType === 'select' && !empty($options)): ?>
             <select id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>"
                     x-ref="inlineEditField"
                     class="<?= $escaper->escapeHtml($css('admin__control-select', '@todo')) ?>">
                 <?php foreach ($options as $option): ?>
@@ -75,6 +82,7 @@ if ($editorType === 'date' && $inputValue !== '') {
             </select>
         <?php else: ?>
             <input id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>"
                    x-ref="inlineEditField"
                    type="<?= $editorType === 'date' ? 'date' : 'text' ?>"
                    class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
@@ -88,6 +96,7 @@ if ($editorType === 'date' && $inputValue !== '') {
         <button class="<?= $escaper->escapeHtml($css('action-save', '@todo')) ?>"
                 type="button"
                 @click.prevent="saveUiInlineEdit"
+                data-focus-fallback="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
                 data-identifier="<?= $escaper->escapeHtmlAttr((string)$item->getId()) ?>"
                 data-property="<?= $escaper->escapeHtmlAttr($columnName) ?>">
             <?= $escaper->escapeHtml(__('Save')) ?>

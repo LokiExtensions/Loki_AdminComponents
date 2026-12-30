@@ -28,16 +28,29 @@ use Magento\Framework\View\Element\Template;
         gridFilters: {},
         gridFocus: null,
         initGridAccessibility() {
-            const statusId = this.elementId + '-status';
-            if (!document.getElementById(statusId)) {
-                const status = document.createElement('div');
-                status.id = statusId;
-                status.className = 'loki-grid-status';
-                status.setAttribute('role', 'status');
-                status.setAttribute('aria-live', 'polite');
-                status.setAttribute('aria-atomic', 'true');
-                this.$root.insertAdjacentElement('afterend', status);
+            for (const suffix of ['-status', '-notice']) {
+                const regionId = this.elementId + suffix;
+                if (document.getElementById(regionId)) {
+                    continue;
+                }
+
+                const region = document.createElement('div');
+                region.id = regionId;
+                region.className = 'loki-grid-status';
+                region.setAttribute('role', 'status');
+                region.setAttribute('aria-live', 'polite');
+                region.setAttribute('aria-atomic', 'true');
+                this.$root.insertAdjacentElement('afterend', region);
             }
+        },
+        announceNotice(message) {
+            const region = document.getElementById(this.elementId + '-notice');
+            if (!region || !message) {
+                return;
+            }
+
+            region.textContent = '';
+            this.$nextTick(() => { region.textContent = message; });
         },
         announceGridStatus() {
             const template = this.$refs.gridRecords?.dataset.status;

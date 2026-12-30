@@ -128,3 +128,12 @@ for (const [template, keys] of [
         }
     });
 }
+
+test('after an inline save focus returns to the replaced edit button of the same cell', () => {
+    const trigger = element();
+    const save = element({
+        getAttribute: name => ({'data-focus-fallback': 'inline-edit-code-5'})[name] || null,
+    });
+    refresh(grid(save, {'inline-edit-code-5': trigger}));
+    assert.equal(trigger.focused, true);
+});

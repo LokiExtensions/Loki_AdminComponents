@@ -57,16 +57,36 @@ use Magento\Framework\View\Element\Template;
             formData.append('isAjax', 'true');
             formData.append('form_key', window.FORM_KEY || '');
 
+            const messages = container.dataset;
+            const fail = message => {
+                this.inlineEditErrors = [message];
+                window.alert(message);
+            };
+
             fetch(saveUrl, {
                 method: 'POST',
                 body: formData,
                 headers: {'X-Requested-With': 'XMLHttpRequest'},
             })
-                .then(response => response.json())
+                .then(response => {
+                    const contentType = response.headers.get('Content-Type') || '';
+                    if (response.redirected || !contentType.includes('json')) {
+                        return null;
+                    }
+
+                    return response.json().catch(() => null);
+                })
                 .then(result => {
-                    const messages = Array.isArray(result.messages) ? result.messages : [];
+                    if (result === null || typeof result !== 'object') {
+                        fail(messages.invalidResponse || 'The change was not saved, because the session may have expired. Reload the page and try again.');
+                        return;
+                    }
+
+                    const resultMessages = Array.isArray(result.messages) ? result.messages : [];
                     if (result.error) {
-                        this.inlineEditErrors = messages.length ? messages : ['Something went wrong'];
+                        this.inlineEditErrors = resultMessages.length
+                            ? resultMessages
+                            : [messages.unknownError || 'Something went wrong'];
                         window.alert(this.inlineEditErrors.join('\n'));
                         return;
                     }
@@ -74,11 +94,9 @@ use Magento\Framework\View\Element\Template;
                     this.inlineEditErrors = [];
                     this.showInlineEdit = false;
                     this.submit({});
+                    this.announceNotice?.(messages.saved);
                 })
-                .catch(error => {
-                    this.inlineEditErrors = [String(error)];
-                    window.alert(String(error));
-                });
+                .catch(() => fail(messages.saveFailed || 'The change could not be saved. Please try again.'));
         },
     }
 </script>
