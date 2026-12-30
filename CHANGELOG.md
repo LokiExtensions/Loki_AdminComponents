@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 30 December 2026
+### Fixed
+- Saving a CMS page (or any form with a native editor) while the editor was still loading was rejected with "Please correct the field ..." and nothing was saved
+
 ## [1.6.0] - 30 December 2026
 ### Changed
 - Native editor author changes are tracked per editor. Unrelated saves preserve stored HTML, directives and Page Builder markup byte-for-byte; ambiguous custom changes now block saving instead of being silently normalized or discarded. Custom content types must provide a scoped commit or target-bearing editor event.
