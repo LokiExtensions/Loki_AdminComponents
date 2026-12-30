@@ -5,7 +5,7 @@ use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 use Yireo\CspUtilities\ViewModel\CspMarker;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var Escaper $escaper */
 /** @var Template $block */
 /** @var ViewModelFactory $viewModelFactory */
@@ -45,7 +45,7 @@ $cspMarker = $viewModelFactory->get(CspMarker::class);
         >
             <div
                 class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"
-                :class="<?= $escaper->escapeHtml($css('classActionMenuItem', '@todo')) ?>"
+                :class="classActionMenuItem"
                 @click="toggleSelection"
             >
                 <input

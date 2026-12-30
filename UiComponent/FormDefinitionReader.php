@@ -21,6 +21,8 @@ class FormDefinitionReader
 
     /**
      * @param array<string, string> $fieldTypes Loki field types by UI component form element
+     * @param array<string, string> $fieldTypesByComponent Loki field types by the end of the JS component path of a
+     *     field, which take precedence over the field types by form element
      */
     public function __construct(
         private readonly ObjectManagerInterface $objectManager,
@@ -37,6 +39,7 @@ class FormDefinitionReader
             'date' => 'date',
             'wysiwyg' => 'editor',
         ],
+        private readonly array $fieldTypesByComponent = [],
     ) {
     }
 
@@ -172,7 +175,9 @@ class FormDefinitionReader
         $config = (array)$field->getData('config');
         $formElement = (string)($config['formElement'] ?? 'input');
         $validation = (array)($config['validation'] ?? []);
-        $fieldType = $this->fieldTypes[$formElement] ?? self::FIELD_TYPE_UNSUPPORTED;
+        $componentFieldType = $this->getComponentFieldType((string)($config['component'] ?? ''));
+        $fieldType = $componentFieldType ?: ($this->fieldTypes[$formElement] ?? self::FIELD_TYPE_UNSUPPORTED);
+        $hasService = !empty(((array)($config['service'] ?? []))['template']);
 
         $data = [
             'code' => str_replace('.', '__', $path),
@@ -187,7 +192,11 @@ class FormDefinitionReader
             'sort_order' => isset($config['sortOrder']) && is_numeric($config['sortOrder'])
                 ? (int)$config['sortOrder'] : $index,
             'visible' => (!isset($config['visible']) || (bool)$config['visible']) && $formElement !== 'hidden',
-            'disabled' => !empty($config['disabled']),
+            'disabled' => !empty($config['disabled']) && !$hasService,
+            'has_service' => $hasService,
+            'use_default' => $hasService && !empty($config['disabled']),
+            'use_default_name' => $hasService ? (string)$field->getName() : '',
+            'scope_label' => (string)($config['scopeLabel'] ?? ''),
             'required' => !empty($validation['required-entry']),
             'notice' => (string)($config['notice'] ?? ''),
             'data_type' => (string)($config['dataType'] ?? ''),
@@ -218,7 +227,7 @@ class FormDefinitionReader
             ];
         }
 
-        if (in_array($formElement, ['select', 'multiselect'], true)) {
+        if ($componentFieldType === '' && in_array($formElement, ['select', 'multiselect'], true)) {
             $options = $this->optionsNormalizer->normalize($config['options'] ?? []);
             $emptyOption = !empty($config['caption']) ? (string)$config['caption'] : '';
             if ($formElement === 'select' && isset($options[0]) && $options[0]['value'] === '') {
@@ -246,6 +255,17 @@ class FormDefinitionReader
         }
 
         return $data;
+    }
+
+    private function getComponentFieldType(string $jsComponent): string
+    {
+        foreach ($this->fieldTypesByComponent as $suffix => $fieldType) {
+            if ($jsComponent !== '' && str_ends_with($jsComponent, (string)$suffix)) {
+                return $fieldType;
+            }
+        }
+
+        return '';
     }
 
     /**

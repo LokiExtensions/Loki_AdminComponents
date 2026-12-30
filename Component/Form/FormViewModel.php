@@ -115,6 +115,8 @@ class FormViewModel extends ComponentViewModel
             'uiAjaxSave' => $definition->isAjaxSave(),
             'submitUrl' => $definition->getSubmitUrl(),
             'uiPostNames' => $definition->getPostNames(),
+            'uiUseDefaultNames' => (object)$definition->getUseDefaultNames(),
+            'useDefault' => (object)$definition->getUseDefaultStates(),
             'uiValueMaps' => (object)$valueMaps,
             'uiDateFormats' => (object)$dateFormats,
         ];

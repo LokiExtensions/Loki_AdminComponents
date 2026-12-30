@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Magento\Framework\View\Element\Template;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var Template $block */
 ?>
 <script>
@@ -15,6 +15,8 @@ use Magento\Framework\View\Element\Template;
             uiValueMaps: {},
             uiDateFormats: {},
             uiExtraData: {},
+            uiUseDefaultNames: {},
+            useDefault: {},
             uiAjaxSave: false,
             async uiSaveAction() {
                 if (!this.validateRequired()) {
@@ -44,6 +46,9 @@ use Magento\Framework\View\Element\Template;
                 Object.entries(this.uiPostNames).forEach(([code, postName]) => {
                     this.addUiFormFields(fields, postName, this.getUiPostValue(code));
                 });
+                Object.entries(this.uiUseDefaultNames).forEach(([code, name]) => {
+                    this.addUiFormFields(fields, 'use_default[' + name + ']', this.useDefault[code] === true ? 1 : 0);
+                });
                 Object.entries(params).forEach(([name, value]) => {
                     this.addUiFormFields(fields, name, value);
                 });
@@ -66,6 +71,17 @@ use Magento\Framework\View\Element\Template;
                     this.addUiFormFields(fields, name, value);
                 });
                 this.submitUiForm(url, this.uiAjaxSave ? fields : []);
+            },
+            switchStore() {
+                if (this.$el.value) {
+                    window.location.href = this.$el.value;
+                }
+            },
+            isUseDefaultActive() {
+                return this.useDefault[this.$el.dataset.useDefaultField] === true;
+            },
+            toggleUseDefault() {
+                this.useDefault = {...this.useDefault, [this.$el.dataset.useDefaultField]: this.$el.checked};
             },
             uiResetAction() {
                 window.location.reload();

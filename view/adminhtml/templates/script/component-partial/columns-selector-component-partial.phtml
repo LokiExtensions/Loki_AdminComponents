@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Magento\Framework\View\Element\Template;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var Template $block */
 ?>
 <script>
@@ -16,6 +16,9 @@ use Magento\Framework\View\Element\Template;
         showColumnsSelector: false,
         toggleColumnsSelector() {
             this.showColumnsSelector = !this.showColumnsSelector;
+            if (!this.showColumnsSelector) {
+                this.focusControl?.('columns-toggle');
+            }
         },
         toggleActiveColumn() {
             const columnName = this.$el.getAttribute('data-column');

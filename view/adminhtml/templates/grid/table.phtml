@@ -8,7 +8,7 @@ use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Loki\Components\Util\Block\TemplateRenderer;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var ComponentViewModelInterface $viewModel */
 /** @var Escaper $escaper */
 /** @var Template $block */
@@ -29,6 +29,7 @@ $state = $viewModel->getState();
                         id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-multicheck"
                         class="<?= $escaper->escapeHtml($css('admin__control-checkbox', '@todo')) ?>"
                         type="checkbox"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Select all records')) ?>"
                         data-role="select-all"
                         :checked="isAllSelected"
                         @change="toggleSelectAll"
@@ -36,27 +37,30 @@ $state = $viewModel->getState();
                     <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId()) ?>-multicheck"></label>
 
                     <button
+                        type="button"
+                        :aria-expanded="showSelectedMenu"
+                        data-focus-key="select-toggle"
                         class="<?= $escaper->escapeHtml($css('action-multicheck-toggle', '@todo')) ?>"
                         @click.prevent="toggleSelectedMenu"
                     >
-                        <span>Options</span>
+                        <span><?= $escaper->escapeHtml(__('Options')) ?></span>
                     </button>
 
                     <ul class="<?= $escaper->escapeHtml($css('action-menu', '@todo')) ?>" x-cloak x-show="showSelectedMenu">
-                        <li @click.prevent="selectAll">
-                            <span class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>">Select All</span>
+                        <li>
+                            <button type="button" @click.prevent="selectAll" class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__('Select All')) ?></button>
                         </li>
 
-                        <li @click.prevent="deselectAll">
-                            <span class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>">Deselect All</span>
+                        <li>
+                            <button type="button" @click.prevent="deselectAll" class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__('Deselect All')) ?></button>
                         </li>
 
-                        <li @click.prevent="selectAllOnPage">
-                            <span class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>">Select All on This Page</span>
+                        <li>
+                            <button type="button" @click.prevent="selectAllOnPage" class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__('Select All on This Page')) ?></button>
                         </li>
 
-                        <li @click.prevent="deselectAllOnPage">
-                            <span class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>">Deselect All on This Page</span>
+                        <li>
+                            <button type="button" @click.prevent="deselectAllOnPage" class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"><?= $escaper->escapeHtml(__('Deselect All on This Page')) ?></button>
                         </li>
                     </ul>
                 </div>
@@ -77,11 +81,20 @@ $state = $viewModel->getState();
                 <th
                     class="data-grid-th <?= $sortable ? '_sortable' : '' ?> <?= $escaper->escapeHtml($additionalCss) ?>"
                     data-column="<?= $escaper->escapeHtml($column->getCode()) ?>"
-                    <?php if ($sortable): ?>@click.prevent="sortColumn"<?php endif; ?>
+                    <?php if ($sortable && $column->getCode() === $state->getSortBy()): ?>
+                    aria-sort="<?= $state->getSortDirection() === AbstractDb::SORT_ORDER_ASC ? 'ascending' : 'descending' ?>"
+                    <?php endif; ?>
                     x-sort:item="'<?= $escaper->escapeHtml($viewModel->getJsComponentId()) ?>.<?= $escaper->escapeHtml(
                         $column->getCode()
                     ) ?>'">
+                    <?php if ($sortable): ?>
+                    <button type="button" @click.prevent="sortColumn"
+                            id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-sort-'.$column->getCode()) ?>"
+                            data-column="<?= $escaper->escapeHtmlAttr($column->getCode()) ?>"
+                            class="<?= $escaper->escapeHtml($css('data-grid-cell-content', '@todo')) ?>"><?= $escaper->escapeHtml(__($column->getLabel())) ?></button>
+                    <?php else: ?>
                     <span class="<?= $escaper->escapeHtml($css('data-grid-cell-content', '@todo')) ?>"><?= $escaper->escapeHtml(__($column->getLabel())) ?></span>
+                    <?php endif; ?>
                 </th>
                 <?php
                 $i++;
@@ -101,17 +114,18 @@ $state = $viewModel->getState();
             <tr class="data-row <?= $escaper->escapeHtml($trClass) ?>" data-item-id="<?= $escaper->escapeHtmlAttr((string)$item->getId()) ?>">
                 <?php if ($viewModel->showSelectColumn()): ?>
                 <td class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell', '@todo')) ?>">
-                    <label class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell-inner', '@todo')) ?>">
+                    <div class="<?= $escaper->escapeHtml($css('data-grid-checkbox-cell-inner', '@todo')) ?>">
                         <input
                             id="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"
                             class="<?= $escaper->escapeHtml($css('admin__control-checkbox', '@todo')) ?>"
                             type="checkbox"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Select record %1', $item->getId())) ?>"
                             data-action="select-row"
                             :checked="isSelected"
                             @change="toggleSelectedId"
                             data-row-id="<?= $escaper->escapeHtml($item->getId()) ?>">
                         <label for="<?= $escaper->escapeHtmlAttr($viewModel->getJsComponentId().'-check-'.$item->getId()) ?>"></label>
-                    </label>
+                    </div>
                 </td>
                 <?php endif; ?>
                 <?php foreach ($viewModel->getColumns() as $column): ?>
@@ -158,19 +172,21 @@ $state = $viewModel->getState();
                                         <?php endif; ?>
 
                                         <?php if ($cellAction->hasJsMethod()): ?>
-                                            <a
+                                            <button
+                                                type="button"
                                                 data-id="<?= $escaper->escapeHtml($item->getId()) ?>"
                                                 onClick="<?= $escaper->escapeHtmlAttr($cellAction->getJsMethod()) ?>">
                                                 <?= $escaper->escapeHtml( $cellAction->getLabel()) ?>
-                                            </a>
+                                            </button>
                                         <?php endif; ?>
 
                                         <?php if ($cellAction->hasAlpineMethod()): ?>
-                                            <a
+                                            <button
+                                                type="button"
                                                 data-id="<?= $escaper->escapeHtml($item->getId()) ?>"
                                                 @click="<?= $escaper->escapeHtmlAttr($cellAction->getAlpineMethod()) ?>">
                                                 <?= $escaper->escapeHtml($cellAction->getLabel()) ?>
-                                            </a>
+                                            </button>
                                         <?php endif; ?>
                                     </li>
                                 <?php endforeach; ?>

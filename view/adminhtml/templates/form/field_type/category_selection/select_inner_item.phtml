@@ -6,7 +6,7 @@ use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Form\Field\Field;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var Escaper $escaper */
 /** @var Template $block */
 /** @var Field $field */
@@ -25,10 +25,10 @@ $fieldType = $field->getFieldType();
     :data-expanded="dataExpanded"
 >
     <li class="<?= $escaper->escapeHtml($css('admin__action-multiselect-menu-inner-item', '@todo')) ?>"
-        :class="<?= $escaper->escapeHtml($css('classInnerItem', '@todo')) ?>"
+        :class="classInnerItem"
     >
         <div class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"
-             :class="<?= $escaper->escapeHtml($css('classActionMenuItem', '@todo')) ?>"
+             :class="classActionMenuItem"
              @mouseenter="handleMouseEnter"
              @mouseleave="handleMouseLeave"
              @click="toggleSelection"

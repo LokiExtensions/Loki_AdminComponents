@@ -25,6 +25,11 @@ class CategorySelection extends FieldTypeAbstract
         return 'Loki_AdminComponents::form/field_type/category_selection.phtml';
     }
 
+    public function rendersOwnWrapper(): bool
+    {
+        return true;
+    }
+
     public function getCategoryNodeJson(CategoryTreeNode $treeNode): string
     {
         return $this->serializer->serialize($treeNode->toUiArray());

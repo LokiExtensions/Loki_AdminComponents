@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminComponents\ViewModel\StoreSwitcher;
+use Loki\Components\Factory\ViewModelFactory;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 1.4.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var ViewModelFactory $viewModelFactory */
+
+$storeSwitcher = $viewModelFactory->create(StoreSwitcher::class);
+$options = $storeSwitcher->getOptions();
+if (empty($options)) {
+    return;
+}
+?>
+<div class="<?= $escaper->escapeHtml($css('store-switcher', '@todo')) ?>" data-role="store-switcher">
+    <label class="<?= $escaper->escapeHtml($css('switcher-label', '@todo')) ?>" for="loki-store-switcher">
+        <?= $escaper->escapeHtml(__('Scope:')) ?>
+    </label>
+    <select id="loki-store-switcher"
+            class="<?= $escaper->escapeHtml($css('admin__control-select', '@todo')) ?>"
+            @change="switchStore">
+        <?php foreach ($options as $option): ?>
+            <option value="<?= $escaper->escapeHtmlAttr($option['url']) ?>"
+                <?= $option['url'] === '' ? 'disabled' : '' ?>
+                <?= $option['selected'] ? 'selected' : '' ?>>
+                <?= $escaper->escapeHtml(
+                    str_repeat("\u{00a0}\u{00a0}\u{00a0}", ['all' => 0, 'website' => 0, 'group' => 1, 'store' => 2][$option['type']] ?? 0)
+                    . $option['label']
+                ) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+</div>
