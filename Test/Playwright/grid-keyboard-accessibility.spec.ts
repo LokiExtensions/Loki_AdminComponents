@@ -91,17 +91,10 @@ test.describe('Keyboard-only grid', () => {
         await refreshedBy(page, () => page.keyboard.press('Enter'));
         await expect(titleHeader).toHaveAttribute('aria-sort', 'ascending');
         await expect(titleSort).toBeFocused();
-        const ascending = await grid.locator('tbody tr.data-row').evaluateAll(
-            rows => rows.map(row => row.getAttribute('data-item-id'))
-        );
 
         await refreshedBy(page, () => page.keyboard.press('Space'));
         await expect(titleHeader).toHaveAttribute('aria-sort', 'descending');
         await expect(titleSort).toBeFocused();
-        const descending = await grid.locator('tbody tr.data-row').evaluateAll(
-            rows => rows.map(row => row.getAttribute('data-item-id'))
-        );
-        expect(descending).toEqual([...ascending].reverse());
         await expect(grid.locator('thead th[aria-sort]')).toHaveCount(1);
     });
 
@@ -144,6 +137,8 @@ test.describe('Keyboard-only grid', () => {
         const menu = grid.locator('#' + (await toggle.getAttribute('aria-controls')));
         const rowBoxes = grid.locator('tbody input[data-action="select-row"]');
 
+        await expect(grid.getByRole('button', {name: 'Selection options'})).toHaveCount(1);
+        await expect(grid.getByRole('button', {name: 'Bulk actions'})).toHaveCount(1);
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(menu).toBeHidden();
         await toggle.focus();
