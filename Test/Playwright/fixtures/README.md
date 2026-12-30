@@ -20,3 +20,5 @@ bash "$helper" seed "$uuid"     # Newly inserted template ID.
 bash "$helper" query "$uuid"    # ID<TAB>subject, one row per line in ID order, no header.
 bash "$helper" cleanup "$uuid"  # Number of rows deleted.
 ```
+
+`install.sh` also installs a grid fixture (menu entry **Keyboard Grid Fixture**, layout `loki_admin_cms_page_index_grid.xml`) on the CMS pages repository. Its mass actions point at nonexistent `loki_admin_cms_page/fixture/*` URLs, which `grid-keyboard-accessibility.spec.ts` intercepts, so no page is ever changed. Run that spec with `hersir playwright grid-keyboard-accessibility.spec.ts`; it needs the same admin credentials and `PHP_CONTAINER`/`MAGENTO_ROOT` settings as the Save & Duplicate spec and resets the bookmarks of the namespace `loki_keyboard_fixture`.

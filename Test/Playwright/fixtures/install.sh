@@ -23,7 +23,8 @@ if [[ ! -e "$target" ]]; then
     touch "$target/.loki-playwright-fixture"
 fi
 test -f "$target/.loki-playwright-fixture" || { echo "Existing app/code module is not this fixture." >&2; exit 1; }
-cp "$fixture/loki_admin_cms_page_index_form.xml" "$target/view/adminhtml/layout/"
+cp "$example/Controller/Adminhtml/Index/Grid.php" "$target/Controller/Adminhtml/Index/"
+cp "$fixture/"loki_admin_cms_page_index_{form,grid}.xml "$target/view/adminhtml/layout/"
 cp "$fixture/menu.xml" "$target/etc/adminhtml/"
 bin/magento module:enable "$module"
 bin/magento setup:upgrade --keep-generated
