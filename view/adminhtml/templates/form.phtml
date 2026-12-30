@@ -85,6 +85,7 @@ if (!isset($viewModel)) {
                         <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
+                    <?= /* @noEscape */ $blockRenderer->html($block, 'loki-admin.form.editors') ?>
                 </div>
             </div>
         </div>

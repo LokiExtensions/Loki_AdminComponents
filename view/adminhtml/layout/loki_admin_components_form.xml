@@ -20,6 +20,11 @@
             template="Loki_AdminComponents::form/inner.phtml">
         </block>
 
+        <block
+            name="loki-admin.form.editors"
+            template="Loki_AdminComponents::form/editors.phtml">
+        </block>
+
         <referenceBlock name="loki.script.component-partial">
             <block name="loki-admin.script.component-partials.field-visibility"
                    template="Loki_AdminComponents::script/component-partial/field-visibility-component-partial.phtml"/>
