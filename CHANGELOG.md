@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 30 December 2026
+### Changed
+- Editor and Page Builder fields now use the native Magento editors, so the Magento WYSIWYG configuration, media, widget and variable insertion and Page Builder work and stored content is kept. Editor and pagebuilder field templates and their Alpine components changed; theme or module overrides must be updated.
+- Form buttons using `deleteConfirm()` without post data now send a GET request instead of a POST, following core behaviour.
+
+### Fixed
+- Saving a UI component form now waits for all editors (including Page Builder), and field level editor settings are honoured.
+- Editors are mounted only when they become visible, so unopened Page Builder content is no longer rewritten and saving during initialisation is no longer rejected.
+- Editor errors are exposed and invalid editors are marked; hidden editors no longer break focus after a row action.
+- The native editor now renders correctly in the browser.
+- Dates in UI component forms are posted in the locale format, so they are no longer stored as wrong dates.
+- Core UI fields that carry their initial state in `value` (e.g. product website checkboxes) are no longer posted as unchecked, which removed assignments on save.
+- Grid selection is reset when filters, search or saved views change, kept across AJAX refreshes and page changes, and cleared of removed rows after AJAX row actions.
+- Mass actions on a freshly loaded grid are no longer rejected with an invalid form key.
+- The CMS, widget and variable modules are no longer required; they are only used when enabled.
+
 ## [1.4.0] - 28 December 2026
 ### Changed
 - Built-in save, duplicate and inline edit now require `save_acl_resource`; delete requires `delete_acl_resource`. Integrations that set only `acl_resource` must configure the relevant write permissions.
