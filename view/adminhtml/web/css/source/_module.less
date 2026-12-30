@@ -16,7 +16,9 @@
 
 .loki-grid {
     .action-menu-item,
-    .data-grid-th > button {
+    .data-grid-th > button,
+    .action-dropdown-menu-action > button,
+    .data-grid-cell-content li > button {
         background: transparent;
         border: 0;
         box-shadow: none;
@@ -27,7 +29,9 @@
     }
 
     .action-menu-item:focus-visible,
-    .data-grid-th > button:focus-visible {
+    .data-grid-th > button:focus-visible,
+    .action-dropdown-menu-action > button:focus-visible,
+    .data-grid-cell-content li > button:focus-visible {
         outline: 2px solid currentColor;
         outline-offset: -2px;
     }

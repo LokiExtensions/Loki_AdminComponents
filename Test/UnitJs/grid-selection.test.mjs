@@ -38,6 +38,7 @@ function grid(totalItems = 3) {
         $el: {getAttribute: name => name === 'data-url' ? '/catalog/product/massStatus/status/2' : ''},
         $refs: {massActionForm: {dataset: {}, submit: () => calls.push({submitted: true})}},
         $root: {contains: () => false},
+        $nextTick() {},
         post(data) {
             calls.push({
                 data: JSON.parse(JSON.stringify(data)),

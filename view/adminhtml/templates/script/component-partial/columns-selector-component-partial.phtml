@@ -16,6 +16,9 @@ use Magento\Framework\View\Element\Template;
         showColumnsSelector: false,
         toggleColumnsSelector() {
             this.showColumnsSelector = !this.showColumnsSelector;
+            if (!this.showColumnsSelector) {
+                this.focusControl?.('columns-toggle');
+            }
         },
         toggleActiveColumn() {
             const columnName = this.$el.getAttribute('data-column');

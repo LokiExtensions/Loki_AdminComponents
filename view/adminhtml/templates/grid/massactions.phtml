@@ -46,7 +46,7 @@ $renderMassAction = function (MassActionInterface $massAction) use ($escaper, $c
 ?>
 <div class="<?= $escaper->escapeHtml($css('col-xs-2', '@todo')) ?>">
     <div class="<?= $escaper->escapeHtml($css('action-select-wrap', '@todo')) ?>">
-        <button type="button" :aria-expanded="showMassActions" class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="<?= $escaper->escapeHtmlAttr(__('Select Items')) ?>" @click.prevent="toggleMassActions">
+        <button type="button" :aria-expanded="showMassActions" data-focus-key="mass-toggle" class="<?= $escaper->escapeHtml($css('action-select', '@todo')) ?>" title="<?= $escaper->escapeHtmlAttr(__('Select Items')) ?>" @click.prevent="toggleMassActions">
             <span><?= $escaper->escapeHtml(__('Actions')) ?></span>
         </button>
 

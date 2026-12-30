@@ -35,6 +35,7 @@ use Magento\Framework\View\Element\Template;
             }
 
             this.showMassActions = false;
+            this.focusControl?.('mass-toggle');
 
             if (!this.hasSelection()) {
                 alert(this.$refs.massActionForm.dataset.selectionRequired || 'Please select some items first');
@@ -58,6 +59,7 @@ use Magento\Framework\View\Element\Template;
             }
 
             this.showExportOptions = false;
+            this.focusControl?.('export-toggle');
             if (form.dataset.bookmarkReady !== '1') {
                 this.preparingExport = true;
                 try {

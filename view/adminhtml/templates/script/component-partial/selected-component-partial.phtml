@@ -65,6 +65,13 @@ use Magento\Framework\View\Element\Template;
             }
         },
         showSelectedMenu: false,
+        closeSelectedMenu() {
+            if (this.showSelectedMenu) {
+                this.focusControl?.('select-toggle');
+            }
+
+            this.showSelectedMenu = false;
+        },
         toggleSelectedMenu() {
             this.showSelectedMenu = !this.showSelectedMenu;
         },
@@ -92,13 +99,13 @@ use Magento\Framework\View\Element\Template;
 
                 this.selectedIds.add(rowId);
             });
-            this.showSelectedMenu = false;
+            this.closeSelectedMenu();
         },
         selectAll() {
             this.selectedIds.clear();
             this.excludedIds.clear();
             this.setAllSelected(true);
-            this.showSelectedMenu = false;
+            this.closeSelectedMenu();
         },
         deselectAllOnPage() {
             this.getRowIdsOnPage().forEach(rowId => {
@@ -109,7 +116,7 @@ use Magento\Framework\View\Element\Template;
 
                 this.selectedIds.delete(rowId);
             });
-            this.showSelectedMenu = false;
+            this.closeSelectedMenu();
         },
         toggleSelectAll() {
             if (this.allSelected) {
@@ -123,7 +130,7 @@ use Magento\Framework\View\Element\Template;
             this.selectedIds.clear();
             this.excludedIds.clear();
             this.setAllSelected(false);
-            this.showSelectedMenu = false;
+            this.closeSelectedMenu();
         },
     }
 </script>

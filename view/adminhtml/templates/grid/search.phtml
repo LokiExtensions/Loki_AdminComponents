@@ -34,7 +34,7 @@ if (empty($searchableFields)) {
         placeholder="<?= $escaper->escapeHtml(__('Search by keyword')) ?>"
         aria-label="<?= $escaper->escapeHtml(__('Search by keyword')) ?>"
     />
-    <button @click.prevent="changeSearch" class="<?= $escaper->escapeHtml($css('action-submit', '@todo')) ?>" type="button" aria-label="<?= $escaper->escapeHtml(__('Search' ))?>">
+    <button data-focus-key="search-submit" @click.prevent="changeSearch" class="<?= $escaper->escapeHtml($css('action-submit', '@todo')) ?>" type="button" aria-label="<?= $escaper->escapeHtml(__('Search' ))?>">
         <span><?= $escaper->escapeHtml(__('Search' ))?></span>
     </button>
 </div>

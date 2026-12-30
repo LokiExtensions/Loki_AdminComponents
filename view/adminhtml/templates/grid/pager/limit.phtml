@@ -24,7 +24,7 @@ $page = $viewModel->getPage();
                    id="product_listing.product_listing.listing_top.listing_paging_sizes">
         </div>
 
-        <button @click.prevent="toggleLimitOptions" class="<?= $escaper->escapeHtml($css('selectmenu-toggle', '@todo')) ?>" type="button"
+        <button data-focus-key="limit-toggle" @click.prevent="toggleLimitOptions" class="<?= $escaper->escapeHtml($css('selectmenu-toggle', '@todo')) ?>" type="button"
                 aria-labelledby="per-page-text select-button-text">
             <span id="select-button-text"><?= $escaper->escapeHtml(__('Select')) ?></span>
         </button>
@@ -36,6 +36,7 @@ $page = $viewModel->getPage();
                         <div class="<?= $escaper->escapeHtml($css('selectmenu-item', '@todo')) ?>">
                             <button
                                 @click.prevent="setLimitFromElement"
+                                data-focus-key="limit-toggle"
                                 data-limit="<?= $escaper->escapeHtml($limit) ?>"
                                 class="<?= $escaper->escapeHtml($css('selectmenu-item-action', '@todo')) ?>"
                                 type="button">

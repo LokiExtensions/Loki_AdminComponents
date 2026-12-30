@@ -69,6 +69,8 @@ use Magento\Framework\View\Element\Template;
             this.gridFocus = this.$root.contains(active) ? {
                 element: active,
                 id: active.id,
+                key: active.getAttribute?.('data-focus-key'),
+                fallback: active.getAttribute?.('data-focus-fallback'),
                 filters: 'filters' in data || 'clearFilters' in data || 'removeFilter' in data,
             } : null;
             this.post({...data, aclResource: this.aclResource});
@@ -84,13 +86,18 @@ use Magento\Framework\View\Element\Template;
                 }
 
                 const root = document.getElementById(this.elementId);
-                const target = focus.filters
-                    ? root?.querySelector('[data-action="grid-filter-toggle"]')
-                    : document.getElementById(focus.id);
-                if (target && root?.contains(target)) {
-                    target.focus();
-                }
+                const byKey = key => key ? root?.querySelector(`[data-focus-key="${key}"]`) : null;
+                const usable = element => element && root?.contains(element) && !element.disabled
+                    && (!element.getClientRects || element.getClientRects().length > 0);
+                const candidates = focus.filters
+                    ? [root?.querySelector('[data-action="grid-filter-toggle"]')]
+                    : [focus.id ? document.getElementById(focus.id) : null, byKey(focus.key), byKey(focus.fallback)];
+                candidates.find(usable)?.focus();
             });
+        },
+        focusControl(key) {
+            this.$nextTick(() => document.getElementById(this.elementId)
+                ?.querySelector(`[data-focus-key="${key}"]`)?.focus());
         },
         toggleOtherActions() {
             this.showOtherActions = !this.showOtherActions;

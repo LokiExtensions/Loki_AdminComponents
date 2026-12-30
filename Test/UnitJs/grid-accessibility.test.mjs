@@ -90,7 +90,7 @@ test('JavaScript row actions and Save View As are native buttons', () => {
     assert.match(table, /hasJsMethod\(\)\): \?>\s*<button\s+type="button"/);
     assert.match(table, /hasAlpineMethod\(\)\): \?>\s*<button\s+type="button"/);
     assert.match(readTemplate('grid/view-selector'),
-        /<button type="button" :aria-expanded="showNewView" @click.prevent="toggleNewView"/);
+        /<button type="button" :aria-expanded="showNewView" data-focus-key="view-toggle" @click.prevent="toggleNewView"/);
 });
 
 test('overridden legacy mass action templates retain the selection warning', () => {
