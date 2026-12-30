@@ -20,7 +20,7 @@ class UiComponentFieldsetsResolver implements FieldsetsResolverInterface
         'code', 'label', 'field_type', 'sort_order', 'visible', 'required', 'options', 'empty_option',
         'value_map', 'description', 'notice', 'form_element', 'post_name', 'supported', 'filter_by', 'custom_entry',
         'has_service', 'use_default', 'scope_label',
-        'editor_config',
+        'editor_config', 'disabled_by',
     ];
 
     public function __construct(

@@ -54,6 +54,7 @@ class FormDefinitionReader
         $isTabsLayout = is_array($layout) && ($layout['type'] ?? '') === 'tabs';
         $this->walk($form, '', 'base', $fieldsets, $fields, $isTabsLayout);
         $fields = $this->prepareDependentFields($fields);
+        $fields = $this->resolveDisabledBy($fields);
 
         return new FormDefinition(
             (string)$form->getName(),
@@ -203,6 +204,11 @@ class FormDefinitionReader
             'supported' => $fieldType !== self::FIELD_TYPE_UNSUPPORTED,
         ];
 
+        $disabledImport = (string)(((array)($config['imports'] ?? []))['disabled'] ?? '');
+        if (preg_match('/index\s*=\s*([\w.-]+):checked/', $disabledImport, $matches) === 1) {
+            $data['disabled_by_name'] = $matches[1];
+        }
+
         $dateFormat = (string)($config['options']['dateFormat'] ?? '');
         if ($formElement === 'date' && $dateFormat !== '' && empty($config['options']['showsTime'])) {
             $data['date_format'] = $dateFormat;
@@ -272,6 +278,28 @@ class FormDefinitionReader
      * Dependent selects (like a region filtered by country) are required for the source values that require them
      * (like countries with is_region_required) and get a hidden field for their custom entry (like a region name)
      */
+    /**
+     * A core field that imports its disabled state from a checked field (like the price of a dynamic bundle) is
+     * disabled by that field
+     */
+    private function resolveDisabledBy(array $fields): array
+    {
+        $codesByName = [];
+        foreach ($fields as $code => $field) {
+            $codesByName[(string)$field['name']] ??= (string)$code;
+        }
+
+        foreach ($fields as $code => $field) {
+            $name = (string)($field['disabled_by_name'] ?? '');
+            unset($fields[$code]['disabled_by_name']);
+            if ($name !== '' && isset($codesByName[$name]) && $codesByName[$name] !== $code) {
+                $fields[$code]['disabled_by'] = $codesByName[$name];
+            }
+        }
+
+        return $fields;
+    }
+
     private function prepareDependentFields(array $fields): array
     {
         foreach ($fields as $code => $field) {

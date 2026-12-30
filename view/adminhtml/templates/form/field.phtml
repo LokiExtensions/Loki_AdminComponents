@@ -72,6 +72,13 @@ $fieldId = $field->getDomId();
 
     <div class="<?= $escaper->escapeHtml($css('admin__field-control', '@todo')) ?>">
         <?php $hasService = (bool)$field->getData('has_service'); ?>
+        <?php $disabledBy = (string)$field->getData('disabled_by'); ?>
+        <?php if ($disabledBy !== ''): ?>
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__field-disabled-by', '@todo')) ?>"
+                  style="border:0;margin:0;padding:0;min-width:0"
+                  data-disabled-by="<?= $escaper->escapeHtmlAttr($disabledBy) ?>"
+                  :disabled="['1', 'true'].includes(String(item[<?= $escaper->escapeHtmlAttr(json_encode($disabledBy)) ?>]))">
+        <?php endif; ?>
         <?php if ($hasService): ?>
         <fieldset class="<?= $escaper->escapeHtml($css('admin__field-use-default-scope', '@todo')) ?>"
                   style="border:0;margin:0;padding:0;min-width:0"
@@ -95,6 +102,9 @@ $fieldId = $field->getDomId();
             <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>-use-default"
                    class="<?= $escaper->escapeHtml($css('admin__field-label', '@todo')) ?>"><?= $escaper->escapeHtml(__('Use Default Value')) ?></label>
         </div>
+        <?php endif; ?>
+        <?php if ($disabledBy !== ''): ?>
+        </fieldset>
         <?php endif; ?>
         <?php if ((string)$field->getData('notice') !== ''): ?>
             <div class="<?= $escaper->escapeHtml($css('admin__field-note', '@todo')) ?>">

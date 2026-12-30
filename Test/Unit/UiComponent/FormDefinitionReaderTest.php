@@ -123,6 +123,33 @@ final class FormDefinitionReaderTest extends TestCase
         self::assertArrayHasKey('options', $definition->getFields()['visibility']);
     }
 
+    public function testAFieldThatImportsItsDisabledStateFromACheckboxIsDisabledByThatField(): void
+    {
+        $definition = $this->read([
+            'price_type' => ['formElement' => 'checkbox', 'dataScope' => 'price_type'],
+            'price' => [
+                'formElement' => 'input',
+                'dataScope' => 'price',
+                'imports' => ['disabled' => 'ns = ${ $.ns }, index = price_type:checked', '__disableTmpl' => ['disabled' => false]],
+            ],
+            'weight' => ['formElement' => 'input', 'dataScope' => 'weight', 'imports' => ['visible' => 'other:value']],
+        ]);
+
+        $fields = $definition->getFields();
+        self::assertSame('price_type', $fields['price']['disabled_by']);
+        self::assertArrayNotHasKey('disabled_by', $fields['weight']);
+        self::assertArrayNotHasKey('disabled_by', $fields['price_type']);
+    }
+
+    public function testADisabledImportFromAnUnknownFieldIsIgnored(): void
+    {
+        $definition = $this->read([
+            'price' => ['formElement' => 'input', 'dataScope' => 'price', 'imports' => ['disabled' => 'index = ghost:checked']],
+        ]);
+
+        self::assertArrayNotHasKey('disabled_by', $definition->getFields()['price']);
+    }
+
     /**
      * @param array<string, array> $fieldConfigs UI component field configuration by field name
      * @param array<string, string> $fieldTypesByComponent
