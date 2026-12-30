@@ -180,6 +180,7 @@ class FormDefinitionReader
             'path' => $path,
             'post_name' => $this->getPostName($path),
             'label' => (string)($config['label'] ?? ''),
+            'description' => (string)($config['description'] ?? ''),
             'form_element' => $formElement,
             'field_type' => $fieldType,
             'fieldset' => $fieldsetCode,
@@ -198,9 +199,11 @@ class FormDefinitionReader
         }
 
         if (isset($config['valueMap']) && is_array($config['valueMap'])) {
+            $trueValue = $config['valueMap']['true'] ?? '1';
+            $falseValue = $config['valueMap']['false'] ?? '0';
             $data['value_map'] = [
-                'true' => (string)($config['valueMap']['true'] ?? '1'),
-                'false' => (string)($config['valueMap']['false'] ?? '0'),
+                'true' => is_bool($trueValue) ? ($trueValue ? 'true' : 'false') : (string)$trueValue,
+                'false' => is_bool($falseValue) ? ($falseValue ? 'true' : 'false') : (string)$falseValue,
             ];
         }
 
