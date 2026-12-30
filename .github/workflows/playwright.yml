@@ -315,6 +315,9 @@ jobs:
             bin/magento module:sequence -n Loki_FunctionalTests ${EXTRA_MODULES} "${MAGENTO_MODULE}"
             bin/magento setup:upgrade
             if [[ -f package-source/Test/Playwright/prepare-ci.sh ]]; then
+              if [[ $PLAYWRIGHT_THEME == hyva ]] && ! command -v npm >/dev/null; then
+                apk add --no-cache nodejs npm
+              fi
               bash package-source/Test/Playwright/prepare-ci.sh
             fi
             bin/magento config:set dev/static/sign 0

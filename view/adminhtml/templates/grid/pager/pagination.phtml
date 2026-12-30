@@ -6,7 +6,7 @@ use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var ComponentViewModelInterface $viewModel */
 /** @var Escaper $escaper */
 /** @var Template $block */
@@ -19,6 +19,8 @@ $page = $viewModel->getPage();
 <div class="<?= $escaper->escapeHtml($css('admin__data-grid-pager', '@todo')) ?>">
     <button
         @click.prevent="previousPage"
+        data-focus-key="previous-page"
+        data-focus-fallback="current-page"
         class="<?= $escaper->escapeHtml($css('action-previous', '@todo')) ?>"
         type="button"
         title="<?= $escaper->escapeHtml(__('Previous Page')) ?>"
@@ -29,6 +31,7 @@ $page = $viewModel->getPage();
         @change="changePage"
         class="<?= $escaper->escapeHtml($css('admin__control-text', '@todo')) ?>"
         type="number"
+        data-focus-key="current-page"
         id="current_page"/>
 
     <label class="<?= $escaper->escapeHtml($css('admin__control-support-text', '@todo')) ?>" for="current_page">
@@ -37,6 +40,8 @@ $page = $viewModel->getPage();
 
     <button
         @click.prevent="nextPage"
+        data-focus-key="next-page"
+        data-focus-fallback="current-page"
         class="<?= $escaper->escapeHtml($css('action-next', '@todo')) ?>"
         type="button"
         title="<?= $escaper->escapeHtml(__('Next Page')) ?>"

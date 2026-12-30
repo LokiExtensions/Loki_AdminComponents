@@ -6,7 +6,7 @@ use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var ComponentViewModelInterface $viewModel */
 /** @var Escaper $escaper */
 /** @var Template $block */
@@ -34,7 +34,7 @@ if (empty($searchableFields)) {
         placeholder="<?= $escaper->escapeHtml(__('Search by keyword')) ?>"
         aria-label="<?= $escaper->escapeHtml(__('Search by keyword')) ?>"
     />
-    <button @click.prevent="changeSearch" class="<?= $escaper->escapeHtml($css('action-submit', '@todo')) ?>" type="button" aria-label="<?= $escaper->escapeHtml(__('Search' ))?>">
+    <button data-focus-key="search-submit" @click.prevent="changeSearch" class="<?= $escaper->escapeHtml($css('action-submit', '@todo')) ?>" type="button" aria-label="<?= $escaper->escapeHtml(__('Search' ))?>">
         <span><?= $escaper->escapeHtml(__('Search' ))?></span>
     </button>
 </div>

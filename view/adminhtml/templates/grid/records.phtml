@@ -4,14 +4,16 @@ declare(strict_types=1);
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var Escaper $escaper */
 /** @var Template $block */
 ?>
-<div class="<?= $escaper->escapeHtml($css('admin__control-support-text', '@todo')) ?>">
+<div class="<?= $escaper->escapeHtml($css('admin__control-support-text', '@todo')) ?>"
+     x-ref="gridRecords" x-effect="announceGridStatus"
+     data-status="<?= $escaper->escapeHtmlAttr(__('%1 records found, %2 selected')) ?>">
     <span x-text="totalItems"></span> <?= $escaper->escapeHtml(__('records found')) ?>
 
     <span x-cloak x-show="getSelectedIdCount">
-        (<span x-text="getSelectedIdCount"></span> selected)
+        (<span x-text="getSelectedIdCount"></span> <?= $escaper->escapeHtml(__('selected')) ?>)
     </span>
 </div>

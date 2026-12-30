@@ -8,7 +8,7 @@ use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Component\Grid\GridViewModel;
 use Loki\Components\Util\Block\TemplateRenderer;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var ComponentViewModelInterface $viewModel */
 /** @var Escaper $escaper */
 /** @var Template $block */
@@ -22,7 +22,7 @@ $state = $viewModel->getState();
 ?>
 
 <div class="<?= $escaper->escapeHtml($css('admin__action-dropdown-wrap admin__data-grid-action-columns', '@todo')) ?>">
-    <button class="<?= $escaper->escapeHtml($css('admin__action-dropdown', '@todo')) ?>" type="button" @click="toggleColumnsSelector">
+    <button :aria-expanded="showColumnsSelector" data-focus-key="columns-toggle" class="<?= $escaper->escapeHtml($css('admin__action-dropdown', '@todo')) ?>" type="button" @click="toggleColumnsSelector">
         <span class="<?= $escaper->escapeHtml($css('admin__action-dropdown-text', '@todo')) ?>">
             <?= $escaper->escapeHtml(__('Columns')) ?>
         </span>
@@ -45,6 +45,7 @@ $state = $viewModel->getState();
                     data-column="<?= $escaper->escapeHtml($column->getCode()) ?>"
                     :checked="isColumnActive"
                     @change="toggleActiveColumn"
+                    data-focus-key="columns-toggle"
                 >
                 <label
                     class="<?= $escaper->escapeHtml($css('admin__field-label', '@todo')) ?>"

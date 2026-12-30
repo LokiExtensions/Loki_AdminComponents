@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Magento\Framework\View\Element\Template;
 
-/** @version 1.4.0 */
+/** @version 1.6.0 */
 /** @var Template $block */
 ?>
 <script>
@@ -20,7 +20,9 @@ use Magento\Framework\View\Element\Template;
             this.showMassActions = !this.showMassActions;
         },
         toggleMassSubActions() {
-            this.$el.classList.toggle('_active');
+            const parent = this.$el.closest('li');
+            const expanded = parent.classList.toggle('_active');
+            this.$el.setAttribute('aria-expanded', String(expanded));
         },
         massAction(event) {
             if (!event) {
@@ -33,9 +35,10 @@ use Magento\Framework\View\Element\Template;
             }
 
             this.showMassActions = false;
+            this.focusControl?.('mass-toggle');
 
             if (!this.hasSelection()) {
-                alert('Please select some items first');
+                alert(this.$refs.massActionForm.dataset.selectionRequired || 'Please select some items first');
                 return;
             }
 
@@ -56,6 +59,7 @@ use Magento\Framework\View\Element\Template;
             }
 
             this.showExportOptions = false;
+            this.focusControl?.('export-toggle');
             if (form.dataset.bookmarkReady !== '1') {
                 this.preparingExport = true;
                 try {
