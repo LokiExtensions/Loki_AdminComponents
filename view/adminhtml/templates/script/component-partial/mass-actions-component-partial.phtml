@@ -13,6 +13,17 @@ use Magento\Framework\View\Element\Template;
         toggleExportOptions() {
             this.showExportOptions = !this.showExportOptions;
         },
+        closeExportOptions() {
+            this.showExportOptions = false;
+        },
+        closeExportOptionsOnEscape() {
+            if (!this.showExportOptions) {
+                return;
+            }
+
+            this.showExportOptions = false;
+            this.$refs.exportToggle?.focus();
+        },
         exportClass() {
             return this.showExportOptions ? '_active' : '';
         },
