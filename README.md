@@ -95,6 +95,8 @@ Every AJAX request of a grid or form requires an admin login. Use the following 
 
 The `acl_resource` argument is mandatory: without it, a grid shows no items and a form loads no item (a warning is logged). Write actions are denied unless the corresponding action-specific resource is explicitly configured and granted. `acl_resource` does not grant write access on its own.
 
+Every refresh, search, sort, filter and page change of a grid is an AJAX request to `loki_components/index/html`, which Loki_Components protects with the ACL resource `Loki_Components::index` (shown as **Loki Components** in the role resources). An admin role that only holds your own resources (and their parents) can open the grid page, but gets HTTP 403 on every refresh. Add **Loki Components** to every role that may use a Loki grid or form.
+
 The `save` action only writes fields that are visible and not hidden (and not of type `view`). Set `editable` to `true` or `false` on a field to override this.
 
 Only the form fields and the primary key of an item are sent to the browser. Add other properties via the block argument `additional_item_data` (an array of property names).

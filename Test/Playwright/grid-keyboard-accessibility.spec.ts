@@ -223,6 +223,47 @@ test.describe('Keyboard-only grid', () => {
     });
 });
 
+test.describe('Range filters', () => {
+    test.beforeEach(async ({page}) => {
+        resetBookmarks();
+        await login(page);
+        await openFixture(page, 'Keyboard Grid Fixture');
+        await expect(page.locator('.loki-grid table.data-grid')).toBeVisible();
+        await gridIdle(page);
+    });
+
+    test.afterAll(() => resetBookmarks());
+
+    const applyRange = async (page: Page, from: string, to: string) => {
+        const grid = page.locator('.loki-grid');
+        await grid.locator('[data-action="grid-filter-toggle"]').click();
+        await grid.locator('input[data-name="page_id.from"]').fill(from);
+        await grid.locator('input[data-name="page_id.from"]').press('Tab');
+        await grid.locator('input[data-name="page_id.to"]').fill(to);
+        await grid.locator('input[data-name="page_id.to"]').press('Tab');
+        await refreshedBy(page, () => grid.locator('[data-action="grid-filter-apply"]').click());
+    };
+
+    test('a range from 0 to 0 filters instead of being ignored', async ({page}) => {
+        const grid = page.locator('.loki-grid');
+        expect(await grid.locator('tbody tr.data-row').count()).toBeGreaterThan(1);
+        await applyRange(page, '0', '0');
+        await expect(grid.locator('tbody tr.data-row')).toHaveCount(0);
+    });
+
+    test('a range stays a range when another filter is added afterwards', async ({page}) => {
+        const grid = page.locator('.loki-grid');
+        await applyRange(page, '1', '1');
+        await expect(grid.locator('tbody tr.data-row')).toHaveCount(1);
+
+        await grid.locator('[data-action="grid-filter-toggle"]').click();
+        await grid.locator('select[data-name="is_active"]').selectOption({label: 'Enabled'});
+        await refreshedBy(page, () => grid.locator('[data-action="grid-filter-apply"]').click());
+        await expect(grid.locator('tbody tr.data-row')).toHaveCount(1);
+        await expect(grid.locator('tbody tr.data-row').first()).toHaveAttribute('data-item-id', '1');
+    });
+});
+
 test('a form without a label renders no empty heading', async ({page}) => {
     const marker = randomUUID();
     const id = rows('seed', marker);

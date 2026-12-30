@@ -15,6 +15,19 @@
                     <argument name="acl_resource" xsi:type="string">Magento_Cms::page</argument>
                     <argument name="save_acl_resource" xsi:type="string">Magento_Cms::save</argument>
                     <argument name="delete_acl_resource" xsi:type="string">Magento_Cms::page_delete</argument>
+                    <argument name="grid_filters" xsi:type="array">
+                        <item name="page_id" xsi:type="array">
+                            <item name="label" xsi:type="string">ID</item>
+                            <item name="condition_type" xsi:type="string">from_to</item>
+                            <item name="field_type" xsi:type="string">from_to</item>
+                        </item>
+                        <item name="is_active" xsi:type="array">
+                            <item name="label" xsi:type="string">Status</item>
+                            <item name="field_type" xsi:type="string">select</item>
+                            <item name="condition_type" xsi:type="string">equals</item>
+                            <item name="options" xsi:type="object">Loki\AdminComponents\ViewModel\Options\StatusOptions</item>
+                        </item>
+                    </argument>
                     <argument name="mass_actions" xsi:type="array">
                         <item name="status" xsi:type="array">
                             <item name="label" xsi:type="string">Change status</item>
