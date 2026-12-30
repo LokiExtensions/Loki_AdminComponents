@@ -19,10 +19,15 @@ use Loki\Components\Util\Block\TemplateRenderer;
 $field = $block->getField();
 $options = $field->getOptions();
 $fieldType = $field->getFieldType();
+$fieldId = $field->getDomId();
+$description = (string)$field->getData('description');
+$accessibleName = $description !== '' ? $description : $field->getLabel();
 ?>
 <div class="<?= $escaper->escapeHtml($css('admin__actions-switch', '@todo')) ?>">
     <input
         type="checkbox"
+        id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+        aria-label="<?= $escaper->escapeHtmlAttr($accessibleName) ?>"
         name="<?= $escaper->escapeHtml($field->getCode()) ?>"
         class="<?= $escaper->escapeHtml($css('admin__actions-switch-checkbox', '@todo')) ?>"
         :checked="<?= $escaper->escapeHtml($field->getScope()) ?>.<?= $escaper->escapeHtml($field->getCode()) ?>"
@@ -38,3 +43,6 @@ $fieldType = $field->getFieldType();
         <span class="<?= $escaper->escapeHtml($css('admin__actions-switch-text', '@todo')) ?>" x-show="!item.<?= $escaper->escapeHtml($field->getCode()) ?>">No</span>
     </label>
 </div>
+<?php if ($description !== ''): ?>
+    <span class="<?= $escaper->escapeHtml($css('admin__field-note', '@todo')) ?>"><?= $escaper->escapeHtml($description) ?></span>
+<?php endif; ?>

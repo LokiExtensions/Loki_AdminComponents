@@ -31,6 +31,29 @@ class FieldTypeTemplateTest extends TestCase
         );
     }
 
+    public function testSwitchHasTheIdOfItsLabelAndAnAccessibleNameFromItsDescription(): void
+    {
+        $field = $this->createField('switch');
+        $field->setData('description', 'Merge "existing" <b>synonyms</b>');
+
+        $html = $this->render($field, 'switch');
+
+        $this->assertMatchesRegularExpression(
+            '/<input\s[^>]*type="checkbox"[^>]*\sid="' . preg_quote($field->getDomId(), '/') . '"/',
+            $html
+        );
+        $this->assertSame(1, preg_match('/<input\s[^>]*aria-label="([^"]*)"/', $html, $match));
+        $this->assertSame('Merge "existing" <b>synonyms</b>', html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5));
+        $this->assertStringNotContainsString('<b>', $html);
+    }
+
+    public function testSwitchFallsBackToTheLabelAsAccessibleName(): void
+    {
+        $html = $this->render($this->createField('switch'), 'switch');
+
+        $this->assertMatchesRegularExpression('/<input\s[^>]*aria-label="Example"/', $html);
+    }
+
     public function testMultiselectAllowsMultipleOptions(): void
     {
         $multiselectHtml = $this->render($this->createField('multiselect'), 'select');
