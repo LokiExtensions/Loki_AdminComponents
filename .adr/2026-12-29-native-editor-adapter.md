@@ -46,6 +46,8 @@ dialogs, their URLs, authorization, and directive formatting.
 - A plain source textarea is shown when the native editor can not be loaded.
 - Removed `Loki\AdminComponents\ViewModel\Form\Field\Editor`, its DI arguments and the `pagebuilder-component.phtml` template.
 
+- An editor is only mounted when it becomes visible, like the core form, so content of fields that were never opened is saved unchanged.
+
 ## Upgrade notes
 
 Template overrides of either editor field or its script must adopt the native

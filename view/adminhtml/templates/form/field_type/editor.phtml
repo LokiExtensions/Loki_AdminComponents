@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Loki\AdminComponents\ViewModel\Form\Field\NativeEditor;
 
 $field = $block->getField();
+$label = $field->getLabel() !== '' ? $field->getLabel() : ucwords(str_replace('_', ' ', $field->getCode()));
 $editor = $viewModelFactory->create(NativeEditor::class);
 $name = 'loki_editor_' . hash('sha256', $block->getNameInLayout() . '_' . $field->getCode());
 $config = $editor->getConfig($name, (array)$field->getData('editor_config'));
@@ -15,18 +16,18 @@ $json = json_encode($config, JSON_THROW_ON_ERROR);
 <div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>"
      role="group"
      tabindex="-1"
-     aria-label="<?= $escaper->escapeHtmlAttr($field->getLabel()) ?>"
+     aria-label="<?= $escaper->escapeHtmlAttr($label) ?>"
      x-data="LokiAdminFormEditorComponent"
      data-native-editor
      data-name="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
-     data-label="<?= $escaper->escapeHtmlAttr($field->getLabel()) ?>"
+     data-label="<?= $escaper->escapeHtmlAttr($label) ?>"
      data-required="<?= $field->isRequired() ? '1' : '0' ?>"
-     data-error-message="<?= $escaper->escapeHtmlAttr(__('Please correct the field "%1" before saving.', $field->getLabel())) ?>"
+     data-error-message="<?= $escaper->escapeHtmlAttr(__('Please correct the field "%1" before saving.', $label)) ?>"
      data-editor-config="<?= $escaper->escapeHtmlAttr($json) ?>"
      @loki:editor:flush="flush">
     <div data-editor-target x-ignore></div>
     <div id="<?= $escaper->escapeHtmlAttr($field->getDomId()) ?>-error" x-show="isInvalid" x-cloak>
-        <?= $escaper->escapeHtml(__('Please correct the field "%1" before saving.', $field->getLabel())) ?>
+        <?= $escaper->escapeHtml(__('Please correct the field "%1" before saving.', $label)) ?>
     </div>
     <div role="status" x-show="isLoading"><?= $escaper->escapeHtml(__('Loading editor...')) ?></div>
     <template x-if="hasFailed">
@@ -34,7 +35,7 @@ $json = json_encode($config, JSON_THROW_ON_ERROR);
             <div role="alert"><?= $escaper->escapeHtml(__('The editor could not be loaded. Edit the source below.')) ?></div>
             <textarea class="admin__control-textarea"
                       rows="15"
-                      aria-label="<?= $escaper->escapeHtmlAttr($field->getLabel()) ?>"
+                      aria-label="<?= $escaper->escapeHtmlAttr($label) ?>"
                       :value="getValue"
                       @input="updateValue"></textarea>
         </div>

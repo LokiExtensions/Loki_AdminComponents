@@ -7,10 +7,11 @@ declare(strict_types=1);
             adapter: null,
             ready: null,
             disposed: false,
-            isLoading: true,
+            isLoading: false,
             hasFailed: false,
             isInvalid: false,
             observer: null,
+            visibility: null,
             getValue() {
                 return this.item[this.$root.dataset.name] ?? '';
             },
@@ -19,10 +20,20 @@ declare(strict_types=1);
             },
             init() {
                 const element = this.$el;
-                const target = this.$root.querySelector('[data-editor-target]');
+                this.visibility = new ResizeObserver(() => {
+                    if (!this.ready && element.getClientRects().length > 0) {
+                        this.visibility.disconnect();
+                        this.mountEditor(element);
+                    }
+                });
+                this.visibility.observe(element);
+            },
+            mountEditor(element) {
+                const target = element.querySelector('[data-editor-target]');
                 const field = element.dataset.name;
                 const item = this.item;
                 const config = JSON.parse(element.dataset.editorConfig);
+                this.isLoading = true;
                 this.ready = new Promise((resolve, reject) => {
                     setTimeout(() => reject(new Error('Editor load timed out.')), 30000);
                     require(['Loki_AdminComponents/js/form/native-editor'], mount => {
@@ -78,11 +89,14 @@ declare(strict_types=1);
             },
             flush(event) {
                 const element = this.$root;
-                const flushed = this.ready.then(adapter => adapter && adapter.flush(), () => {
+                const assertRequired = () => {
                     if (element.dataset.required === '1' && !this.item[element.dataset.name]) {
                         throw new Error('Native editor validation failed.');
                     }
-                });
+                };
+                const flushed = this.ready
+                    ? this.ready.then(adapter => adapter && adapter.flush(), assertRequired)
+                    : Promise.resolve().then(assertRequired);
                 event.detail.push(flushed.then(() => this.markInvalid(element, false), error => {
                     this.markInvalid(element, true);
                     throw error;
@@ -90,6 +104,9 @@ declare(strict_types=1);
             },
             destroy() {
                 this.disposed = true;
+                if (this.visibility) {
+                    this.visibility.disconnect();
+                }
                 if (this.observer) {
                     this.observer.disconnect();
                 }

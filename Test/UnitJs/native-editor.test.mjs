@@ -106,3 +106,10 @@ test('stored template syntax is only passed to properties that are never evaluat
     const evaluated = Object.keys(fixture.nodes[1]).filter(key => key !== 'value' && fixture.nodes[1][key] === value);
     assert.deepEqual(evaluated, []);
 });
+
+test('saving while Page Builder is still initializing does not fail', async () => {
+    const fixture = harness('before');
+    const editor = await fixture.mount();
+    fixture.instances.get('editor_one_provider').get = () => [{}];
+    await editor.flush();
+});

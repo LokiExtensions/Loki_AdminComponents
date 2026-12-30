@@ -27,7 +27,7 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                         flush: function () {
                             const instances = provider.get('pageBuilderInstances') || [];
                             return Promise.all(instances.map(function (instance) {
-                                const locks = instance.stage.renderingLocks;
+                                const locks = instance.stage && instance.stage.renderingLocks;
                                 return locks && locks[locks.length - 1];
                             })).then(function () {
                                 options.onChange(component.value());
