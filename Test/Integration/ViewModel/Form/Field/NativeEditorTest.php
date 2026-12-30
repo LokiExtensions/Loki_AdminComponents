@@ -81,4 +81,18 @@ class NativeEditorTest extends AbstractBackendController
         self::assertSame('', $config['content']);
         self::assertSame('loki_content_loki_content', $config['wysiwygId']);
     }
+
+    public function testOptionalEditorHasNoRequiredEntryRule(): void
+    {
+        $config = Bootstrap::getObjectManager()->create(NativeEditor::class)->getConfig('loki_content', [], false);
+
+        self::assertArrayNotHasKey('required-entry', $config['validation'] ?? []);
+    }
+
+    public function testRequiredEditorHasTheRequiredEntryRule(): void
+    {
+        $config = Bootstrap::getObjectManager()->create(NativeEditor::class)->getConfig('loki_content', [], true);
+
+        self::assertTrue($config['validation']['required-entry']);
+    }
 }
