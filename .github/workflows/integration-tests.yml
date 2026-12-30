@@ -117,6 +117,8 @@ jobs:
           composer config repositories.local-source path package-source/
           composer require -n --prefer-dist -- "${COMPOSER_NAME}:@dev" yireo/magento2-integration-test-helper
           test -f vendor/bin/phpunit || composer require -n --dev --prefer-dist phpunit/phpunit:^10.5
+          ERIS_CONSTRAINT=$(jq -r '.["require-dev"]["giorgiosironi/eris"] // empty | gsub("[[:space:]]+"; "")' "$GITHUB_WORKSPACE/composer.json")
+          test -z "$ERIS_CONSTRAINT" || composer require -n --dev --prefer-dist -- "giorgiosironi/eris:$ERIS_CONSTRAINT"
 
       - name: Run Magento 2 Integration Tests
         shell: bash
