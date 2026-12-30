@@ -251,9 +251,12 @@ jobs:
                 EXTRA_PACKAGES="loki-checkout/magento2-core-cli loki-checkout/magento2-csp loki-checkout/magento2-functional-tests:dev-main loki-checkout/magento2-luma loki-checkout/magento2-sample-data"
                 ;;
             esac
+            PACKAGES=()
+            for PACKAGE in ${EXTRA_PACKAGES} loki/magento2-functional-tests:dev-main; do
+              [[ $PACKAGE == "${COMPOSER_NAME}:dev-main" ]] || PACKAGES+=("$PACKAGE")
+            done
             composer require -n --prefer-dist -- \
-              "${COMPOSER_NAME}:@dev" ${EXTRA_PACKAGES} \
-              loki/magento2-functional-tests:dev-main \
+              "${COMPOSER_NAME}:@dev" "${PACKAGES[@]}" \
               yireo/magento2-enable-module-sequence:@dev
             test -z "${COMPOSER_DEV_REQUIREMENTS}" || composer require -n --dev --prefer-dist -- ${COMPOSER_DEV_REQUIREMENTS}
           '
