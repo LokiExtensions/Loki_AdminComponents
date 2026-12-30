@@ -96,10 +96,38 @@ final class FormDefinitionReaderTest extends TestCase
         self::assertSame('', $field['use_default_name']);
     }
 
+    public function testAFieldComponentWithAConfiguredSuffixGetsItsFieldType(): void
+    {
+        $definition = $this->read([
+            'category_ids' => [
+                'formElement' => 'select',
+                'dataScope' => 'category_ids',
+                'component' => 'Magento_Catalog/js/components/new-category',
+                'options' => [['value' => '2', 'label' => 'Default Category']],
+            ],
+        ], ['components/new-category' => 'category_selection']);
+
+        $field = $definition->getFields()['category_ids'];
+        self::assertSame('category_selection', $field['field_type']);
+        self::assertTrue($field['supported']);
+        self::assertArrayNotHasKey('options', $field);
+    }
+
+    public function testASelectWithoutAMatchingComponentKeepsItsOptions(): void
+    {
+        $definition = $this->read([
+            'visibility' => ['formElement' => 'select', 'dataScope' => 'visibility', 'component' => 'Magento_Ui/js/form/element/select'],
+        ], ['components/new-category' => 'category_selection']);
+
+        self::assertSame('select', $definition->getFields()['visibility']['field_type']);
+        self::assertArrayHasKey('options', $definition->getFields()['visibility']);
+    }
+
     /**
      * @param array<string, array> $fieldConfigs UI component field configuration by field name
+     * @param array<string, string> $fieldTypesByComponent
      */
-    private function read(array $fieldConfigs): \Loki\AdminComponents\UiComponent\FormDefinition
+    private function read(array $fieldConfigs, array $fieldTypesByComponent = []): \Loki\AdminComponents\UiComponent\FormDefinition
     {
         $children = [];
         foreach ($fieldConfigs as $name => $config) {
@@ -128,7 +156,8 @@ final class FormDefinitionReaderTest extends TestCase
         $reader = new FormDefinitionReader(
             $this->createStub(ObjectManagerInterface::class),
             $this->createStub(OptionsNormalizer::class),
-            $this->createStub(AuthorizationInterface::class)
+            $this->createStub(AuthorizationInterface::class),
+            fieldTypesByComponent: $fieldTypesByComponent
         );
 
         return $reader->read($form);

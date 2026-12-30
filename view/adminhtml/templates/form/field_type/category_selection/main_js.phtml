@@ -134,10 +134,23 @@ $cspMarker = $viewModelFactory->get(CspMarker::class);
             listVisible: false,
             isTreeView: true,
             selectedCategoryIds: [],
+            fieldCode: '',
             scopeLabel: '[GLOBAL]',
             hoverSequence: <?= /** @noEscape */$fieldType->getHoverSequenceJson() ?> || [],
             lastLevel: <?= /** @noEscape */ (int)$maxTreeLevel ?>,
             isRequired: !!<?= (int)$field->isRequired() ?>,
+            init() {
+                this.fieldCode = this.$el.dataset.fieldCode ?? '';
+                const value = this.fieldCode && this.item ? this.item[this.fieldCode] : [];
+                this.selectedCategoryIds = (Array.isArray(value) ? value : [])
+                    .map(Number)
+                    .filter(id => id > 0);
+            },
+            syncSelection() {
+                if (this.fieldCode && this.item) {
+                    this.item[this.fieldCode] = this.selectedCategoryIds.map(String);
+                }
+            },
             classAdminField() {
                 return { _required: this.isRequired };
             },
@@ -190,6 +203,7 @@ $cspMarker = $viewModelFactory->get(CspMarker::class);
                 this.selectedCategoryIds = this.selectedCategoryIds.filter(
                     (categoryId) => categoryId !== id
                 );
+                this.syncSelection();
             },
             toggleItemSelection(id) {
                 if (this.isItemSelected(id)) {
@@ -197,6 +211,7 @@ $cspMarker = $viewModelFactory->get(CspMarker::class);
                 }
 
                 this.selectedCategoryIds.push(id);
+                this.syncSelection();
             },
         };
     }

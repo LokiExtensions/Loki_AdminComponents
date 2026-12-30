@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 use Loki\AdminComponents\Form\Field\Field;
+use Loki\AdminComponents\Form\Field\FieldType\FieldTypeAbstract;
 use Loki\AdminComponents\ViewModel\FieldViewModel;
 use Loki\Components\Factory\ViewModelFactory;
 use Loki\Components\Util\Block\TemplateRenderer;
@@ -39,6 +40,12 @@ if ($field->isHidden()) {
 }
 
 $condition = $field->getVisibilityCondition();
+$fieldTypeObject = $field->getFieldType();
+$rendersOwnWrapper = $fieldTypeObject instanceof FieldTypeAbstract && $fieldTypeObject->rendersOwnWrapper();
+if ($rendersOwnWrapper) {
+    echo /* @noEscape */ $templateRenderer->html($block, $fieldTypeObject->getTemplate(), ['field' => $field]);
+    return;
+}
 
 $cssClass = implode(' ', $cssClass);
 $fieldId = $field->getDomId();

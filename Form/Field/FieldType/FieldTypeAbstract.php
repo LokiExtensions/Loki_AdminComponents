@@ -21,4 +21,12 @@ abstract class FieldTypeAbstract implements FieldTypeInterface
     {
         return $this->field;
     }
+
+    /**
+     * Whether the template renders the label and the wrapper of the field itself
+     */
+    public function rendersOwnWrapper(): bool
+    {
+        return false;
+    }
 }

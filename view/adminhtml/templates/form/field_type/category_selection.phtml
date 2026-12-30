@@ -20,7 +20,8 @@ $categoryTreeNodes = $fieldType->getCategoryTree();
     class="<?= $escaper->escapeHtml($css('admin__field', '@todo')) ?>"
     data-index="container_category_ids"
     x-data="CategorySelection"
-    :class="<?= $escaper->escapeHtml($css('classAdminField', '@todo')) ?>"
+    data-field-code="<?= $escaper->escapeHtmlAttr($field->getCode()) ?>"
+    :class="classAdminField"
 >
     <div class="<?= $escaper->escapeHtml($css('admin__field-control admin__control-grouped', '@todo')) ?>">
         <div class="<?= $escaper->escapeHtml($css('admin__field', '@todo')) ?>" data-index="category_ids">
@@ -36,20 +37,20 @@ $categoryTreeNodes = $fieldType->getCategoryTree();
                     id="category-selection-box"
                     class="<?= $escaper->escapeHtml($css('admin__action-multiselect-wrap action-select-wrap admin__action-multiselect-tree', '@todo')) ?>"
                     tabindex="0"
-                    :class="<?= $escaper->escapeHtml($css('classMultiselectWrap', '@todo')) ?>"
+                    :class="classMultiselectWrap"
                     @keydown="keydownSwitcher"
                     @click.outside="closeSelector"
                     @keydown.escape.window="closeSelector"
                 >
                     <div class="<?= $escaper->escapeHtml($css('action-select admin__action-multiselect', '@todo')) ?>"
                          data-role="advanced-select"
-                         :class="<?= $escaper->escapeHtml($css('classMultiselect', '@todo')) ?>"
+                         :class="classMultiselect"
                          @click="toggleListVisible"
                     >
                         <?= /** @noEscape */ $fieldType->renderCategoriesBreadcrumb() ?>
                     </div>
                     <div class="<?= $escaper->escapeHtml($css('action-menu', '@todo')) ?>"
-                         :class="<?= $escaper->escapeHtml($css('classActionMenu', '@todo')) ?>"
+                         :class="classActionMenu"
                     >
                         <?= /** @noEscape */ $fieldType->renderSearchInput() ?>
                         <?php foreach ($categoryTreeNodes as $rootCategory): ?>
@@ -63,10 +64,10 @@ $categoryTreeNodes = $fieldType->getCategoryTree();
                         >
                             <li class="<?= $escaper->escapeHtml($css('admin__action-multiselect-menu-inner-item _root', '@todo')) ?>"
                                 data-role="option-group"
-                                :class="<?= $escaper->escapeHtml($css('classInnerItem', '@todo')) ?>"
+                                :class="classInnerItem"
                             >
                                 <div class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"
-                                     :class="<?= $escaper->escapeHtml($css('classActionMenuItem', '@todo')) ?>"
+                                     :class="classActionMenuItem"
                                      @mouseenter="handleMouseEnter"
                                      @mouseleave="handleMouseLeave"
                                      @click="toggleSelection"

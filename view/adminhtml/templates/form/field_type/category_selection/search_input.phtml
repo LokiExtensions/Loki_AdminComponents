@@ -45,7 +45,7 @@ $cspMarker = $viewModelFactory->get(CspMarker::class);
         >
             <div
                 class="<?= $escaper->escapeHtml($css('action-menu-item', '@todo')) ?>"
-                :class="<?= $escaper->escapeHtml($css('classActionMenuItem', '@todo')) ?>"
+                :class="classActionMenuItem"
                 @click="toggleSelection"
             >
                 <input
