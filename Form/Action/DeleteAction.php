@@ -3,6 +3,7 @@
 namespace Loki\AdminComponents\Form\Action;
 
 use Loki\AdminComponents\Exception\FormValidationException;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Message\Manager;
 use Loki\AdminComponents\Component\Form\FormRepository;
 
@@ -36,7 +37,12 @@ class DeleteAction implements ActionInterface
             throw new FormValidationException();
         }
 
-        $providerHandler->deleteItem($provider, $item);
+        try {
+            $providerHandler->deleteItem($provider, $item);
+        } catch (LocalizedException $e) {
+            $this->messageManager->addErrorMessage($e->getMessage());
+            throw new FormValidationException();
+        }
 
         $this->messageManager->addWarningMessage('Item deleted');
     }
