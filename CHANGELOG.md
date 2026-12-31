@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 31 December 2026
+### Fixed
+- Text typed or inserted in a form editor's visible source textarea is now saved, also when Magento loads jQuery twice (for example with Insert Variable).
+
 ## [1.7.0] - 31 December 2026
 ### Added
 - UI component forms can show the default value of a parent scope with a "Use Default Value" checkbox, and blocks can opt in to a store view switcher.
