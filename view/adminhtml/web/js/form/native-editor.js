@@ -486,6 +486,18 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                             }
                         });
                     };
+                    const readSource = function () {
+                        if (usesPageBuilder && pageBuilder) {
+                            return;
+                        }
+                        // Core Magento can write the textarea without the field noticing, when jQuery is loaded twice
+                        const source = options.element.querySelector('textarea');
+                        if (source && source.offsetParent !== null
+                            && source.value !== String(component.value() || '').replace(/\r\n?/g, '\n')) {
+                            pendingSourceValue = null;
+                            component.value(source.value);
+                        }
+                    };
                     const rebaseEditors = function () {
                         editors.forEach(function (record) {
                             if (record.pageBuilder !== pageBuilder) {
@@ -616,6 +628,7 @@ define(['uiLayout', 'uiRegistry', 'ko', 'Magento_Ui/js/lib/knockout/bootstrap'],
                                 if (usesPageBuilder && pageBuilder && (ambiguous || hasUnclassifiedChanges())) {
                                     throw ambiguousError();
                                 }
+                                readSource();
                                 if (usesPageBuilder) {
                                     if (!pageBuilder) {
                                         if (component.pageBuilder) {

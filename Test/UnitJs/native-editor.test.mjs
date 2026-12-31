@@ -143,6 +143,7 @@ function harness(value, options = {}) {
     const elementHandlers = new Map();
     const element = {
         innerHTML: '',
+        querySelector: () => options.source || null,
         firstChild: {},
         addEventListener: (name, handler) => {
             if (!elementHandlers.has(name)) {
@@ -354,6 +355,48 @@ test('plain observable changes propagate and teardown unregisters owned componen
     assert.equal(fixture.stored(), '{{var store.frontend_name}}');
     editor.destroy();
     assert.equal(fixture.instances.size, 0);
+});
+
+test('a save takes the text of a visible source textarea when no change event reached the field', async () => {
+    const source = {value: '<p>Before</p>', offsetParent: {}};
+    const fixture = harness('<p>Before</p>', {source});
+    const bridge = await fixture.mount();
+
+    source.value = '<p>Before</p>{{config path="web/unsecure/base_url"}}';
+    await bridge.flush();
+
+    assert.equal(fixture.stored(), source.value);
+    assert.equal(fixture.component().value(), source.value);
+});
+
+test('a save keeps the stored line endings of an untouched source textarea', async () => {
+    const fixture = harness('<p>One</p>\r\n<p>Two</p>', {source: {value: '<p>One</p>\n<p>Two</p>', offsetParent: {}}});
+    const bridge = await fixture.mount();
+
+    await bridge.flush();
+
+    assert.deepEqual(fixture.changes(), []);
+});
+
+test('a save ignores the textarea hidden behind a visual editor', async () => {
+    const fixture = harness('<p>Before</p>', {source: {value: '<p>Stale</p>', offsetParent: null}});
+    const bridge = await fixture.mount();
+
+    await bridge.flush();
+
+    assert.deepEqual(fixture.changes(), []);
+});
+
+test('a save takes the source text of an unopened Page Builder field', async () => {
+    const source = {value: '<p>Before</p>', offsetParent: {}};
+    const fixture = harness('<p>Before</p>', {source, events: eventBus()});
+    const bridge = await fixture.mount();
+
+    await fixture.fireInput('<p>Typed</p>');
+    source.value = '<p>Typed</p>{{config path="web/unsecure/base_url"}}';
+    await bridge.flush();
+
+    assert.equal(fixture.stored(), source.value);
 });
 
 test('save waits for native rendering locks', async () => {
