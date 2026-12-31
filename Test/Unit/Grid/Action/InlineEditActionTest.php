@@ -97,6 +97,48 @@ class InlineEditActionTest extends TestCase
         );
     }
 
+    public function testEmptyValueIsNotSavedWhenTheColumnEditorIsRequired(): void
+    {
+        $item = new DataObject(['id' => 4, 'name' => 'old']);
+        $messageManager = $this->createMock(ManagerInterface::class);
+        $messageManager->expects($this->once())->method('addErrorMessage')->with('Name: This is a required field.');
+
+        $this->execute(
+            $this->getProviderHandler($item, false),
+            ['identifier' => 4, 'property' => 'name', 'value' => ''],
+            messageManager: $messageManager,
+            editors: ['name' => ['editorType' => 'text', 'validation' => ['required-entry' => true]]]
+        );
+
+        $this->assertSame('old', $item->getData('name'));
+    }
+
+    public function testFilledValueIsSavedWhenTheColumnEditorIsRequired(): void
+    {
+        $item = new DataObject(['id' => 4, 'name' => 'old']);
+
+        $this->execute(
+            $this->getProviderHandler($item, true),
+            ['identifier' => 4, 'property' => 'name', 'value' => 'new'],
+            editors: ['name' => ['editorType' => 'text', 'validation' => ['required-entry' => true]]]
+        );
+
+        $this->assertSame('new', $item->getData('name'));
+    }
+
+    public function testEmptyValueIsSavedWhenTheColumnEditorHasNoRules(): void
+    {
+        $item = new DataObject(['id' => 4, 'name' => 'old']);
+
+        $this->execute(
+            $this->getProviderHandler($item, true),
+            ['identifier' => 4, 'property' => 'name', 'value' => ''],
+            editors: ['name' => ['editorType' => 'text']]
+        );
+
+        $this->assertSame('', $item->getData('name'));
+    }
+
     private function getProviderHandler(DataObject $item, bool $expectSave): ProviderHandlerInterface
     {
         $providerHandler = $this->createMock(ProviderHandlerInterface::class);
@@ -112,14 +154,15 @@ class InlineEditActionTest extends TestCase
         array $templates = ['name' => 'inline', 'entity_model' => 'default'],
         bool $allowActions = true,
         array $itemValidators = [],
-        ?ManagerInterface $messageManager = null
+        ?ManagerInterface $messageManager = null,
+        array $editors = []
     ): void {
         $block = $this->createPartialMock(Template::class, []);
         $block->setData('item_validators', $itemValidators);
 
         $columns = [];
         foreach ($templates as $code => $template) {
-            $columns[$code] = new Column(['code' => $code, 'cell_template' => $template]);
+            $columns[$code] = new Column(['code' => $code, 'cell_template' => $template, 'editor' => $editors[$code] ?? false]);
         }
 
         $viewModel = $this->createMock(GridViewModel::class);

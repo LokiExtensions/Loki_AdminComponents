@@ -23,6 +23,7 @@ use Loki\AdminComponents\Grid\Cell\CellAction;
 use Loki\AdminComponents\Grid\Cell\CellActionFactory;
 use Loki\AdminComponents\Grid\Cell\CellTemplateResolver;
 use Loki\AdminComponents\Grid\BookmarkLoader;
+use Loki\AdminComponents\UiComponent\EditorValidator;
 use Loki\AdminComponents\UiComponent\ListingDefinition;
 use Loki\AdminComponents\UiComponent\UiComponentGridHelper;
 use Loki\AdminComponents\Grid\ColumnLoader;
@@ -758,6 +759,26 @@ class GridViewModel extends ComponentViewModel
     public function getInlineEditSaveUrl(): string
     {
         return $this->getUiDefinition()?->getInlineEditSaveUrl() ?? '';
+    }
+
+    /**
+     * @return array{namespace: string, rules: array<string, true>, messages: array<string, string>} Validation rules
+     * of the inline editor of a column of a UI component listing, to apply in the browser and on the server
+     */
+    public function getInlineEditValidation(Column $column): array
+    {
+        $uiDefinition = $this->getUiDefinition();
+        if (false === $uiDefinition instanceof ListingDefinition) {
+            return ['namespace' => '', 'rules' => [], 'messages' => []];
+        }
+
+        $editorValidator = ObjectManager::getInstance()->get(EditorValidator::class);
+
+        return [
+            'namespace' => $uiDefinition->getNamespace(),
+            'rules' => $editorValidator->getRules($column->getData('editor')),
+            'messages' => $editorValidator->getMessages(),
+        ];
     }
 
     public function getInlineEditData(DataObject $item): array
