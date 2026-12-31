@@ -66,6 +66,7 @@ php -dmemory_limit=-1 bin/magento setup:install \
   --session-save=redis \
   --session-save-redis-host=redis \
   --session-save-redis-port=6379 \
+  --cache-backend=redis \
   --cache-backend-redis-server=redis \
   --cache-backend-redis-port=6379 \
   "${SECURE_ARGS[@]}" \
@@ -73,6 +74,8 @@ php -dmemory_limit=-1 bin/magento setup:install \
 
 bin/magento deploy:mode:set developer
 bin/magento cache:disable full_page
+# Keep Adobe usage tracking popups from covering the Admin during browser tests
+bin/magento config:set admin/usage/enabled 0 || true
 
 SERVER_AS=()
 if [ "$(id -u)" -eq 0 ]; then

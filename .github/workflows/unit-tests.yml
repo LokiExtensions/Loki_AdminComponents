@@ -19,26 +19,36 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       has_tests: ${{ steps.check.outputs.has_tests }}
+      has_eris_tests: ${{ steps.check.outputs.has_eris_tests }}
+      has_js_tests: ${{ steps.check.outputs.has_js_tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: Test/Unit
+          sparse-checkout: |
+            Test/Unit
+            Test/Eris
+            Test/JavaScript
 
       - name: Check for unit tests
         id: check
         shell: bash
         run: |
-          if [ -d "$GITHUB_WORKSPACE/Test/Unit" ]; then
-            echo "has_tests=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::No unit tests found in Test/Unit, skipping"
-            echo "has_tests=false" >> "$GITHUB_OUTPUT"
-          fi
+          detect() {
+            if [ -d "$GITHUB_WORKSPACE/$2" ]; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::notice::No tests found in $2, skipping"
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          detect has_tests Test/Unit
+          detect has_eris_tests Test/Eris
+          detect has_js_tests Test/JavaScript
 
   unit-tests:
     name: Magento 2 Unit Tests
     needs: detect
-    if: needs.detect.outputs.has_tests == 'true'
+    if: needs.detect.outputs.has_tests == 'true' || needs.detect.outputs.has_eris_tests == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(vars.UNIT_JOB_TIMEOUT || '30') }}
     container:
@@ -94,6 +104,33 @@ jobs:
           composer require -n --prefer-dist -- "${COMPOSER_NAME}:@dev"
 
       - name: Run Magento 2 Unit Tests
+        if: needs.detect.outputs.has_tests == 'true'
         run: |
           cd /tmp/magento/dev/tests/unit/
           php -d memory_limit=-1 ../../../vendor/bin/phpunit -c phpunit.xml.dist "../../../vendor/${COMPOSER_NAME}/Test/Unit"
+
+      - name: Run Eris property-based tests
+        if: needs.detect.outputs.has_eris_tests == 'true'
+        run: |
+          cd /tmp/magento
+          composer require -n --dev --prefer-dist -W -- "giorgiosironi/eris:^1.0"
+          cd dev/tests/unit/
+          php -d memory_limit=-1 ../../../vendor/bin/phpunit -c phpunit.xml.dist "../../../vendor/${COMPOSER_NAME}/Test/Eris"
+
+  javascript-tests:
+    name: JavaScript Tests
+    needs: detect
+    if: needs.detect.outputs.has_js_tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Run JavaScript tests
+        run: node --test 'Test/JavaScript/**/*.test.mjs'
