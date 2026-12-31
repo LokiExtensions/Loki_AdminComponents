@@ -16,18 +16,20 @@ if (empty($exportOptions)) {
     return;
 }
 ?>
-<div class="<?= $escaper->escapeHtml($css('admin__data-grid-action-export admin__action-dropdown-wrap', '@todo')) ?>" :class="exportClass">
-    <button :aria-expanded="showExportOptions" data-focus-key="export-toggle" class="<?= $escaper->escapeHtml($css('admin__action-dropdown', '@todo')) ?>" type="button" @click="toggleExportOptions" data-role="export-toggle">
+<div class="<?= $escaper->escapeHtml($css('admin__data-grid-action-export admin__action-dropdown-wrap', '@todo')) ?>" :class="exportClass" @keydown.escape="closeExportOptionsOnEscape" @click.outside="closeExportOptions">
+    <button class="<?= $escaper->escapeHtml($css('admin__action-dropdown', '@todo')) ?>" type="button" data-focus-key="export-toggle" x-ref="exportToggle" aria-haspopup="true" :aria-expanded="showExportOptions" @click="toggleExportOptions" data-role="export-toggle">
         <span class="<?= $escaper->escapeHtml($css('admin__action-dropdown-text', '@todo')) ?>"><?= $escaper->escapeHtml(__('Export')) ?></span>
     </button>
     <ul class="<?= $escaper->escapeHtml($css('admin__action-dropdown-menu', '@todo')) ?>" x-cloak x-show="showExportOptions">
         <?php foreach ($exportOptions as $exportOption): ?>
         <li>
             <a href="#"
+               role="button"
                class="<?= $escaper->escapeHtml($css('action-dropdown-menu-link', '@todo')) ?>"
                data-export="<?= $escaper->escapeHtmlAttr($exportOption['value']) ?>"
                data-url="<?= $escaper->escapeUrl($exportOption['url']) ?>"
-               @click.prevent="exportGrid"><?= $escaper->escapeHtml(__($exportOption['label'])) ?></a>
+               @click.prevent="exportGrid"
+               @keydown.space.prevent="exportGrid"><?= $escaper->escapeHtml(__($exportOption['label'])) ?></a>
         </li>
         <?php endforeach; ?>
     </ul>
