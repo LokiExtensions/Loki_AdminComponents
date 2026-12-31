@@ -6,6 +6,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 31 December 2026
+### Added
+- UI component forms can show the default value of a parent scope with a "Use Default Value" checkbox, and blocks can opt in to a store view switcher.
+- Category fields in UI component forms use the category tree, and modules can map their own field components to field types.
+- Modules can register their own grid cell templates, add native editors below the form fieldsets and give ui_buttons split-button options.
+
+### Changed
+- Grid menus, sort headers and filter controls use native buttons, translatable labels and status announcements; theme overrides of grid templates need updating to get these improvements.
+- Form and fieldset headings are now h2 and are omitted when there is no label.
+
+### Fixed
+- Grid menus and inline editing can be operated with the keyboard, and focus returns after menus close, grids refresh and edits are saved.
+- The export menu can be used with the keyboard and screen readers, and closes on Escape or an outside click.
+- Selection checkboxes, switches and the inline editor field have accessible names; fieldsets toggle with Space and switches by clicking their text.
+- Range filters are no longer broken when other filters change, and a zero value counts as set.
+- Inline editing no longer saves empty required values or non-numeric numbers, and shows an error at the field instead.
+- Inline editing shows a clear message instead of a script error when the server response is invalid, such as after an expired session.
+- Errors while saving or deleting are shown and the form stays open, including with Delete and Save & Duplicate.
+- Fields that a UI form disables through a checkbox are now disabled, so forms such as dynamic-price bundles can be saved.
+- Boolean checkbox values are submitted as true or false, so options such as synonym merging are recognized.
+- Empty optional editor fields no longer block saving.
+- Text typed on the Page Builder stage is no longer rejected on save.
+- Saving while a native editor is still loading is no longer rejected.
+
 ## [1.6.0] - 30 December 2026
 ### Changed
 - Native editor author changes are tracked per editor. Unrelated saves preserve stored HTML, directives and Page Builder markup byte-for-byte; ambiguous custom changes now block saving instead of being silently normalized or discarded. Custom content types must provide a scoped commit or target-bearing editor event.
