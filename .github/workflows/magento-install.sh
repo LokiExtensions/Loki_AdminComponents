@@ -74,9 +74,15 @@ php -dmemory_limit=-1 bin/magento setup:install \
 bin/magento deploy:mode:set developer
 bin/magento cache:disable full_page
 
+SERVER_AS=()
+if [ "$(id -u)" -eq 0 ]; then
+  chown -R www-data:www-data /tmp/magento/var /tmp/magento/generated
+  SERVER_AS=(su -s /bin/sh www-data -c 'exec "$0" "$@"' --)
+fi
+
 cd /tmp/magento/pub/
 if [ "$USE_HTTPS" -eq 1 ]; then
-  nohup php -S 127.0.0.1:8080 -t /tmp/magento/pub $GITHUB_WORKSPACE/.github/workflows/php-server-router.php >/tmp/php-server.log 2>&1 &
+  nohup "${SERVER_AS[@]}" php -S 127.0.0.1:8080 -t /tmp/magento/pub $GITHUB_WORKSPACE/.github/workflows/php-server-router.php >/tmp/php-server.log 2>&1 &
 
   HTTPS_HOST_PORT="${MAGENTO_BASE_URL#https://}"
   HTTPS_HOST_PORT="${HTTPS_HOST_PORT%%/*}"
@@ -91,7 +97,7 @@ if [ "$USE_HTTPS" -eq 1 ]; then
 
   nohup socat OPENSSL-LISTEN:${HTTPS_PORT},fork,reuseaddr,cert=/tmp/magento-tls.pem,verify=0 TCP:127.0.0.1:8080 >/tmp/socat.log 2>&1 &
 else
-  nohup php -S "${PHP_SERVER_HOST:-127.0.0.1}:8888" -t /tmp/magento/pub $GITHUB_WORKSPACE/.github/workflows/php-server-router.php >/tmp/php-server.log 2>&1 &
+  nohup "${SERVER_AS[@]}" php -S "${PHP_SERVER_HOST:-127.0.0.1}:8888" -t /tmp/magento/pub $GITHUB_WORKSPACE/.github/workflows/php-server-router.php >/tmp/php-server.log 2>&1 &
 fi
 
 CURL_TLS_ARGS=()
